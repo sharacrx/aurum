@@ -85,15 +85,14 @@ A compilação é automática pelo GitHub Actions (`.github/workflows/versao.yml
 
 1. Aumente `version` no `package.json` (por exemplo, `1.0.0` → `1.0.1`).
 2. Mudou algo **nativo** (plugin, permissão, ícone, `capacitor.config.json`)? Aumente também `aurum.nativoMinimo` para a mesma versão. Assim o celular pede para baixar o APK novo; sem essa mudança, a atualização do celular chega sozinha.
-3. Envie e marque a versão:
+3. Envie para o GitHub:
 
 ```bash
 git commit -am "Versão 1.0.1"
-git tag v1.0.1
-git push && git push --tags
+git push
 ```
 
-Em uns 20 minutos a página Releases recebe o instalador `.exe`, o `.apk`, o pacote web e os arquivos de atualização (`latest.json` e `latest-mobile.json`).
+A compilação começa sozinha quando a versão do `package.json` muda (e ignora versões já publicadas). Em uns 20 minutos a página Releases recebe o instalador `.exe`, o `.apk`, o pacote web e os arquivos de atualização (`latest.json` e `latest-mobile.json`).
 
 ### Segredos do GitHub (Settings → Secrets and variables → Actions)
 

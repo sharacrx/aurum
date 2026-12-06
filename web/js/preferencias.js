@@ -183,7 +183,14 @@ $("buscaBtn").addEventListener("click",function(){
 
 /* adicionar lançamentos de um arquivo de importação (tipo "pacote"): grava por cima pelos ids do arquivo, nunca apaga */
 var pcDados=null;
-function pcLimpa(){pcDados=null;$("pcArq").value="";$("pcActs").hidden=true;$("lPcPula").hidden=true}
+/* investimentos do arquivo: {substituir:true, data:"AAAA-MM-DD", itens:[{id,nome,tipo,saldo}]} */
+function pcCarteira(o){
+  var c=o&&o.carteira;if(!c||!Array.isArray(c.itens))return null;
+  var d=/^\d{4}-\d{2}-\d{2}$/.test(c.data||"")?c.data:isoHoje();
+  var it=c.itens.filter(function(x){return x&&x.id&&x.nome&&typeof x.saldo==="number"&&x.saldo>=0});
+  return {subst:!!c.substituir,data:d,itens:it,total:it.reduce(function(t,x){return t+x.saldo},0)};
+}
+function pcLimpa(){pcDados=null;$("pcOk").textContent="Adicionar ao app";$("pcArq").value="";$("pcActs").hidden=true;$("lPcPula").hidden=true}
 function pcMesesExistentes(){
   if(!pcDados)return [];var ids={};pcDados.lancamentos.forEach(function(x){ids[x.id]=1});
   var meses={};pcDados.lancamentos.forEach(function(x){meses[x.mes]=1});
@@ -201,7 +208,12 @@ $("pcArq").addEventListener("change",function(){
     var meses={};ok.forEach(function(x){meses[x.mes]=(meses[x.mes]||0)+1});var ks=Object.keys(meses).sort();
     var ent=ok.filter(function(x){return x.tipo==="entrada"}),sai=ok.filter(function(x){return x.tipo==="saida"});
     var tot=function(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)};
-    var t=(o.titulo?o.titulo+". ":"")+plural(ok.length,"lançamento","lançamentos")+" de "+(ks.length?label(ks[0])+" a "+label(ks[ks.length-1]):"—")+": entradas "+money(tot(ent))+", saídas "+money(tot(sai))+".";
+    var t=(o.titulo?o.titulo+". ":"")+(ok.length?plural(ok.length,"lançamento","lançamentos")+" de "+label(ks[0])+" a "+label(ks[ks.length-1])+": entradas "+money(tot(ent))+", saídas "+money(tot(sai))+".":"");
+    var cv=pcCarteira(o);
+    if(cv){t+=" Investimentos: "+plural(cv.itens.length,"item","itens")+" com saldo em "+cv.data.split("-").reverse().join("/")+", total "+money(cv.total)+".";
+      if(cv.subst&&carteira.length)t+=" Vai substituir os "+plural(carteira.length,"investimento cadastrado","investimentos cadastrados")+" hoje ("+carteira.map(function(x){return x.nome+" "+money(saldoAtivo(x))}).join("; ")+").";
+      $("pcOk").textContent=cv.subst&&carteira.length?"Substituir investimentos":"Adicionar ao app"}
+    else $("pcOk").textContent="Adicionar ao app";
     if(o.configInvest&&typeof o.configInvest.saldoInicial==="number")t+=" Também define o saldo de investimentos em 31/12/2025 como "+money(o.configInvest.saldoInicial)+".";
     var ex=pcMesesExistentes();
     if(ex.length){$("lPcPula").hidden=false;$("pcPula").checked=true;$("pcPulaT").textContent="Pular os meses que já têm lançamentos no app ("+ex.map(function(m){return label(m)}).join(", ")+"), para não duplicar"}
@@ -215,6 +227,14 @@ $("pcOk").addEventListener("click",function(){
   if(!db||!pcDados)return;var o=pcDados,pula={};
   if(!$("lPcPula").hidden&&$("pcPula").checked)pcMesesExistentes().forEach(function(m){pula[m]=1});
   var L=o.lancamentos.filter(function(x){return !pula[x.mes]}),jobs=L.map(function(x){return function(){return db.doc("lancamentos/"+x.id).set(semId(x))}});
+  var cv=pcCarteira(o);
+  if(cv){
+    var novos=cv.itens.map(function(x){return {id:x.id,nome:x.nome,tipo:x.tipo||tipoPorNome(x.nome),saldo:x.saldo,data:cv.data}}),idsN={};novos.forEach(function(x){idsN[x.id]=1});
+    if(cv.subst)carteira.filter(function(x){return !idsN[x.id]}).forEach(function(x){jobs.push(function(){return db.doc("carteira/"+x.id).delete()})});
+    novos.forEach(function(x){jobs.push(function(){return db.doc("carteira/"+x.id).set({nome:x.nome,tipo:x.tipo,saldo:x.saldo,data:x.data})})});
+    var lista=cv.subst?novos:carteira.filter(function(x){return !idsN[x.id]}).concat(novos);
+    jobs.push(function(){return guardarHist(lista,cv.data.slice(0,7))});
+  }
   if(o.configInvest&&typeof o.configInvest==="object")jobs.push(function(){return db.doc("config/invest").set(Object.assign({},cinv,o.configInvest))});
   Object.keys(o.saldosInvestimento||{}).forEach(function(k){var v=o.saldosInvestimento[k];if(typeof v==="number"&&!(k in hist))jobs.push(function(){return db.doc("invest_hist/"+k).set({mes:k,saldo:v})})});
   var ce=o.categoriasExtras||{},ns=CATS_SAI.slice(),ne=CATS_ENT.slice(),mud=false;
@@ -223,7 +243,7 @@ $("pcOk").addEventListener("click",function(){
   if(mud)jobs.push(function(){return db.doc("config/categorias").set({saida:ns,entrada:ne})});
   var feito=0,tot=jobs.length,b=$("pcOk");b.disabled=true;$("pcCanc").disabled=true;
   emSerie(jobs.map(function(f){return function(){return f().then(function(){feito++;if(feito%10===0||feito===tot)$("pcResumo").textContent="Adicionando… "+feito+" de "+tot})}}),4)
-    .then(function(){$("pcResumo").textContent="Pronto! "+plural(L.length,"lançamento adicionado","lançamentos adicionados")+(Object.keys(pula).length?" ("+plural(Object.keys(pula).length,"mês pulado","meses pulados")+")":"")+".";toast("Importação concluída");pcLimpa()})
+    .then(function(){$("pcResumo").textContent="Pronto! "+(L.length?plural(L.length,"lançamento adicionado","lançamentos adicionados")+(Object.keys(pula).length?" ("+plural(Object.keys(pula).length,"mês pulado","meses pulados")+")":"")+". ":"")+(cv?"Investimentos atualizados: "+money(cv.total)+".":"");toast("Importação concluída");pcLimpa()})
     .catch(function(){$("pcResumo").textContent="A importação parou no meio ("+feito+" de "+tot+"). Pode importar o mesmo arquivo de novo: o que já entrou não duplica."})
     .then(function(){b.disabled=false;$("pcCanc").disabled=false});
 });

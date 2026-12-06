@@ -176,6 +176,12 @@ with sync_playwright() as p:
             ok(pg.evaluate("docs.length")==n0+2 and pg.evaluate("cinv.saldoInicial")==669.98 and pg.evaluate("CATS_SAI.indexOf('Transferências')>-1"),'pc: importação soma sem apagar, define saldo e categoria')
             pg.set_input_files('#pcArq',fp.name);pg.wait_for_timeout(300);pg.click('#pcOk');pg.wait_for_timeout(1200)
             ok(pg.evaluate("docs.length")==n0+2,'pc: importar de novo não duplica')
+            pac2={'app':'Aurum','tipo':'pacote','titulo':'Custódia','lancamentos':[],'carteira':{'substituir':True,'data':'2026-12-06','itens':[{'id':'nu-a','nome':'Tesouro Selic 2031','tipo':'Tesouro Direto','saldo':203.36},{'id':'nu-b','nome':'KNCR11','tipo':'FIIs','saldo':204.52}]}}
+            fp2=_t.NamedTemporaryFile('w',suffix='.json',delete=False);_j.dump(pac2,fp2);fp2.close()
+            pg.set_input_files('#pcArq',fp2.name);pg.wait_for_timeout(400)
+            ok('Vai substituir' in pg.inner_text('#pcResumo') and pg.inner_text('#pcOk')=='Substituir investimentos','pc: importação mostra quais investimentos serão substituídos')
+            pg.click('#pcOk');pg.wait_for_timeout(1500)
+            ok(pg.evaluate("carteira.length")==2 and abs(pg.evaluate("carteira.reduce(function(t,x){return t+saldoAtivo(x)},0)")-407.88)<0.01 and pg.evaluate("hist['2026-12']")==407.88,'pc: investimentos substituídos pelo extrato e histórico do mês atualizado')
             pg.click('#canc8b');pg.wait_for_timeout(200)
             # sincronizar
             r0=pg.evaluate("globalThis.__redeFs||0");pg.click('#sincBtn');pg.wait_for_timeout(800)

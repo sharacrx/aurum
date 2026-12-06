@@ -439,7 +439,18 @@ async function procurarAtualizacao(manual) {
       const cur = await CapacitorUpdater.current();
       const vWeb = (cur && cur.bundle && cur.bundle.version && cur.bundle.version !== "builtin") ? cur.bundle.version : (window.AURUM_VERSAO_WEB || "0");
       if (m.web && versaoMaior(m.web.versao, vWeb)) {
-        const b = await CapacitorUpdater.download({ url: m.web.zip, version: m.web.versao });
+        let b;
+        try {
+          // o atualizador exige a impressão digital (SHA-256) do pacote: garante que ele veio inteiro e sem alteração
+          b = await CapacitorUpdater.download({ url: m.web.zip, version: m.web.versao, checksum: m.web.checksum || "" });
+        } catch (e) {
+          // se a atualização automática falhar, oferece o APK completo, que instala por cima sem perder dados
+          barra("Não consegui baixar a atualização " + m.web.versao + " automaticamente (" + ((e && e.message) || "erro") + "). Dá para instalar o APK novo por cima.", "Baixar APK", async () => {
+            const { Browser } = await import("@capacitor/browser");
+            await Browser.open({ url: m.android.apk });
+          });
+          return false;
+        }
         barra("Atualização " + m.web.versao + " pronta.", "Aplicar agora", () => CapacitorUpdater.set({ id: b.id }));
         await CapacitorUpdater.next({ id: b.id }); // se não tocar, aplica na próxima vez que abrir
         return true;
@@ -447,7 +458,9 @@ async function procurarAtualizacao(manual) {
       if (manual) barra("Você já está na versão mais nova.");
       return false;
     }
-  } catch (e) { if (manual) barra("Não consegui procurar atualização agora."); }
+  } catch (e) {
+    if (manual) barra("Não consegui procurar atualização agora (" + ((e && e.message) || "sem detalhes") + "). Confira a internet e tente de novo.");
+  }
   return false;
 }
 

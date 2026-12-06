@@ -106,9 +106,10 @@ jobs:
           mkdir -p saida
           cp android/app/build/outputs/apk/release/app-release.apk saida/Aurum-$V.apk
           (cd dist && zip -qr ../saida/aurum-web-$V.zip .)
+          SHA=$(sha256sum saida/aurum-web-$V.zip | cut -d' ' -f1)
           B=https://github.com/${{ github.repository }}/releases/download/${{ needs.preparar.outputs.tag }}
           cat > saida/latest-mobile.json <<JSON
-          {"android":{"versao":"$V","apk":"$B/Aurum-$V.apk"},"web":{"versao":"$V","zip":"$B/aurum-web-$V.zip","nativoMinimo":"$NM"}}
+          {"android":{"versao":"$V","apk":"$B/Aurum-$V.apk"},"web":{"versao":"$V","zip":"$B/aurum-web-$V.zip","nativoMinimo":"$NM","checksum":"$SHA"}}
           JSON
       - uses: softprops/action-gh-release@v2
         with:

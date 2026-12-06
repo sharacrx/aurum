@@ -1,6 +1,6 @@
 {
   "name": "aurum",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Aurum: finanças e organização de demandas (Windows e Android)",
   "scripts": {
@@ -42,7 +42,7 @@
     "esbuild": "^0.25.0"
   },
   "aurum": {
-    "nativoMinimo": "1.0.1",
+    "nativoMinimo": "1.0.3",
     "_leia": "Aumente nativoMinimo quando mudar algo nativo (plugins, permissões, ícone). Aí o celular pede para baixar o APK novo; senão a atualização chega sozinha."
   }
 }

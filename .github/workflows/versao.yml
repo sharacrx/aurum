@@ -68,7 +68,7 @@ jobs:
           tagName: ${{ needs.preparar.outputs.tag }}
           releaseName: "Aurum ${{ needs.preparar.outputs.tag }}"
           releaseBody: "Baixe o instalador para Windows (.exe) ou o APK para Android. Quem já tem o Aurum recebe a atualização sozinho."
-          releaseDraft: false
+          releaseDraft: true
           includeUpdaterJson: true
 
   android:
@@ -112,7 +112,23 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.preparar.outputs.tag }}
+          draft: true
           files: |
             saida/Aurum-*.apk
             saida/aurum-web-*.zip
             saida/latest-mobile.json
+
+  # as versões publicadas não podem mais ser alteradas (releases imutáveis):
+  # tudo é montado como rascunho e só publicado no fim, com o Windows e o Android juntos
+  publicar:
+    needs: [preparar, windows, android]
+    if: always() && needs.windows.result != 'failure' && needs.android.result != 'failure' && needs.windows.result != 'cancelled' && needs.android.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publica a versão
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ID=$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '.[] | select(.tag_name=="${{ needs.preparar.outputs.tag }}") | .id' | head -1)
+          [ -n "$ID" ] || { echo "Rascunho da versão não encontrado"; exit 1; }
+          gh api -X PATCH "repos/${{ github.repository }}/releases/$ID" -F draft=false -f make_latest=true --jq '.html_url'

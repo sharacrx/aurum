@@ -794,3 +794,21 @@ body.semAnim #sincBtn.girando svg{animation:none;opacity:.5}
 .sincbox .st{margin:0;font-size:13px;color:var(--muted)}
 .sincbox .st.ok{color:var(--good)}
 .sincbox .st.bad{color:var(--bad);font-weight:600}
+#lGrp.destaque select{border-color:var(--area);box-shadow:0 0 0 2px var(--area-tint)}
+.chip.inv{background:var(--area-tint);color:var(--area-deep)}
+/* gastos x renda */
+.gbars{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.gr{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.gr .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .gt{height:12px;border-radius:6px;background:var(--area-tint);overflow:hidden}
+.gr .gt i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--area-deep)}
+.gr.fut .gt i{background:repeating-linear-gradient(135deg,var(--area-deep) 0 4px,var(--area) 4px 8px)}
+.gr .gv{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.gr .gv b{color:var(--ink);margin-right:4px}
+.leit{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.leit p{margin:0;line-height:1.5}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g3c{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.g3c b{font-size:20px}
+.g3c.fora{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+@media (max-width:700px){.g3{grid-template-columns:1fr}.gr{grid-template-columns:minmax(70px,110px) 1fr auto;font-size:13px}}

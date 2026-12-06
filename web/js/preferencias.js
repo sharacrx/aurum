@@ -180,3 +180,50 @@ $("buscaBtn").addEventListener("click",function(){
   if(document.body.dataset.view!=="receitas")irPara("receitas");
   recAba("busca");setTimeout(function(){$("bTxt").focus()},30);
 });
+
+/* adicionar lançamentos de um arquivo de importação (tipo "pacote"): grava por cima pelos ids do arquivo, nunca apaga */
+var pcDados=null;
+function pcLimpa(){pcDados=null;$("pcArq").value="";$("pcActs").hidden=true;$("lPcPula").hidden=true}
+function pcMesesExistentes(){
+  if(!pcDados)return [];var ids={};pcDados.lancamentos.forEach(function(x){ids[x.id]=1});
+  var meses={};pcDados.lancamentos.forEach(function(x){meses[x.mes]=1});
+  return Object.keys(meses).sort().filter(function(m){return docs.some(function(d){return d.mes===m&&!ids[d.id]})});
+}
+$("pcArq").addEventListener("change",function(){
+  var f=$("pcArq").files&&$("pcArq").files[0];pcDados=null;$("pcActs").hidden=true;$("lPcPula").hidden=true;$("pcResumo").textContent="";
+  if(!f)return;if(f.size>20*1024*1024){$("pcResumo").textContent="Arquivo grande demais.";return}
+  var rd=new FileReader();
+  rd.onload=function(){
+    var o;try{o=JSON.parse(String(rd.result))}catch(e){$("pcResumo").textContent="Esse arquivo não é um JSON válido.";return}
+    if(!o||o.app!=="Aurum"||o.tipo!=="pacote"||!Array.isArray(o.lancamentos)){$("pcResumo").textContent=o&&o.app==="Aurum"&&Array.isArray(o.lancamentos)?"Esse é um backup completo: use “Restaurar de um backup” logo abaixo.":"Esse arquivo não é uma importação do Aurum.";return}
+    var ok=o.lancamentos.filter(function(x){return x&&x.id&&/^\d{4}-\d{2}$/.test(x.mes)&&(x.tipo==="entrada"||x.tipo==="saida")});
+    o.lancamentos=ok;pcDados=o;
+    var meses={};ok.forEach(function(x){meses[x.mes]=(meses[x.mes]||0)+1});var ks=Object.keys(meses).sort();
+    var ent=ok.filter(function(x){return x.tipo==="entrada"}),sai=ok.filter(function(x){return x.tipo==="saida"});
+    var tot=function(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)};
+    var t=(o.titulo?o.titulo+". ":"")+plural(ok.length,"lançamento","lançamentos")+" de "+(ks.length?label(ks[0])+" a "+label(ks[ks.length-1]):"—")+": entradas "+money(tot(ent))+", saídas "+money(tot(sai))+".";
+    if(o.configInvest&&typeof o.configInvest.saldoInicial==="number")t+=" Também define o saldo de investimentos em 31/12/2025 como "+money(o.configInvest.saldoInicial)+".";
+    var ex=pcMesesExistentes();
+    if(ex.length){$("lPcPula").hidden=false;$("pcPula").checked=true;$("pcPulaT").textContent="Pular os meses que já têm lançamentos no app ("+ex.map(function(m){return label(m)}).join(", ")+"), para não duplicar"}
+    $("pcResumo").textContent=t;$("pcActs").hidden=false;
+  };
+  rd.onerror=function(){$("pcResumo").textContent="Não deu pra ler o arquivo."};
+  rd.readAsText(f);
+});
+$("pcCanc").addEventListener("click",function(){pcLimpa();$("pcResumo").textContent=""});
+$("pcOk").addEventListener("click",function(){
+  if(!db||!pcDados)return;var o=pcDados,pula={};
+  if(!$("lPcPula").hidden&&$("pcPula").checked)pcMesesExistentes().forEach(function(m){pula[m]=1});
+  var L=o.lancamentos.filter(function(x){return !pula[x.mes]}),jobs=L.map(function(x){return function(){return db.doc("lancamentos/"+x.id).set(semId(x))}});
+  if(o.configInvest&&typeof o.configInvest==="object")jobs.push(function(){return db.doc("config/invest").set(Object.assign({},cinv,o.configInvest))});
+  Object.keys(o.saldosInvestimento||{}).forEach(function(k){var v=o.saldosInvestimento[k];if(typeof v==="number"&&!(k in hist))jobs.push(function(){return db.doc("invest_hist/"+k).set({mes:k,saldo:v})})});
+  var ce=o.categoriasExtras||{},ns=CATS_SAI.slice(),ne=CATS_ENT.slice(),mud=false;
+  (ce.saida||[]).forEach(function(c){if(ns.indexOf(c)<0){ns.splice(Math.max(0,ns.length-1),0,c);mud=true}});
+  (ce.entrada||[]).forEach(function(c){if(ne.indexOf(c)<0){ne.splice(Math.max(0,ne.length-1),0,c);mud=true}});
+  if(mud)jobs.push(function(){return db.doc("config/categorias").set({saida:ns,entrada:ne})});
+  var feito=0,tot=jobs.length,b=$("pcOk");b.disabled=true;$("pcCanc").disabled=true;
+  emSerie(jobs.map(function(f){return function(){return f().then(function(){feito++;if(feito%10===0||feito===tot)$("pcResumo").textContent="Adicionando… "+feito+" de "+tot})}}),4)
+    .then(function(){$("pcResumo").textContent="Pronto! "+plural(L.length,"lançamento adicionado","lançamentos adicionados")+(Object.keys(pula).length?" ("+plural(Object.keys(pula).length,"mês pulado","meses pulados")+")":"")+".";toast("Importação concluída");pcLimpa()})
+    .catch(function(){$("pcResumo").textContent="A importação parou no meio ("+feito+" de "+tot+"). Pode importar o mesmo arquivo de novo: o que já entrou não duplica."})
+    .then(function(){b.disabled=false;$("pcCanc").disabled=false});
+});

@@ -133,13 +133,50 @@ with sync_playwright() as p:
             # sobra do mês conta só o que já entrou
             pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
             sc=pg.evaluate("(function(){var c=calc(mes);return [c.sobra,c.recebido,c.gastos,c.sobraPrev,c.renda]})()")
-            ok(abs(sc[0]-(sc[1]-sc[2]-pg.evaluate("(function(){var c=calc(mes);return c.sai.filter(function(d){return d.categoria==='Investimento'}).reduce(function(t,d){return t+(d.valor||0)},0)-c.ent.filter(function(d){return d.categoria==='Investimentos'&&d.status==='pago'}).reduce(function(t,d){return t+(d.valor||0)},0)})()")))<0.01,'pc: sobra do mês usa só o que já entrou '+str(sc))
+            ip=pg.evaluate("(function(){var c=calc(mes);var pg=function(d){return d.status==='pago'};return c.sai.filter(function(d){return d.categoria==='Investimento'&&pg(d)}).reduce(function(t,d){return t+(d.valor||0)},0)-c.ent.filter(function(d){return d.categoria==='Investimentos'&&pg(d)}).reduce(function(t,d){return t+(d.valor||0)},0)})()")
+            ok(abs(sc[0]-(sc[1]-sc[2]-ip))<0.01,'pc: lucro do mês = recebido − gastos − investimento pago '+str(sc))
             # saldo de 2025 com botão e confirmação
             pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(300)
             pg.fill('#iS0','12.345,67');pg.wait_for_timeout(100)
             ok(not pg.is_disabled('#iS0b'),'pc: botão salvar do saldo de 2025 liga ao digitar')
             pg.click('#iS0b');pg.wait_for_timeout(800)
             ok(pg.evaluate("cinv.saldoInicial")==12345.67 and 'Salvo' in pg.inner_text('#iS0n'),'pc: saldo de 2025 salvo com confirmação → '+pg.inner_text('#iS0n'))
+            # integração: aporte ligado a um investimento muda o saldo; editar e excluir corrigem
+            pg.click('#addAtivo');pg.fill('#aNome','Caixinha Nubank');pg.fill('#aSaldo','1.000,00');pg.fill('#aData','2026-11-01');pg.click('#salvar3');pg.wait_for_timeout(900)
+            pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
+            pg.click('#novoSai');pg.fill('#fDesc','Caixinha Nubank');pg.fill('#fVal','200,00');pg.select_option('#fCat','Investimento');pg.wait_for_timeout(150)
+            ok(pg.is_visible('#fAtv') and pg.evaluate("$('fAtv').selectedOptions[0].text").startswith('Caixinha Nubank'),'pc: aporte sugere o investimento pelo nome')
+            pg.check('#fJaPago');pg.click('#salvar');pg.wait_for_timeout(1200)
+            sal=lambda: pg.evaluate("saldoAtivo(carteira.filter(function(x){return x.nome==='Caixinha Nubank'})[0])")
+            ok(abs(sal()-1200)<0.01,'pc: aporte pago soma no saldo do investimento → '+str(sal()))
+            did=pg.evaluate("docs.filter(function(d){return d.descricao==='Caixinha Nubank'&&d.tipo==='saida'})[0].id")
+            pg.evaluate("db.doc('lancamentos/"+did+"').update({valor:350});0");pg.wait_for_timeout(700)
+            ok(abs(sal()-1350)<0.01,'pc: editar o valor do aporte corrige o saldo → '+str(sal()))
+            pg.evaluate("db.doc('lancamentos/"+did+"').delete();0");pg.wait_for_timeout(700)
+            ok(abs(sal()-1000)<0.01,'pc: excluir o aporte devolve o saldo → '+str(sal()))
+            # investimento líquido só pago
+            c0=pg.evaluate("(function(){var c=calc(mes);return [c.invest,c.investPrev]})()")
+            pg.evaluate("db.collection('lancamentos').add({tipo:'saida',descricao:'CDB teste',valor:500,categoria:'Investimento',mes:mes,status:'pendente'});0");pg.wait_for_timeout(700)
+            c=pg.evaluate("(function(){var c=calc(mes);return [c.invest,c.investPrev]})()")
+            ok(abs(c[0]-c0[0])<0.01 and abs(c[1]-c0[1]-500)<0.01,'pc: investimento líquido ignora o que não foi pago '+str(c))
+            ok('Lucro do mês' in pg.inner_text('#v-receitas') and 'Sobra' not in pg.inner_text('#v-receitas'),'pc: "Lucro do mês" no lugar de "Sobra"')
+            ok(pg.evaluate("document.querySelectorAll('#gRenda .gr').length")>0 and 'Sugestão para os próximos meses' in pg.inner_text('#gLeitura'),'pc: gráfico de gastos x renda com leitura')
+            # gasto do apartamento entra no grupo certo
+            pg.click('#novoSai');pg.fill('#fDesc','Juros de obra Caixa');pg.select_option('#fCat','Apartamento');pg.wait_for_timeout(150)
+            ok(pg.evaluate("$('fGrp').value")=='obra','pc: gasto do apartamento já sugere "Evolução de obra"')
+            pg.click('#salvar');pg.wait_for_timeout(500);pg.keyboard.press('Escape')
+            # importação sem apagar
+            import json as _j,tempfile as _t
+            n0=pg.evaluate("docs.length")
+            pac={'app':'Aurum','tipo':'pacote','titulo':'Teste','lancamentos':[{'id':'p26-2026-01-e01','tipo':'entrada','descricao':'PE no Campus','valor':620,'categoria':'PE no Campus','mes':'2026-01','dia':30,'status':'pago'},{'id':'p26-2026-01-s01','tipo':'saida','descricao':'Aporte','valor':100,'categoria':'Transferências','mes':'2026-01','dia':5,'status':'pago'}],'configInvest':{'saldoInicial':669.98},'categoriasExtras':{'saida':['Transferências'],'entrada':[]}}
+            fp=_t.NamedTemporaryFile('w',suffix='.json',delete=False);_j.dump(pac,fp);fp.close()
+            pg.click('#cfgBtn');pg.click('#cf-exp');pg.set_input_files('#pcArq',fp.name);pg.wait_for_timeout(400)
+            ok('2 lançamentos' in pg.inner_text('#pcResumo'),'pc: importação mostra o resumo → '+pg.inner_text('#pcResumo')[:80])
+            pg.click('#pcOk');pg.wait_for_timeout(1500)
+            ok(pg.evaluate("docs.length")==n0+2 and pg.evaluate("cinv.saldoInicial")==669.98 and pg.evaluate("CATS_SAI.indexOf('Transferências')>-1"),'pc: importação soma sem apagar, define saldo e categoria')
+            pg.set_input_files('#pcArq',fp.name);pg.wait_for_timeout(300);pg.click('#pcOk');pg.wait_for_timeout(1200)
+            ok(pg.evaluate("docs.length")==n0+2,'pc: importar de novo não duplica')
+            pg.click('#canc8b');pg.wait_for_timeout(200)
             # sincronizar
             r0=pg.evaluate("globalThis.__redeFs||0");pg.click('#sincBtn');pg.wait_for_timeout(800)
             ok(pg.evaluate("globalThis.__redeFs||0")>=r0+2 and 'Sincronizado' in pg.inner_text('#toast'),'pc: botão sincronizar refaz a conexão e confirma')
@@ -161,8 +198,8 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000);ok((pg.evaluate("window.__voltou") or 0)>0,'pc: leitura que cai é religada sozinha '+str(pg.evaluate('[window.__voltou,globalThis.__fsQuebra,window.__dbg]')))
             pg.keyboard.press('Escape')
             # recarrega: continua logado e com dados
-            pg.reload();pg.wait_for_timeout(2500)
-            ok(not pg.is_visible('#aurumLogin') and pg.evaluate("docs.length")==16,'pc: depois de reabrir continua logado e com os dados')
+            nd=pg.evaluate('docs.length');pg.reload();pg.wait_for_timeout(2500)
+            ok(not pg.is_visible('#aurumLogin') and pg.evaluate("docs.length")==nd,'pc: depois de reabrir continua logado e com os dados')
         else:
             pg.wait_for_timeout(1500)
             ok(not pg.is_visible('#aurumLogin'),'cel: já logado abre direto')

@@ -21,8 +21,8 @@ function montaFalas(S){
   F.push({tag:"Demandas",tx:dm,h:S.atr.length?"preoc":S.hojeL.length?"neutro":"feliz"});
   var bl=S.venc.length?(S.venc.length===1?"Opa, 1 boleto já venceu.":"Opa, "+S.venc.length+" boletos já venceram.")+" Paga logo pra não virar bola de neve!":S.prox.length?(S.prox.length===1?"1 boleto vence":S.prox.length+" boletos vencem")+" nos próximos 3 dias. Fica de olho!":"Nenhum boleto apertando por agora. Tranquilo!";
   F.push({tag:"Boletos",tx:bl,h:S.venc.length?"preoc":S.prox.length?"neutro":"feliz"});
-  var sb=S.c.n?(S.c.sobra<0?"Em "+MESES[t.getMonth()].toLowerCase()+" o orçamento tá no negativo: "+money(S.c.sobra)+". Bora segurar os gastos?":"Em "+MESES[t.getMonth()].toLowerCase()+" vão sobrar "+money(S.c.sobra)+". Mandou bem!"):"Ainda não tem nada lançado neste mês. Bora começar?";
-  F.push({tag:"Sobra do mês",tx:sb,h:S.c.n&&S.c.sobra<0?"preoc":"feliz"});
+  var sb=S.c.n?(S.c.sobra<0?"Em "+MESES[t.getMonth()].toLowerCase()+" o lucro tá negativo: "+money(S.c.sobra)+". Bora segurar os gastos?":"Em "+MESES[t.getMonth()].toLowerCase()+" o lucro está em "+money(S.c.sobra)+". Mandou bem!"):"Ainda não tem nada lançado neste mês. Bora começar?";
+  F.push({tag:"Lucro do mês",tx:sb,h:S.c.n&&S.c.sobra<0?"preoc":"feliz"});
   return F;
 }
 function mascoteEl(){return document.querySelector("#estrelaW .estrela")}
@@ -54,7 +54,7 @@ function renderIni(){
   if(mudou){falas=nov;dotsFalas();mostraFala(falaI,false)}else mostraFala(falaI,false);
   if(!falaTm&&!falaPausa)reinicia();
   var nb=S.venc.length+S.prox.length,fs=$("pFinS");
-  fs.textContent=(S.c.n?"Sobra do mês "+money(S.c.sobra):"Sem lançamentos no mês")+(nb?" · "+nb+(nb===1?" boleto te esperando":" boletos te esperando"):"");
+  fs.textContent=(S.c.n?"Lucro do mês "+money(S.c.sobra):"Sem lançamentos no mês")+(nb?" · "+nb+(nb===1?" boleto te esperando":" boletos te esperando"):"");
   fs.className="ls"+((S.c.n&&S.c.sobra<0)||S.venc.length?" alerta-t":"");
   var os=$("pOrgS");os.textContent=S.hojeL.length+(S.hojeL.length===1?" entrega hoje":" entregas hoje")+(S.atr.length?" · "+S.atr.length+(S.atr.length===1?" atrasada":" atrasadas"):"");
   os.className="ls"+(S.atr.length?" alerta-t":"");

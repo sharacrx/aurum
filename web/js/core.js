@@ -23,11 +23,11 @@ function calc(m){
   var inv=sai.filter(function(d){return d.categoria==="Investimento"}),gas=sai.filter(function(d){return d.categoria!=="Investimento"});
   var rec=ent.filter(function(d){return d.categoria!=="Investimentos"}),ret=ent.filter(function(d){return d.categoria==="Investimentos"});
   var pg=function(d){return d.status==="pago"};
-  var renda=sum(rec),gastos=sum(gas),invest=sum(inv)-sum(ret),recebido=sum(rec.filter(pg));
+  /* investimento líquido só conta o que já foi pago (aplicado) e recebido (resgatado/provento) */
+  var renda=sum(rec),gastos=sum(gas),investPrev=sum(inv)-sum(ret),invest=sum(inv.filter(pg))-sum(ret.filter(pg)),recebido=sum(rec.filter(pg));
   /* sobra = só o que já entrou de fato, menos tudo que sai no mês (pago ou ainda a pagar).
      sobraPrev = a mesma conta se tudo que está previsto entrar entrar. */
-  var investReal=sum(inv)-sum(ret.filter(pg));
-  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:recebido-gastos-investReal,sobraPrev:renda-gastos-invest,n:l.length,
+  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
     recebido:recebido,pago:sum(sai.filter(function(d){return d.status==="pago"})),
     abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
 }
@@ -48,6 +48,7 @@ function row(d,full){
   if(d.parc)m.appendChild(el("span","chip cat","parcela "+d.parc+(typeof cfg.prazo==="number"?"/"+cfg.prazo:"")));
   if(d.pagoEm&&d.status==="pago")m.appendChild(el("span","chip cat","pago em "+d.pagoEm.split("-").reverse().join("/")));
   if(d.ativo)m.appendChild(el("span","chip cat",d.ativo));
+  if(d.ativoId&&typeof carteira!=="undefined"){var av=carteira.filter(function(x){return x.id===d.ativoId})[0];if(av)m.appendChild(el("span","chip inv","→ "+av.nome))}
   b.appendChild(m);b.addEventListener("click",function(){openDlg(d)});
   var a;
   if(d.valor==null){a=el("button","open","Informar valor");a.type="button";a.addEventListener("click",function(){openDlg(d,true)})}
@@ -68,7 +69,7 @@ function renderRec(){
   $("sobra").style.color=s.n&&s.sobra<0?"var(--bad)":"var(--ink)";
   var sn=$("sobraNote");sn.textContent="";
   if(s.n){
-    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Mês no negativo":"Mês no positivo");sn.appendChild(ch);
+    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Lucro negativo":"Lucro positivo");sn.appendChild(ch);
     var falt=s.sobraPrev-s.sobra;
     if(falt>0.004){sn.appendChild(document.createTextNode("  "));sn.appendChild(el("span","areceber","Se entrar o que falta: "+money(s.sobraPrev)))}
     else if(s.recebido)sn.appendChild(document.createTextNode("  "+PCT.format(s.sobra/s.recebido)+" do que entrou"));
@@ -81,7 +82,9 @@ function renderRec(){
   $("gastos").textContent=money(s.gastos);
   $("gastosNote").textContent=s.renda?PCT.format(s.gastos/s.renda)+" da renda":"";
   $("invest").textContent=money(s.invest);
-  $("investNote").textContent="Aportes menos resgates e proventos"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"");
+  var invAberto=s.investPrev-s.invest;
+  $("investNote").textContent="Só o que já foi aplicado (pago), menos resgates e proventos recebidos"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"")+(Math.abs(invAberto)>0.004?" · "+money(Math.abs(invAberto))+(invAberto>0?" ainda a aplicar":" ainda a receber"):"");
+  renderGastosRenda(s);
   fill($("listEnt"),s.ent,"Nenhuma entrada neste mês.");
   fill($("listSai"),s.sai,"Nenhuma saída neste mês.");
   tot($("totEnt"),s.recebido,s.renda-s.recebido,"Recebido","A receber");
@@ -171,4 +174,51 @@ function toast(texto,tipo){
   var ic=document.createElement("span");ic.className="ti";ic.setAttribute("aria-hidden","true");ic.textContent=tipo==="erro"?"!":"✓";t.appendChild(ic);
   t.appendChild(document.createTextNode(texto));t.hidden=false;void t.offsetWidth;t.classList.add("on");
   clearTimeout(toastTm);toastTm=setTimeout(function(){t.classList.remove("on");setTimeout(function(){t.hidden=true},260)},2600);
+}
+
+
+/* ===== Gastos x renda do mês: quanto cada categoria levou da renda e uma leitura com a regra 50/30/20 =====
+   Regra 50/30/20 (Elizabeth Warren, "All Your Worth", 2005): até 50% da renda no essencial, até 30% no estilo de vida
+   e pelo menos 20% para o futuro (investir, reserva, quitar dívidas). */
+var GRP_ESSENCIAL=/gasto fixo|alimenta|mercado|celular|internet|apartamento|moradia|aluguel|estud|educa|transporte|saude|saúde|farm|mei|conta/i;
+function grupoGasto(cat){if(cat==="Investimento")return "fut";return GRP_ESSENCIAL.test(cat||"")?"ess":"est"}
+function renderGastosRenda(s){
+  var box=$("gRenda"),lt=$("gLeitura");if(!box)return;box.textContent="";lt.textContent="";
+  var renda=s.renda,por={};
+  s.gas.forEach(function(d){if(typeof d.valor==="number")por[d.categoria||"Outros"]=(por[d.categoria||"Outros"]||0)+d.valor});
+  var invPago=s.sai.filter(function(d){return d.categoria==="Investimento"&&d.status==="pago"}).reduce(function(t,d){return t+(typeof d.valor==="number"?d.valor:0)},0);
+  if(invPago>0)por["Investimento"]=invPago;
+  var L=Object.keys(por).map(function(k){return [k,por[k]]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]});
+  $("gRendaN").textContent=renda?"Renda prevista no mês: "+money(renda)+". Investimento entra só quando está pago.":"";
+  if(!renda){box.appendChild(el("div","vazio","Sem renda lançada neste mês: lance as entradas para ver quanto cada gasto pesa."));return}
+  if(!L.length){box.appendChild(el("div","vazio","Sem gastos lançados neste mês."));return}
+  var mx=Math.max(1,L[0][1]/renda);
+  L.forEach(function(x){
+    var p=x[1]/renda,r=el("div","gr"+(grupoGasto(x[0])==="fut"?" fut":""));r.title=x[0]+": "+money(x[1])+" · "+PCT.format(p)+" da renda";
+    r.appendChild(el("span","gn",x[0]));var t=el("div","gt"),f=el("i");f.style.width=Math.max(1.5,p/mx*100)+"%";t.appendChild(f);r.appendChild(t);
+    var v=el("span","gv");v.appendChild(el("b",null,PCT.format(p)));v.appendChild(document.createTextNode(" "+money(x[1])));r.appendChild(v);box.appendChild(r);
+  });
+  /* leitura: primeiro os números, depois a sugestão */
+  var G={ess:0,est:0,fut:0};L.forEach(function(x){G[grupoGasto(x[0])]+=x[1]});
+  var pe=G.ess/renda,ps=G.est/renda,pf=G.fut/renda,top=L.filter(function(x){return x[0]!=="Investimento"})[0];
+  var dv=el("div","leit");
+  var tb=el("div","g3");
+  [["Essencial",pe,G.ess,"até 50%",0.5,true],["Estilo de vida",ps,G.est,"até 30%",0.3,true],["Futuro (investido)",pf,G.fut,"pelo menos 20%",0.2,false]].forEach(function(g){
+    var ok=g[5]?g[1]<=g[4]+0.0001:g[1]>=g[4]-0.0001,c=el("div","g3c "+(ok?"ok":"fora"));
+    c.appendChild(el("div","lbl",g[0]));c.appendChild(el("b",null,PCT.format(g[1])));
+    c.appendChild(el("div","note",money(g[2])+" · ideal "+g[3]+" ("+money(renda*g[4])+")"));
+    c.appendChild(el("span","chip "+(ok?"good":"bad"),ok?"✓ dentro":"! fora"));tb.appendChild(c)});
+  dv.appendChild(tb);
+  var fr=[];
+  if(top)fr.push("O que mais pesou foi "+top[0]+": "+money(top[1])+", "+PCT.format(top[1]/renda)+" da renda.");
+  if(pe>0.5)fr.push("O essencial passou "+money(G.ess-renda*0.5)+" do limite de 50%. Vale rever contratos fixos (planos, assinaturas, transporte) antes de cortar o resto.");
+  if(ps>0.3){var topE=L.filter(function(x){return grupoGasto(x[0])==="est"})[0];fr.push("O estilo de vida passou "+money(G.est-renda*0.3)+" do limite de 30%"+(topE?"; o maior peso foi "+topE[0]+" ("+money(topE[1])+")":"")+". Reduzir essa diferença já devolve o valor para investir.")}
+  if(pf<0.2)fr.push("Para chegar a 20% investido faltaram "+money(renda*0.2-G.fut)+". Uma saída: separar esse valor como investimento logo que a renda entra, antes dos outros gastos.");
+  if(pe<=0.5&&ps<=0.3&&pf>=0.2)fr.push("O mês está dentro da divisão 50/30/20. Se sobrar, mantenha o excedente investido ou na reserva.");
+  var amb=["Cartão","Transferências"].filter(function(k){return por[k]});
+  if(amb.length)fr.push((amb.length>1?"A fatura do cartão e as transferências contam":amb[0]==="Cartão"?"A fatura do cartão conta":"As transferências contam")+" como estilo de vida aqui. Se tiverem gastos essenciais (mercado, farmácia, contas da casa), o essencial real é maior e o estilo de vida, menor.");
+  fr.push("Sugestão para os próximos meses com essa renda: até "+money(renda*0.5)+" no essencial, até "+money(renda*0.3)+" no estilo de vida e pelo menos "+money(renda*0.2)+" investido.");
+  fr.forEach(function(t){dv.appendChild(el("p",null,t))});
+  dv.appendChild(el("p","note","Base: regra 50/30/20 (Elizabeth Warren, All Your Worth, 2005). É um ponto de partida, não uma regra fixa: com renda variável de freela, vale montar primeiro a reserva de emergência."));
+  lt.appendChild(dv);
 }

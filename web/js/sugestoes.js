@@ -30,11 +30,11 @@ function renderSugHist(){
   kvRow(kv,"Meses usados na média",String(h.n)+(h.n===1?" mês":" meses")+" (os 6 anteriores ao atual)",false);
   kvRow(kv,"Renda média por mês",money(h.renda),false);
   kvRow(kv,"Gastos médios por mês (sem investimentos)",money(h.gastos),false);
-  kvRow(kv,"Sobra média antes de investir",money(h.sobra),false);
+  kvRow(kv,"Lucro médio antes de investir",money(h.sobra),false);
   kvRow(kv,"Aporte médio por mês",money(h.aporte),false);
   if(h.resg>0)kvRow(kv,"Resgates no período",money(h.resg),false);
   if(h.saldo>0)kvRow(kv,"Saldo informado na carteira",money(h.saldo),false);
-  $("sHistN").textContent="Média simples dos lançamentos marcados como pagos. Renda variável de freelas faz a sobra oscilar: use a média como ponto de partida, não como garantia.";
+  $("sHistN").textContent="Média simples dos lançamentos marcados como pagos. Renda variável de freelas faz o lucro oscilar: use a média como ponto de partida, não como garantia.";
 }
 function irAliq(d){return d<=180?22.5:d<=360?20:d<=720?17.5:15}
 function pctTxt(v){return String(v).replace(".",",")+"%"}
@@ -80,7 +80,7 @@ $("sForm").addEventListener("submit",function(ev){
   var c3=el("div","card");c3.appendChild(el("h2",null,"Cabe no seu bolso?"));var kv=el("dl","kv");c3.appendChild(kv);
   var aporte=ap!==null?ap:h.aporte,fonte=ap!==null?"informado por você":"média dos seus aportes";
   if(obj==="reserva"&&h.gastos>0)kvRow(kv,"Reserva de 3 a 6 meses de gastos",money(h.gastos*3)+" a "+money(h.gastos*6),false);
-  if(h.n)kvRow(kv,"Sobra média antes de investir",money(h.sobra),false);
+  if(h.n)kvRow(kv,"Lucro médio antes de investir",money(h.sobra),false);
   kvRow(kv,"Aporte mensal considerado ("+fonte+")",money(aporte),false);
   var n=meses,r=tx!==null?Math.pow(1+tx/100,1/12)-1:0;
   var fv=aporte*(r>0?(Math.pow(1+r,n)-1)/r:n);
@@ -89,7 +89,7 @@ $("sForm").addEventListener("submit",function(ev){
     var pmt=r>0?alvo*r/(Math.pow(1+r,n)-1):alvo/n;
     kvRow(kv,"Aporte mensal necessário para "+money(alvo),money(pmt),false);
     var ok=aporte>=pmt;kvRow(kv,"Situação",ok?"Seu aporte considerado cobre a meta":"Faltam "+money(pmt-aporte)+" por mês",!ok);
-    if(h.n&&pmt>h.sobra&&h.sobra>0)kvRow(kv,"Alerta","O aporte necessário passa da sua sobra média",true);
+    if(h.n&&pmt>h.sobra&&h.sobra>0)kvRow(kv,"Alerta","O aporte necessário passa do seu lucro médio",true);
   }
   c3.appendChild(el("div","note","A projeção usa só a taxa que você digitou; nenhuma taxa é presumida pelo app. Não conta o saldo que você já tem investido."));
   var ac=el("div","acts");ac.style.marginTop="10px";var rr=el("div","r");

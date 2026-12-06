@@ -3,7 +3,7 @@
 var carteira=[],metas=[],hist={},cinv={},invAno=new Date().getFullYear(),ativoEd=null,metaEd=null;
 var TIPOS=["Renda fixa","Renda variável e FIIs","Cripto","Outros"];
 /* tipos de cada investimento cadastrado (os grupos acima continuam valendo para o gráfico de aportes) */
-var TIPOS_ATIVO=["Caixinha Nubank","CDB prefixado","CDB pós-fixado","LCI","LCA","Tesouro Direto","FIIs","ETFs","Criptomoedas","Outro"];
+var TIPOS_ATIVO=["Caixinha Nubank","CDB prefixado","CDB pós-fixado","LCI","LCA","Tesouro Direto","Ações (Bolsa de Valores)","FIIs","ETFs","Criptomoedas","Outro"];
 function tipoDe(t){
   if(/cdb|caixinha|tesouro|renda fixa/i.test(t))return "Renda fixa";
   if(/fii|renda vari|a[cç][aã]o|a[cç][õo]es/i.test(t))return "Renda variável e FIIs";
@@ -19,10 +19,26 @@ function invCalc(){
   var res=rt.filter(isRes),prov=rt.filter(function(d){return !isRes(d)});
   return {ap:ap,res:res,prov:prov,A:sum(ap),R:sum(res),P:sum(prov)};
 }
+/* ===== integração lançamentos ↔ carteira =====
+   Cada aporte (saída "Investimento") ou resgate (entrada "Investimentos") pode apontar para um investimento
+   da carteira (ativoId). O saldo mostrado é sempre calculado: saldo informado na data + movimentos pagos
+   depois dessa data. Assim editar o valor, desmarcar o pago ou excluir o lançamento corrige o saldo sozinho. */
+var RE_PROV=/provento|rendiment|jcp|dividend|juros sobre/i;
+function ehAporte(d){return d.tipo==="saida"&&d.categoria==="Investimento"}
+function ehRetornoInv(d){return d.tipo==="entrada"&&d.categoria==="Investimentos"}
+function dataMov(d){if(d.pagoEm&&/^\d{4}-\d{2}-\d{2}$/.test(d.pagoEm))return d.pagoEm;return d.mes+"-"+String(d.dia||1).padStart(2,"0")}
+function sinalMov(d){if(ehAporte(d))return 1;if(ehRetornoInv(d)&&!RE_PROV.test(d.descricao||""))return -1;return 0}
+function movsDe(x){return docs.filter(function(d){return d.ativoId===x.id&&isPago(d)&&sinalMov(d)!==0&&typeof d.valor==="number"&&(!x.data||dataMov(d)>x.data)})}
+function saldoAtivo(x){return Math.max(0,num(x.saldo)+movsDe(x).reduce(function(t,d){return t+sinalMov(d)*d.valor},0))}
+function ativoPorNome(txt){var n=norm(txt);if(!n)return null;return carteira.filter(function(x){var k=norm(x.nome);return k&&(n.indexOf(k)>-1||k.indexOf(n)>-1)})[0]||null}
+function tipoPorNome(txt){var t=norm(txt);
+  if(/caixinha/.test(t))return "Caixinha Nubank";if(/tesouro|selic|educa|ipca/.test(t))return "Tesouro Direto";if(/\blci\b/.test(t))return "LCI";if(/\blca\b/.test(t))return "LCA";
+  if(/cdb/.test(t))return /pre/.test(t)?"CDB prefixado":"CDB pós-fixado";if(/fii|11\b|imobili/.test(t))return "FIIs";if(/etf/.test(t))return "ETFs";
+  if(/cripto|bitcoin|btc|ethereum|eth\b|solana|usdc/.test(t))return "Criptomoedas";if(/acao|acoes|bolsa|renda variavel|itub|petr|vale3/.test(t))return "Ações (Bolsa de Valores)";return "Outro"}
 function svgEl(t,a){var e=document.createElementNS("http://www.w3.org/2000/svg",t);for(var k in a)e.setAttribute(k,a[k]);return e}
 function renderInv(){
   if(!$("iSaldo"))return;
-  var c=invCalc(),S=carteira.reduce(function(t,x){return t+num(x.saldo)},0),S0=num(cinv.saldoInicial),base=S0+c.A-c.R,temS=carteira.length>0;
+  var c=invCalc(),S=carteira.reduce(function(t,x){return t+saldoAtivo(x)},0),S0=num(cinv.saldoInicial),base=S0+c.A-c.R,temS=carteira.length>0;
   $("iSaldo").textContent=temS?money(S):"—";
   $("iSaldoN").textContent=temS?carteira.length+(carteira.length===1?" investimento informado":" investimentos informados"):"Toque em + Investimento para informar os saldos";
   $("iBase").textContent=money(base);
@@ -79,10 +95,12 @@ function renderInv(){
   // carteira
   var cb=$("iCart");cb.textContent="";
   if(!carteira.length)cb.appendChild(el("div","vazio","Nenhum investimento cadastrado. Cadastre onde seu dinheiro está (Nubank, CDB, FIIs…) e informe o saldo."));
-  carteira.slice().sort(function(a,b){return num(b.saldo)-num(a.saldo)}).forEach(function(x){
+  carteira.slice().sort(function(a,b){return saldoAtivo(b)-saldoAtivo(a)}).forEach(function(x){
     var r=el("div","cr"),b=el("button","n");b.type="button";b.setAttribute("aria-label","Editar "+x.nome);
-    b.appendChild(el("b",null,x.nome));var m=el("span","m");m.appendChild(el("span","chip cat",x.tipo));if(x.data)m.appendChild(el("span",null,"atualizado em "+x.data.split("-").reverse().join("/")));b.appendChild(m);
-    b.addEventListener("click",function(){openAtivo(x)});r.appendChild(b);r.appendChild(el("span","amt",money(num(x.saldo))));cb.appendChild(r);
+    b.appendChild(el("b",null,x.nome));var m=el("span","m");m.appendChild(el("span","chip cat",x.tipo));if(x.data)m.appendChild(el("span",null,"saldo informado em "+x.data.split("-").reverse().join("/")));
+    var mv=movsDe(x);if(mv.length){var liq=mv.reduce(function(t,d){return t+sinalMov(d)*d.valor},0);m.appendChild(el("span","chip "+(liq<0?"bad":"good"),(liq<0?"− ":"+ ")+money(Math.abs(liq))+" em "+plural(mv.length,"lançamento","lançamentos")))}
+    b.appendChild(m);
+    b.addEventListener("click",function(){openAtivo(x)});r.appendChild(b);r.appendChild(el("span","amt",money(saldoAtivo(x))));cb.appendChild(r);
   });
   var ii=$("iS0");if(document.activeElement!==ii&&!ii.dataset.editando){ii.value=typeof cinv.saldoInicial==="number"?String(cinv.saldoInicial).replace(".",","):"";$("iS0b").disabled=true;
     $("iS0n").textContent=typeof cinv.saldoInicial==="number"?"Salvo: "+money(cinv.saldoInicial):"Ainda não informado."}
@@ -116,12 +134,12 @@ function openAtivo(x){
   ativoEd=x||null;$("err3").textContent="";$("dt3").textContent=x?"Editar investimento":"Novo investimento";
   $("aTipo").textContent="";var LT=TIPOS_ATIVO.slice();if(x&&x.tipo&&LT.indexOf(x.tipo)<0)LT.unshift(x.tipo);
   LT.forEach(function(t){var o=el("option",null,t);o.value=t;$("aTipo").appendChild(o)});
-  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Caixinha Nubank";$("aData").value=(x&&x.data)||isoHoje();$("aSaldo").value=x&&x.saldo!=null?String(x.saldo).replace(".",","):"";
+  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Caixinha Nubank";$("aData").value=x&&movsDe(x).length?isoHoje():((x&&x.data)||isoHoje());$("aSaldo").value=x&&x.saldo!=null?String(Math.round(saldoAtivo(x)*100)/100).replace(".",","):"";
   $("del3").hidden=!x;$("del3").textContent="Excluir";$("del3").dataset.sure="";$("ov3").hidden=false;(x?$("aSaldo"):$("aNome")).focus();
 }
 function closeAtivo(){$("ov3").hidden=true;ativoEd=null}
 function guardarHist(lista,mesSaldo){
-  var tot=lista.reduce(function(t,x){return t+num(x.saldo)},0),m=mesSaldo||nowMes();
+  var tot=lista.reduce(function(t,x){return t+saldoAtivo(x)},0),m=mesSaldo||nowMes();
   return db.doc("invest_hist/"+m).set({mes:m,saldo:tot});
 }
 $("form3").addEventListener("submit",function(ev){
@@ -359,6 +377,7 @@ function toggle(d){
   guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
 }
 
+var GRUPOS_APT=["entrada_mensal","entrada_anual","sinal","obra","financiamento","amortizacao"];
 function setTipo(t){
   tipo=t;if($("lPagoT"))$("lPagoT").textContent=t==="entrada"?"Já foi recebido":"Já está pago";$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
   var cur=$("fCat").value,L=t==="saida"?CATS_SAI:CATS_ENT;$("fCat").textContent="";
@@ -373,7 +392,31 @@ function setTipo(t){
   $("dt").textContent=(editing?"Editar ":"Nova ")+(e?"entrada":"saída");
   $("lGrp").hidden=e||!!(editing&&/^(entrada_|sinal)/.test(editing.grupo||""));
   $("lCli").hidden=!e;if(e)cliOpcoes();
+  camposLigados();
 }
+/* mostra "Em qual investimento?" para aportes/resgates e destaca "Parte do apartamento" para gastos do apartamento */
+var RE_APT=/apart|financ|obra|caixa|construt|imovel|imóvel/i;
+function grupoPorTexto(t){t=norm(t);if(/amortiza/.test(t))return "amortizacao";if(/juros de obra|evolucao de obra|obra/.test(t))return "obra";if(/sinal/.test(t))return "sinal";if(/anual|intermedi|balao/.test(t))return "entrada_anual";if(/entrada|construtora/.test(t))return "entrada_mensal";if(/financiamento|caixa/.test(t))return "financiamento";return ""}
+function camposLigados(){
+  var cat=$("fCat").value,inv=(tipo==="saida"&&cat==="Investimento")||(tipo==="entrada"&&cat==="Investimentos");
+  $("lAtv").hidden=!inv;$("fAtvN").hidden=!inv;
+  if(inv){
+    var s=$("fAtv"),v=s.value||(editing&&editing.ativoId)||"";s.textContent="";
+    var o0=el("option",null,"Não ligar a um investimento");o0.value="";s.appendChild(o0);
+    carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){var o=el("option",null,x.nome+" · "+money(saldoAtivo(x)));o.value=x.id;s.appendChild(o)});
+    if(tipo==="saida"){var on=el("option",null,"+ Novo investimento com este nome");on.value="__novo";s.appendChild(on)}
+    if(!v&&!editing){var g=ativoPorNome($("fDesc").value);if(g)v=g.id}
+    s.value=[].some.call(s.options,function(x){return x.value===v})?v:"";
+    var prov=tipo==="entrada"&&RE_PROV.test($("fDesc").value);
+    $("fAtvN").textContent=prov?"Proventos e rendimentos não mudam o saldo do investimento: entram como renda.":tipo==="saida"?"Quando estiver pago, o valor soma no saldo desse investimento.":"Quando estiver recebido, o valor sai do saldo desse investimento (resgate ou venda).";
+  }
+  var apt=tipo==="saida"&&(RE_APT.test(cat)||!!$("fGrp").value);
+  $("lGrp").classList.toggle("destaque",apt&&!$("lGrp").hidden);
+  if(apt&&!editing&&!$("fGrp").value){var gg=grupoPorTexto($("fDesc").value);if(gg)$("fGrp").value=gg}
+}
+$("fCat").addEventListener("change",camposLigados);
+$("fDesc").addEventListener("change",camposLigados);
+$("fGrp").addEventListener("change",function(){var g=$("fGrp").value;if(g&&CATS_SAI.indexOf("Apartamento")>-1&&!RE_APT.test($("fCat").value))$("fCat").value="Apartamento";camposLigados()});
 function cliOpcoes(){var s=$("fCli"),v=s.value;s.textContent="";var o=el("option",null,"Descobrir pelo nome");o.value="";s.appendChild(o);
   clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){var x=el("option",null,c.nome);x.value=c.id;s.appendChild(x)});
   if([].some.call(s.options,function(x){return x.value===v}))s.value=v}
@@ -387,9 +430,9 @@ function openDlg(d,focusVal,preset,tipoNovo){
   if(d)$("fCat").value=d.categoria;
   $("fCli").value=d&&d.clienteId&&[].some.call($("fCli").options,function(x){return x.value===d.clienteId})?d.clienteId:"";
   $("fMes").value=d?d.mes:mes;
-  var gEnt=!!(d&&(d.grupo==="entrada_mensal"||d.grupo==="entrada_anual"||d.grupo==="sinal"));
-  $("lGrp").hidden=gEnt||tipo==="entrada";$("fGrp").value=d?((d.grupo==="obra"||d.grupo==="financiamento"||d.grupo==="amortizacao")?d.grupo:""):(preset||"");
-  var forcaSai=!!(d&&(d.grupo==="obra"||d.grupo==="financiamento"||d.grupo==="amortizacao"));$("tSai").parentNode.hidden=!d||forcaSai;
+  $("lGrp").hidden=tipo==="entrada";$("fGrp").value=d?(GRUPOS_APT.indexOf(d.grupo)>-1?d.grupo:""):(preset||"");
+  $("fAtv").value="";
+  var forcaSai=!!(d&&GRUPOS_APT.indexOf(d.grupo)>-1);$("tSai").parentNode.hidden=!d||forcaSai;
   if(!d&&preset){$("fDesc").value="Parcela do financiamento (Caixa)";if(preset==="obra")$("fDesc").value="Juros de obra (Caixa)";$("fCat").value="Apartamento"}
   $("del").hidden=!d;$("del").textContent="Excluir";$("del").dataset.sure="";
   var ser=!!(d&&d.serie);
@@ -398,6 +441,7 @@ function openDlg(d,focusVal,preset,tipoNovo){
   $("lEsc").hidden=!ser;$("fEsc").value="um";
   $("recNote").hidden=!ser;if(ser)$("recNote").textContent="Este lançamento faz parte de uma série ("+d.numero+" de "+d.total+"). Escolha acima se a mudança vale só para ele ou também para os próximos meses.";
   $("lPago").hidden=!!d;$("fJaPago").checked=false;
+  camposLigados();
   $("ov").hidden=false;(focusVal?$("fVal"):$("fDesc")).focus();
 }
 function closeDlg(){$("ov").hidden=true;editing=null}
@@ -410,8 +454,13 @@ $("form").addEventListener("submit",function(ev){
   var m=$("fMes").value;if(!/^\d{4}-\d{2}$/.test(m)){$("err").textContent="Escolha o mês.";return}
   var o={tipo:tipo,descricao:$("fDesc").value.trim(),valor:v,dia:dia,categoria:$("fCat").value,mes:m};
   if(tipo==="entrada")o.clienteId=$("fCli").value||"";
-  if(!$("lGrp").hidden){if($("fGrp").value)o.grupo=$("fGrp").value;else if(editing&&(editing.grupo==="obra"||editing.grupo==="financiamento"||editing.grupo==="amortizacao"))o.grupo=""}
+  if(!$("lGrp").hidden){if($("fGrp").value)o.grupo=$("fGrp").value;else if(editing&&GRUPOS_APT.indexOf(editing.grupo)>-1)o.grupo=""}
   if(!o.descricao){$("err").textContent="Escreva uma descrição.";return}
+  var novoAtv=null;
+  if(!$("lAtv").hidden){var av=$("fAtv").value;
+    if(av==="__novo"){novoAtv={id:"a"+Date.now().toString(36),nome:o.descricao,tipo:tipoPorNome(o.descricao),saldo:0,data:""};o.ativoId=novoAtv.id}
+    else o.ativoId=av||"";
+  }else if(editing&&editing.ativoId)o.ativoId="";
   $("salvar").disabled=true;
   var p;
   function dim(mm,dd){if(dd==null)return null;var q=mm.split("-");return Math.min(dd,new Date(+q[0],+q[1],0).getDate())}
@@ -422,7 +471,7 @@ $("form").addEventListener("submit",function(ev){
     p=db.doc("lancamentos/"+editing.id).update(base);
     if(editing.serie&&$("fEsc").value==="prox"){
       var outros=docs.filter(function(x){return x.serie===editing.serie&&x.id!==editing.id&&x.mes>editing.mes});
-      var ps=[p].concat(outros.map(function(x){return db.doc("lancamentos/"+x.id).update(Object.assign({tipo:o.tipo,descricao:o.descricao,valor:o.valor,dia:dim(x.mes,o.dia),categoria:o.categoria},o.clienteId!=null?{clienteId:o.clienteId}:{}))}));
+      var ps=[p].concat(outros.map(function(x){return db.doc("lancamentos/"+x.id).update(Object.assign({tipo:o.tipo,descricao:o.descricao,valor:o.valor,dia:dim(x.mes,o.dia),categoria:o.categoria},o.clienteId!=null?{clienteId:o.clienteId}:{},o.ativoId!=null?{ativoId:o.ativoId}:{},o.grupo!=null?{grupo:o.grupo}:{}))}));
       p=Promise.all(ps);
     }
   } else {
@@ -437,6 +486,7 @@ $("form").addEventListener("submit",function(ev){
       p=(function run(i){if(i>=jobs.length)return Promise.resolve();return Promise.all(jobs.slice(i,i+20).map(function(f){return f()})).then(function(){return run(i+20)})})(0);
     } else p=db.collection("lancamentos").add(Object.assign({status:"pendente",fixo:false},o,$("fJaPago").checked?{status:"pago",pagoEm:isoHoje()}:{}));
   }
+  if(novoAtv){var na=novoAtv,p0=p;p=db.doc("carteira/"+na.id).set({nome:na.nome,tipo:na.tipo,saldo:0,data:""}).then(function(){return p0})}
   var eraNovo=!editing,pagoJa=$("fJaPago").checked;
   guard(p).then(function(){mes=m;closeDlg();render();toast(eraNovo?(o.tipo==="entrada"?"Entrada adicionada":"Saída adicionada")+(pagoJa?(o.tipo==="entrada"?" como recebida":" como paga"):""):"Lançamento atualizado")}).catch(function(){}).then(function(){$("salvar").disabled=false});
 });

@@ -37,6 +37,7 @@ with sync_playwright() as p:
     for vp,nome in [((1280,860),'pc'),((390,844),'cel')]:
         ctx=b.new_context(viewport={'width':vp[0],'height':vp[1]},locale='pt-BR',timezone_id='America/Recife')
         if nome=='cel':ctx.add_init_script("localStorage.setItem('teste-logado','1')")
+        ctx.route('https://trello.com/**',lambda r:r.fulfill(status=200,body='ok'))
         pg=ctx.new_page();erros=[];pg.on('pageerror',lambda e:erros.append(str(e)))
         pg.route('https://api.clickup.com/**',rota);pg.route('https://api.trello.com/**',rota)
         pg.add_init_script("window.__TAURI_INTERNALS__=undefined")
@@ -59,7 +60,14 @@ with sync_playwright() as p:
             ok('2 demandas' in pg.inner_text('#cuSt'),'pc: lê o ClickUp com a chave pessoal → '+pg.inner_text('#cuSt'))
             ok('pk_123' not in json.dumps(pg.evaluate("window.__fs")),'pc: chave do ClickUp NÃO vai para a nuvem')
             # Trello
-            pg.click('.chv details.nova summary');pg.fill('#nTrNome','Escola');pg.fill('#nTrKey','a'*32);pg.fill('#nTrTok','b'*64);pg.click('#nTrAdd');pg.wait_for_timeout(1200)
+            pg.click('.chv details.nova summary')
+            ok(not pg.is_visible('#nTrKey') and pg.is_visible('#nTrAut'),'pc: Trello pede só o token (chave do Aurum embutida)')
+            with ctx.expect_page() as pop:
+                pg.click('#nTrAut')
+            pop.value.wait_for_load_state()
+            ok('trello.com/1/authorize' in pop.value.url and 'key=cccc' in pop.value.url and 'scope=read' in pop.value.url,'pc: botão abre a autorização do Trello só com leitura')
+            pop.value.close()
+            pg.fill('#nTrNome','Escola');pg.fill('#nTrTok','b'*64);pg.click('#nTrAdd');pg.wait_for_timeout(1200)
             pg.check('.escq input >> nth=0');pg.wait_for_timeout(800);pg.click('.escq button');pg.wait_for_timeout(3500)
             ok("St. Mary's School" in pg.inner_text('#nTrQuadros'),'pc: quadro escolhido aparece')
             ok('2 cartões' in pg.inner_text('#trSt'),'pc: lê o quadro do Trello → '+pg.inner_text('#trSt'))

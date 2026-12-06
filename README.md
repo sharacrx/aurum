@@ -101,6 +101,7 @@ A compilação começa sozinha quando a versão do `package.json` muda (e ignora
 | `AURUM_CONFIG` | O `aurum.config.json` sem o `googleDesktop` (uma linha só). |
 | `GOOGLE_SERVICES_JSON` | O conteúdo do `google-services.json`. |
 | `AURUM_GOOGLE_DESKTOP_ID` / `AURUM_GOOGLE_DESKTOP_SECRET` | O cliente "App para computador" do Google. |
+| `AURUM_TRELLO_KEY` | A chave da API do Power-Up "Aurum" no Trello (só a Key, não o Secret). Com ela, cada conta do Trello só precisa autorizar e colar o token. |
 | `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Assinatura das atualizações do Windows. |
 | `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_SENHA` | Assinatura do APK, em base64. |
 

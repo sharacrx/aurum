@@ -35,15 +35,24 @@ var trK=el("div","chv");
 trK.innerHTML='<div id="nTrContas" class="contas"></div>'+
  '<details class="nova"><summary>+ Adicionar conta do Trello</summary>'+
  '<label class="f" for="nTrNome">Nome da conta (só para você reconhecer)<input id="nTrNome" maxlength="40" placeholder="ex.: Trabalho"></label>'+
- '<label class="f" for="nTrKey">Chave da API<input id="nTrKey" type="password" autocomplete="off" spellcheck="false"></label>'+
+ '<div id="nTrAuto" class="note" hidden><b>1.</b> Toque em <b>Autorizar no Trello</b>, entre na conta certa e toque em <b>Permitir</b>. <b>2.</b> Copie o token que aparece e cole abaixo.<div class="acts" style="margin-top:6px"><span></span><div class="r"><button type="button" class="btn ghost sm" id="nTrAut">Autorizar no Trello</button></div></div></div>'+
+ '<label class="f" for="nTrKey" id="nTrKeyL">Chave da API<input id="nTrKey" type="password" autocomplete="off" spellcheck="false"></label>'+
  '<label class="f" for="nTrTok">Token<input id="nTrTok" type="password" autocomplete="off" spellcheck="false"></label>'+
  '<div class="acts"><span class="note" id="nTrMsg"></span><div class="r"><button type="button" class="btn ghost sm" id="nTrAjuda">Onde acho isso?</button><button type="button" class="btn sm" id="nTrAdd">Adicionar conta</button></div></div>'+
  '<p class="note" id="nTrPasso" hidden>Faça isto uma vez em cada conta do Trello: 1) entre em trello.com/power-ups/admin e crie um Power-Up chamado “Aurum” (os campos de site podem ficar com https://example.com); 2) na aba <b>API Key</b>, toque em <b>Generate a new API Key</b> e copie a <b>chave</b>; 3) ao lado da chave, toque no link <b>Token</b>, autorize e copie o token. Cole os dois aqui.</p></details>'+
  '<h4 class="nq">Quadros lidos</h4><div id="nTrQuadros"></div>';
 trBox.insertBefore(trK,trBox.children[1]);
 $("nTrAjuda").addEventListener("click",function(){$("nTrPasso").hidden=!$("nTrPasso").hidden});
+/* com a chave do Aurum embutida, cada conta só precisa autorizar e colar o token */
+var KEY_AURUM=N.trelloKey||"";
+if(KEY_AURUM){$("nTrAuto").hidden=false;$("nTrKeyL").hidden=true;$("nTrAjuda").hidden=true;$("nTrPasso").hidden=true}
+$("nTrAut").addEventListener("click",function(){
+  var q="expiration=never&name=Aurum&scope=read&response_type=token&key="+encodeURIComponent(KEY_AURUM);
+  N.abrir("https://trello.com/1/authorize?"+q);
+  $("nTrMsg").textContent="Depois de permitir, o Trello mostra o token: copie e cole aqui. Para outra conta, saia do Trello no navegador e entre com ela antes de autorizar.";
+});
 $("nTrAdd").addEventListener("click",function(){
-  var nome=$("nTrNome").value.trim(),k=$("nTrKey").value.trim(),t=$("nTrTok").value.trim();
+  var nome=$("nTrNome").value.trim(),k=KEY_AURUM||$("nTrKey").value.trim(),t=$("nTrTok").value.trim();
   if(!nome){$("nTrMsg").textContent="Dê um nome para a conta.";return}
   if(!/^[0-9a-f]{32}$/i.test(k)){$("nTrMsg").textContent="A chave da API tem 32 letras e números. Confira.";return}
   if(t.length<40){$("nTrMsg").textContent="O token parece incompleto. Copie de novo.";return}

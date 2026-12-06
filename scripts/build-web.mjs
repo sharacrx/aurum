@@ -18,6 +18,7 @@ delete cfg._leia;
 cfg.googleDesktop = cfg.googleDesktop || {};
 if (process.env.AURUM_GOOGLE_DESKTOP_ID) cfg.googleDesktop.clientId = process.env.AURUM_GOOGLE_DESKTOP_ID;
 if (process.env.AURUM_GOOGLE_DESKTOP_SECRET) cfg.googleDesktop.clientSecret = process.env.AURUM_GOOGLE_DESKTOP_SECRET;
+if (process.env.AURUM_TRELLO_KEY) cfg.trello = { apiKey: process.env.AURUM_TRELLO_KEY };
 if (process.env.AURUM_MANIFESTO) cfg.atualizacoes = { manifesto: process.env.AURUM_MANIFESTO };
 if (!TESTE && !(cfg.firebase && cfg.firebase.apiKey)) console.warn("⚠ aurum.config.json sem os dados do Firebase: o login não vai funcionar.");
 fs.writeFileSync(path.join(RAIZ, "plataforma", "_config.gerado.json"), JSON.stringify(cfg, null, 2));

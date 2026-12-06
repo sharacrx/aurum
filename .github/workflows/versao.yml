@@ -15,6 +15,7 @@ permissions:
 env:
   AURUM_GOOGLE_DESKTOP_ID: ${{ secrets.AURUM_GOOGLE_DESKTOP_ID }}
   AURUM_GOOGLE_DESKTOP_SECRET: ${{ secrets.AURUM_GOOGLE_DESKTOP_SECRET }}
+  AURUM_TRELLO_KEY: ${{ secrets.AURUM_TRELLO_KEY }}
   AURUM_MANIFESTO: https://github.com/${{ github.repository }}/releases/latest/download/latest-mobile.json
 
 jobs:

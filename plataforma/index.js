@@ -436,10 +436,11 @@ async function voltarAndroid() {
 }
 
 /* ---------- abrir links no navegador do sistema ---------- */
+const abreJanela = window.open.bind(window); // guardado antes que o app troque window.open
 async function abrir(url) {
   if (TAURI) { const { openUrl } = await import("@tauri-apps/plugin-opener"); return openUrl(url); }
   if (CAP) { const { Browser } = await import("@capacitor/browser"); return Browser.open({ url }); }
-  window.open(url, "_blank", "noopener");
+  abreJanela(url, "_blank", "noopener");
 }
 
 /* ---------- o objeto "claude" que o app espera ---------- */
@@ -455,6 +456,7 @@ window.AurumNativo = {
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,
   usuario: () => usuario && { email: usuario.email, nome: usuario.displayName },
+  trelloKey: (CFG.trello && CFG.trello.apiKey) || "",
   teste: TESTE
 };
 

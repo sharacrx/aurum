@@ -67,6 +67,27 @@ async function httpForm(url, campos) {
 
 /* ---------- Firebase ---------- */
 let app, fs, auth, usuario = null;
+/* No Android, o Capacitor estava configurado para trocar o fetch e o XMLHttpRequest do navegador
+   pela versão nativa dele (CapacitorHttp enabled). Essa troca não aguenta a conexão contínua
+   que o Firestore mantém aberta com o servidor: as leituras e gravações ficavam presas na cópia
+   do celular ("Não consegui falar com o servidor"). Aqui as originais voltam ao lugar antes do
+   Firestore começar. As chamadas ao ClickUp/Trello/atualizações usam CapacitorHttp.request
+   diretamente, então continuam sem bloqueio de CORS. (O APK novo já vem com a troca desligada.) */
+function desfazTrocaHttp(w) {
+  try {
+    const xo = w.CapacitorWebXMLHttpRequest;
+    if (typeof w.CapacitorWebFetch === "function" && w.fetch !== w.CapacitorWebFetch) w.fetch = w.CapacitorWebFetch;
+    if (xo && xo.prototype) {
+      ["abort", "open", "send", "setRequestHeader", "getAllResponseHeaders", "getResponseHeader"].forEach((k) => {
+        if (typeof xo[k] === "function" && xo.prototype[k] !== xo[k]) xo.prototype[k] = xo[k];
+      });
+    }
+    return true;
+  } catch (e) { return false; }
+}
+if (CAP) desfazTrocaHttp(window);
+window.__desfazTrocaHttp = desfazTrocaHttp;
+
 function iniciaFirebase() {
   if (app) return;
   app = initializeApp(CFG.firebase);

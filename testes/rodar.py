@@ -150,6 +150,11 @@ with sync_playwright() as p:
             pg.click('#nSincB');pg.wait_for_timeout(900)
             ok('Última conversa com o servidor' in pg.inner_text('#nSinc .st'),'pc: testar sincronização confirma conversa com o servidor')
             pg.click('#canc8e');pg.wait_for_timeout(200)
+            fx=pg.evaluate("""(function(){var P=function(){};var orig={open:function(){},send:function(){},abort:function(){},setRequestHeader:function(){},getAllResponseHeaders:function(){},getResponseHeader:function(){}};
+              P.prototype={open:function(){return 'troca'},send:function(){return 'troca'},abort:orig.abort,setRequestHeader:orig.setRequestHeader,getAllResponseHeaders:orig.getAllResponseHeaders,getResponseHeader:orig.getResponseHeader};
+              var fOrig=function(){},w={fetch:function(){return 'troca'},CapacitorWebFetch:fOrig,CapacitorWebXMLHttpRequest:Object.assign({prototype:P.prototype},orig)};
+              window.__desfazTrocaHttp(w);return w.fetch===fOrig&&P.prototype.open===orig.open&&P.prototype.send===orig.send})()""")
+            ok(fx,'pc: desfaz a troca de fetch/XHR do Capacitor (Firestore no Android)')
             # um ouvinte que cai volta sozinho
             pg.evaluate("window.__dbg=[];globalThis.__fsQuebra=1;db.collection('lancamentos').onSnapshot(function(s){window.__voltou=s.size||(s.docs&&s.docs.length)||-1},function(e){window.__dbg.push(String(e&&e.code))});0")
             pg.wait_for_timeout(2600)

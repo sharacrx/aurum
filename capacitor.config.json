@@ -4,7 +4,7 @@
   "webDir": "dist",
   "android": { "backgroundColor": "#fbf1e8" },
   "plugins": {
-    "CapacitorHttp": { "enabled": true },
+    "CapacitorHttp": { "enabled": false },
     "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] },
     "CapacitorUpdater": { "autoUpdate": false, "resetWhenUpdate": true },
     "LocalNotifications": { "smallIcon": "ic_stat_aurum", "iconColor": "#42373e" }

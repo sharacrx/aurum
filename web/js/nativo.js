@@ -244,3 +244,31 @@ if(PC){N.autoinicio().then(function(v){$("nAuto").checked=!!v});$("nAuto").addEv
 if(PC)try{if(!localStorage.getItem("aurum-autoinicio-feito")){localStorage.setItem("aurum-autoinicio-feito","1");N.autoinicio(true)}}catch(e){}
 var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cuMostra();renderTrContas()}};
 })();
+
+/* ===== Sincronizar entre celular e computador =====
+   Automático: ao voltar para o app (janela aberta de novo, app trazido para frente),
+   quando a internet volta, e a cada 5 minutos com o app aberto.
+   Manual: o botão de setas no topo, ao lado do olho. */
+(function(){
+  var N=window.AurumNativo,b=$("sincBtn");if(!b||!N||!N.sincronizar)return;b.hidden=false;
+  var ultima=0,auto=0;
+  function hora(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
+  function rodar(manual){
+    if(!manual&&Date.now()-auto<30000)return;auto=Date.now();
+    b.classList.add("girando");b.disabled=true;
+    return N.sincronizar().then(function(t){
+      ultima=t;b.title="Sincronizado às "+hora(t)+". Toque para sincronizar de novo.";b.setAttribute("aria-label","Sincronizar agora (última vez às "+hora(t)+")");
+      if(manual)toast("Sincronizado com seus aparelhos");
+      if(typeof trStart==="function"&&manual)try{trStart()}catch(e){}
+      if(typeof cuStart==="function"&&manual)try{cuStart()}catch(e){}
+    }).catch(function(e){
+      if(manual)toast(!navigator.onLine?"Sem internet: sincroniza quando a conexão voltar":"Não consegui sincronizar agora","erro");
+    }).then(function(){b.classList.remove("girando");b.disabled=false});
+  }
+  b.addEventListener("click",function(){rodar(true)});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")rodar(false)});
+  window.addEventListener("focus",function(){rodar(false)});
+  window.addEventListener("online",function(){auto=0;rodar(false)});
+  setInterval(function(){if(document.visibilityState==="visible")rodar(false)},5*60*1000);
+  window.AurumSincronizar=rodar;
+})();

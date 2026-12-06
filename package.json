@@ -1,6 +1,6 @@
 {
   "name": "aurum",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Aurum: finanças e organização de demandas (Windows e Android)",
   "scripts": {

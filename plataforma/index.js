@@ -9,7 +9,8 @@ import CFG from "./_config.gerado.json";
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
-  doc, collection, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot
+  doc, collection, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
+  disableNetwork, enableNetwork, waitForPendingWrites
 } from "firebase/firestore";
 import {
   initializeAuth, indexedDBLocalPersistence, onAuthStateChanged,
@@ -501,7 +502,27 @@ window.claude = {
     return Promise.resolve(null);
   }
 };
+/* Sincronizar: o Firestore já sincroniza sozinho em tempo real, mas quando o app fica
+   minimizado/na bandeja (Windows) ou em segundo plano (Android) a conexão pode cair sem aviso.
+   Aqui a conexão é derrubada e refeita: os ouvintes voltam a ler do servidor e o que ficou
+   pendente neste aparelho é enviado. */
+let sincronizando = null;
+function sincronizar() {
+  if (!fs) return Promise.reject(new Error("sem banco"));
+  if (sincronizando) return sincronizando;
+  const tempo = (ms) => new Promise((_, n) => setTimeout(() => n(new Error("demorou")), ms));
+  sincronizando = (async () => {
+    await disableNetwork(fs);
+    await enableNetwork(fs);
+    if (!navigator.onLine) throw new Error("sem internet");
+    await Promise.race([waitForPendingWrites(fs), tempo(15000)]);
+    return Date.now();
+  })().finally(() => { sincronizando = null; });
+  return sincronizando;
+}
+
 window.AurumNativo = {
+  sincronizar,
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,
   usuario: () => usuario && { email: usuario.email, nome: usuario.displayName },

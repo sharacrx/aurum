@@ -770,3 +770,21 @@ details.mais[open]{display:flex;flex-direction:column;gap:10px}
 .cd .mkq{flex:none;font-size:10px;padding:0 4px;border-radius:8px;background:var(--mk);color:#fff}
 @media (max-width:760px){.cd{padding:3px}.cd .mk{padding:2px 3px;font-size:10px;border-left-width:2px}.cd .mkn{white-space:nowrap}}
 @media (max-width:420px){.corsel{gap:8px}.corb{width:30px;height:30px}}
+.s0box{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.s0row{display:flex;gap:8px;align-items:stretch}
+.s0row input{flex:1;min-width:0}
+.s0row .btn{flex:none}
+.year .col.prev .b{opacity:.45}
+#sincBtn svg{transition:transform var(--dur-media) var(--ease-saida)}
+#sincBtn.girando svg{animation:girarSinc .9s linear infinite}
+@keyframes girarSinc{to{transform:rotate(360deg)}}
+body.semAnim #sincBtn.girando svg{animation:none;opacity:.5}
+/* no celular o pontinho de status vai para o botão de sincronizar (economiza espaço no topo) */
+#sincBtn::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 2px var(--card);display:none}
+#sincBtn[data-st="ing"]::after{background:var(--warn)}
+#sincBtn[data-st="off"]::after,#sincBtn[data-st="err"]::after{background:var(--bad)}
+@media (max-width:700px){
+  body.nativo .sync{display:none}
+  body.nativo #sincBtn::after{display:block}
+}
+@media (max-width:400px){.wrap > .top > .nav{gap:6px}.wrap > .top > .nav .icb{width:40px;height:40px}}

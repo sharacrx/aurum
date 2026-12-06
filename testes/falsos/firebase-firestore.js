@@ -5,6 +5,9 @@ const subs = [];
 window.__fs = store;
 function salva(){ localStorage.setItem(KEY, JSON.stringify(store)); subs.forEach((s) => s()); }
 export function persistentLocalCache(){ return {}; }
+export async function disableNetwork(){ globalThis.__redeFs = (globalThis.__redeFs || 0) + 1; }
+export async function enableNetwork(){ globalThis.__redeFs = (globalThis.__redeFs || 0) + 1; }
+export async function waitForPendingWrites(){ }
 export function persistentSingleTabManager(){ return {}; }
 export function initializeFirestore(){ return {}; }
 let seq = 0;

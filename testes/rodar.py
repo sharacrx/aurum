@@ -128,6 +128,21 @@ with sync_playwright() as p:
             ok(pg.is_hidden('#ov8') and 'salvas' in pg.inner_text('#toast'),'pc: salvar configurações confirma e fecha')
             pg.click('#cfgBtn');pg.click('#cf-app');pg.wait_for_timeout(300)
             ok(pg.is_visible('#cfApp') and 'Versão' in pg.inner_text('#cfApp') and not pg.is_visible('#cfPers'),'pc: aba Sobre o app com a versão')
+            pg.click('#canc8e');pg.wait_for_timeout(300)
+            ok(pg.is_hidden('#ov8'),'pc: botão Fechar da aba Sobre o app fecha')
+            # sobra do mês conta só o que já entrou
+            pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
+            sc=pg.evaluate("(function(){var c=calc(mes);return [c.sobra,c.recebido,c.gastos,c.sobraPrev,c.renda]})()")
+            ok(abs(sc[0]-(sc[1]-sc[2]-pg.evaluate("(function(){var c=calc(mes);return c.sai.filter(function(d){return d.categoria==='Investimento'}).reduce(function(t,d){return t+(d.valor||0)},0)-c.ent.filter(function(d){return d.categoria==='Investimentos'&&d.status==='pago'}).reduce(function(t,d){return t+(d.valor||0)},0)})()")))<0.01,'pc: sobra do mês usa só o que já entrou '+str(sc))
+            # saldo de 2025 com botão e confirmação
+            pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(300)
+            pg.fill('#iS0','12.345,67');pg.wait_for_timeout(100)
+            ok(not pg.is_disabled('#iS0b'),'pc: botão salvar do saldo de 2025 liga ao digitar')
+            pg.click('#iS0b');pg.wait_for_timeout(800)
+            ok(pg.evaluate("cinv.saldoInicial")==12345.67 and 'Salvo' in pg.inner_text('#iS0n'),'pc: saldo de 2025 salvo com confirmação → '+pg.inner_text('#iS0n'))
+            # sincronizar
+            r0=pg.evaluate("globalThis.__redeFs||0");pg.click('#sincBtn');pg.wait_for_timeout(800)
+            ok(pg.evaluate("globalThis.__redeFs||0")>=r0+2 and 'Sincronizado' in pg.inner_text('#toast'),'pc: botão sincronizar refaz a conexão e confirma')
             pg.keyboard.press('Escape')
             # recarrega: continua logado e com dados
             pg.reload();pg.wait_for_timeout(2500)

@@ -22,9 +22,13 @@ function calc(m){
   var l=of(m),ent=l.filter(function(d){return d.tipo==="entrada"}),sai=l.filter(function(d){return d.tipo==="saida"});
   var inv=sai.filter(function(d){return d.categoria==="Investimento"}),gas=sai.filter(function(d){return d.categoria!=="Investimento"});
   var rec=ent.filter(function(d){return d.categoria!=="Investimentos"}),ret=ent.filter(function(d){return d.categoria==="Investimentos"});
-  var renda=sum(rec),gastos=sum(gas),invest=sum(inv)-sum(ret);
-  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:renda-gastos-invest,n:l.length,
-    recebido:sum(rec.filter(function(d){return d.status==="pago"})),pago:sum(sai.filter(function(d){return d.status==="pago"})),
+  var pg=function(d){return d.status==="pago"};
+  var renda=sum(rec),gastos=sum(gas),invest=sum(inv)-sum(ret),recebido=sum(rec.filter(pg));
+  /* sobra = só o que já entrou de fato, menos tudo que sai no mês (pago ou ainda a pagar).
+     sobraPrev = a mesma conta se tudo que está previsto entrar entrar. */
+  var investReal=sum(inv)-sum(ret.filter(pg));
+  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:recebido-gastos-investReal,sobraPrev:renda-gastos-invest,n:l.length,
+    recebido:recebido,pago:sum(sai.filter(function(d){return d.status==="pago"})),
     abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
 }
 function byDia(a,b){var x=a.dia==null?99:a.dia,y=b.dia==null?99:b.dia;return x-y||String(a.descricao).localeCompare(String(b.descricao),"pt-BR")}
@@ -65,7 +69,9 @@ function renderRec(){
   var sn=$("sobraNote");sn.textContent="";
   if(s.n){
     var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Mês no negativo":"Mês no positivo");sn.appendChild(ch);
-    sn.appendChild(document.createTextNode(s.renda?"  "+PCT.format(s.sobra/s.renda)+" da renda":""));
+    var falt=s.sobraPrev-s.sobra;
+    if(falt>0.004){sn.appendChild(document.createTextNode("  "));sn.appendChild(el("span","areceber","Se entrar o que falta: "+money(s.sobraPrev)))}
+    else if(s.recebido)sn.appendChild(document.createTextNode("  "+PCT.format(s.sobra/s.recebido)+" do que entrou"));
   } else sn.textContent="Sem lançamentos neste mês.";
   // em destaque o que já entrou; o que falta receber fica em segundo plano
   $("renda").textContent=money(s.recebido);
@@ -99,7 +105,7 @@ function renderRec(){
 function year(){
   var y=mes.slice(0,4);$("ano").textContent=y;
   var box=$("year");box.textContent="";
-  var vals=[];for(var i=1;i<=12;i++){var k=y+"-"+String(i).padStart(2,"0");var c=calc(k);vals.push({k:k,v:c.n?c.sobra:null})}
+  var vals=[];for(var i=1;i<=12;i++){var k=y+"-"+String(i).padStart(2,"0");var c=calc(k);vals.push({k:k,v:c.n?(k>nowMes()?c.sobraPrev:c.sobra):null,prev:k>nowMes()})}
   var pos=0,neg=0;vals.forEach(function(x){if(x.v!=null){pos=Math.max(pos,x.v);neg=Math.max(neg,-x.v)}});
   var tot=(pos+neg)||1,zero=pos/tot*100;
   var z=el("div","zero");z.style.top=zero+"%";box.appendChild(z);
@@ -108,11 +114,12 @@ function year(){
     if(x.v!=null){var b=el("div","b"+(x.v<0?" neg":""));var h=Math.abs(x.v)/tot*100;b.style.height=Math.max(h,1)+"%";
       if(x.v<0)b.style.top=zero+"%";else b.style.bottom=(100-zero)+"%";c.appendChild(b)}
     c.appendChild(el("span","m",MESES[i].slice(0,3)));
-    var bt=el("button");bt.type="button";bt.setAttribute("aria-label",MESES[i]+": "+(x.v==null?"sem lançamentos":money(x.v)));
+    var bt=el("button");bt.type="button";bt.setAttribute("aria-label",MESES[i]+": "+(x.v==null?"sem lançamentos":money(x.v)+(x.prev?" (previsão)":"")));if(x.v!=null&&x.prev)c.classList.add("prev");
     bt.addEventListener("click",function(){mes=x.k;render()});c.appendChild(bt);box.appendChild(c);
   });
   var neg2=vals.filter(function(x){return x.v!=null&&x.v<0}).map(function(x){return MESES[+x.k.slice(5)-1]});
   $("ynote").textContent=neg2.length?"Meses no negativo: "+neg2.join(", ")+".":"Toque em uma coluna para abrir o mês.";
+  if(vals.some(function(x){return x.prev&&x.v!=null}))$("ynote").textContent+=" Meses que ainda não chegaram mostram a previsão (barras mais claras).";
 }
 
 /* ---------- áreas, avisos e financiamento ---------- */

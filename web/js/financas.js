@@ -84,7 +84,8 @@ function renderInv(){
     b.appendChild(el("b",null,x.nome));var m=el("span","m");m.appendChild(el("span","chip cat",x.tipo));if(x.data)m.appendChild(el("span",null,"atualizado em "+x.data.split("-").reverse().join("/")));b.appendChild(m);
     b.addEventListener("click",function(){openAtivo(x)});r.appendChild(b);r.appendChild(el("span","amt",money(num(x.saldo))));cb.appendChild(r);
   });
-  var ii=$("iS0");if(document.activeElement!==ii)ii.value=typeof cinv.saldoInicial==="number"?String(cinv.saldoInicial).replace(".",","):"";
+  var ii=$("iS0");if(document.activeElement!==ii&&!ii.dataset.editando){ii.value=typeof cinv.saldoInicial==="number"?String(cinv.saldoInicial).replace(".",","):"";$("iS0b").disabled=true;
+    $("iS0n").textContent=typeof cinv.saldoInicial==="number"?"Salvo: "+money(cinv.saldoInicial):"Ainda não informado."}
   // metas
   var mb=$("iMetas");mb.textContent="";
   if(!metas.length)mb.appendChild(el("div","vazio","Nenhuma meta ainda. Que tal criar uma?"));
@@ -160,9 +161,20 @@ $("del4").addEventListener("click",function(){
   if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Confirmar exclusão";return}
   var m0=metaEd;excluir([{path:"metas/"+m0.id,data:sem(m0)}],"Meta “"+m0.nome+"” excluída",closeMeta).catch(function(){});
 });
-$("iS0").addEventListener("change",function(){
-  if(!db)return;var v=parseVal($("iS0").value);if(v!==null&&isNaN(v)){aviso("Saldo inicial inválido. Use o formato 1.234,56.");return}
-  guard(db.doc("config/invest").set(Object.assign({},cinv,{saldoInicial:v}))).catch(function(){});
+function s0Igual(){var v=parseVal($("iS0").value),a=typeof cinv.saldoInicial==="number"?cinv.saldoInicial:null;return v===a}
+$("iS0").addEventListener("input",function(){
+  var ii=$("iS0"),v=parseVal(ii.value);ii.dataset.editando="1";
+  if(v!==null&&isNaN(v)){$("iS0b").disabled=true;$("iS0n").textContent="Use o formato 1.234,56.";return}
+  $("iS0b").disabled=s0Igual();$("iS0n").textContent=s0Igual()?"Sem mudanças.":"Toque em Salvar para guardar.";
+});
+$("iS0").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(!$("iS0b").disabled)$("iS0b").click()}});
+$("iS0b").addEventListener("click",function(){
+  if(!db){$("iS0n").textContent="Sem conexão com o banco agora.";return}
+  var v=parseVal($("iS0").value);if(v!==null&&isNaN(v)){$("iS0n").textContent="Use o formato 1.234,56.";return}
+  var b=$("iS0b");b.disabled=true;$("iS0n").textContent="Salvando…";
+  guard(db.doc("config/invest").set(Object.assign({},cinv,{saldoInicial:v}))).then(function(){
+    delete $("iS0").dataset.editando;$("iS0n").textContent=v===null?"Saldo de 2025 removido.":"Salvo: "+money(v);toast(v===null?"Saldo de 2025 removido":"Saldo de 2025 salvo");
+  }).catch(function(){b.disabled=false;$("iS0n").textContent="Não foi possível salvar. Tente de novo."});
 });
 $("addAtivo").addEventListener("click",function(){openAtivo(null)});
 $("addMeta").addEventListener("click",function(){openMeta(null)});

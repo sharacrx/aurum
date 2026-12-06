@@ -85,7 +85,7 @@ function renderRecap(){
   if(!lib){var t=today(),ult=new Date(t.getFullYear(),t.getMonth()+1,0);
     $("rcFala").textContent="⭐ "+nomeM+" ainda não terminou! O recap sai no último dia do mês, "+pad(ult.getDate())+"/"+pad(ult.getMonth()+1)+". Volta aqui pra ver como foi.";return}
   var g=$("rcG");g.textContent="";
-  [["r1","Entrou",c.renda,ca.renda],["r2","Saiu (gastos)",c.gastos,ca.gastos],["r3",c.invest<0?"Investimentos (resgatou mais do que aplicou)":"Investiu (aplicações − resgates)",c.invest,ca.invest],["r4","Sobrou",c.sobra,ca.sobra]].forEach(function(x){
+  [["r1","Entrou",c.recebido,ca.recebido],["r2","Saiu (gastos)",c.gastos,ca.gastos],["r3",c.invest<0?"Investimentos (resgatou mais do que aplicou)":"Investiu (aplicações − resgates)",c.invest,ca.invest],["r4","Sobrou",c.sobra,ca.sobra]].forEach(function(x){
     var t=el("div","rct "+x[0]);t.appendChild(el("div","l",x[1]));t.appendChild(el("div","n",money(x[2])));t.appendChild(el("div","d",ca.n?varia(x[2],x[3],MESES[+ant.slice(5)-1].toLowerCase()):""));g.appendChild(t)});
   // categorias
   var por={};c.gas.forEach(function(d){if(typeof d.valor==="number")por[d.categoria]=(por[d.categoria]||0)+d.valor});

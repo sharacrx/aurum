@@ -8,7 +8,7 @@ var syncPend=0,syncErro=false,syncPronto=false;
 function syncUi(){
   var e=$("sync");if(!e)return;var st,t;
   if(!navigator.onLine){st="off";t="Sem internet"}else if(syncPend>0){st="ing";t="Salvando…"}else if(syncErro){st="err";t="Não salvou"}else if(!db){st="ing";t=syncPronto?"Sem banco":"Conectando…"}else{st="ok";t="Tudo salvo"}
-  e.dataset.st=st;$("syncT").textContent=t;e.title=st==="off"?"Você está sem internet. O que mudar agora pode não ser salvo até a conexão voltar.":st==="err"?"A última alteração não foi salva. Tente de novo.":t;
+  e.dataset.st=st;$("syncT").textContent=t;var sb=$("sincBtn");if(sb){sb.dataset.st=st;sb.setAttribute("data-estado",t)}e.title=st==="off"?"Você está sem internet. O que mudar agora pode não ser salvo até a conexão voltar.":st==="err"?"A última alteração não foi salva. Tente de novo.":t;
 }
 function rastreia(p){syncPend++;syncErro=false;syncUi();return Promise.resolve(p).then(function(r){syncPend--;syncUi();return r},function(er){syncPend--;syncErro=true;syncUi();throw er})}
 function embrulha(ref){

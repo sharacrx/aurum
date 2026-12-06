@@ -59,7 +59,7 @@ $("catEntA").addEventListener("click",function(){catAdd("entrada","catEntN")});
 function openCfgTxt(){
   cfgDraft={};$("err8").textContent="";var s=$("cfgArea");s.textContent="";
   Object.keys(AREA_NOMES).forEach(function(k){var o=el("option",null,AREA_NOMES[k]);o.value=k;s.appendChild(o)});
-  clearTimeout(prefTm);$("cfPrefSt").textContent="Estas opções salvam sozinhas assim que você muda.";$("cfHora").value=horaAviso();$("cfNotif").checked=notifLigada();$("cfNotifN").textContent=APP_NATIVO?"As notificações aparecem mesmo com o app fechado, no horário escolhido.":"Aqui no navegador os avisos aparecem no sino. Notificações no celular e no computador funcionam no app instalado.";$("cfDP").value=diasAviso("diasPag",7);$("cfDisc").checked=!!perfil.discreto;$("cfTema").value=perfil.tema||"auto";$("cfDD").value=diasAviso("diasDem",2);
+  clearTimeout(prefTm);$("cfPrefSt").textContent="Estas opções salvam sozinhas assim que você muda.";$("cfHora").value=horaAviso();$("cfNotif").checked=notifLigada();$("cfNotifN").textContent=APP_NATIVO?"Prazos próximos chegam num resumo, nesse horário. Atrasos avisam na hora em que o prazo passa, e novas demandas avisam assim que chegam, com som.":"Aqui no navegador os avisos aparecem no sino. Notificações no celular e no computador funcionam no app instalado.";$("cfDP").value=diasAviso("diasPag",7);$("cfDisc").checked=!!perfil.discreto;$("cfTema").value=perfil.tema||"auto";$("cfDD").value=diasAviso("diasDem",2);
   catDraft={saida:CATS_SAI.map(function(c){return {orig:c,nome:c}}),entrada:CATS_ENT.map(function(c){return {orig:c,nome:c}})};
   cfgLista();catRender();cfAba("sobre");$("cfgReset").dataset.sure="";$("cfgReset").textContent="Restaurar textos originais";$("expMsg").textContent="";$("ov8").hidden=false;$("smNome").focus();
 }
@@ -179,7 +179,7 @@ function salvaPrefsGerais(){
   var patch={diasPag:dP,diasDem:dD,tema:$("cfTema").value,discreto:$("cfDisc").checked,horaAviso:hr,notifAparelho:$("cfNotif").checked};
   if(perfil.diasPag===dP&&perfil.diasDem===dD&&(perfil.tema||"auto")===patch.tema&&!!perfil.discreto===patch.discreto&&horaAviso()===hr&&notifLigada()===patch.notifAparelho){st.textContent="Salvo.";return}
   st.textContent="Salvando…";
-  salvaPerfil(patch).then(function(){st.textContent="Salvo: pagamentos com "+plural(dP,"dia","dias")+" e entregas com "+plural(dD,"dia","dias")+" de antecedência"+(patch.notifAparelho?", notificações às "+hr:"")+"."}).catch(function(){st.textContent="Não foi possível salvar agora. Tente de novo."});
+  salvaPerfil(patch).then(function(){st.textContent="Salvo: pagamentos com "+plural(dP,"dia","dias")+" e entregas com "+plural(dD,"dia","dias")+" de antecedência"+(patch.notifAparelho?", resumo de prazos às "+hr:"")+"."}).catch(function(){st.textContent="Não foi possível salvar agora. Tente de novo."});
 }
 ["cfDP","cfDD"].forEach(function(id){
   $(id).addEventListener("focus",function(){try{this.select()}catch(e){}});

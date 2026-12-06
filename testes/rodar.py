@@ -79,8 +79,22 @@ with sync_playwright() as p:
             pg.wait_for_timeout(800)
             ag=pg.evaluate("JSON.parse(localStorage.getItem('aurum-notif-agenda')||'[]')")
             horas=pg.evaluate("(L)=>L.map(x=>{var d=new Date(x.quando);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})",ag)
-            ok(len(ag)>0 and all(h=='07:30' for h in horas),'pc: notificações agendadas às 07:30 (%d dias)'%len(ag))
+            res=[h for x,h in zip(ag,horas) if x['id'].startswith('resumo-')]
+            ok(len(res)>0 and all(h=='07:30' for h in res),'pc: notificações agendadas às 07:30 (%d dias)'%len(res))
             if ag: print('   exemplo:',ag[0]['titulo'],'|',ag[0]['corpo'][:120])
+            at=[x for x in ag if x['id'].startswith('atraso-d-tr_c1')]
+            ok(len(at)==1 and at[0]['quando']==1796644800000,'pc: atraso agendado no horário exato do prazo do Trello')
+            ok(any(x['id'].startswith('atraso-b-') for x in ag),'pc: atraso de boleto agendado para quando o vencimento passa')
+            # nova demanda chega → "Nova notificação!" na hora
+            pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+            pg.evaluate("()=>{window.__notifs=[];AurumNativo.notificarAgora=function(o){window.__notifs.push(o);return Promise.resolve(true)};return true}")
+            print('   (espião pronto:',pg.evaluate("()=>Array.isArray(window.__notifs)"),')')
+            CU_TASKS['tasks'].append({'id':'t3','name':'Stories Dezembro','due_date':'1765411200000','status':{'status':'a fazer'},'priority':None,'tags':[],'url':'https://app.clickup.com/t/t3'})
+            pg.click('#cfgBtn');pg.click('#cf-int');pg.click('#cuAtt');pg.wait_for_timeout(2500);pg.keyboard.press('Escape')
+            nt=pg.evaluate("()=>window.__notifs")
+            ok(len(nt)==1 and nt[0]['titulo']=='Nova notificação!' and 'Stories Dezembro' in nt[0]['corpo'],'pc: nova demanda gera "Nova notificação!" → '+(nt[0]['corpo'] if nt else 'nada'))
+            pg.click('#cfgBtn');pg.click('#cf-int');pg.click('#cuAtt');pg.wait_for_timeout(2000);pg.keyboard.press('Escape')
+            ok(len(pg.evaluate("()=>window.__notifs"))==1,'pc: a mesma demanda não notifica de novo')
             pg.keyboard.press('Escape')
             pg.evaluate("location.hash='organizacao'");pg.wait_for_timeout(800)
             t=pg.inner_text('#v-organizacao')

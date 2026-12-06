@@ -75,3 +75,6 @@ function corBarra(){var m=$("themeColor");if(!m)return;var c=getComputedStyle(do
 new MutationObserver(corBarra).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",corBarra)}catch(e){}
 corBarra();
+
+/* erro numa janela: o aviso dá uma tremidinha */
+document.querySelectorAll(".err").forEach(function(e){new MutationObserver(function(){if(!e.textContent.trim())return;e.classList.remove("tremer");void e.offsetWidth;e.classList.add("tremer")}).observe(e,{childList:true,characterData:true,subtree:true})});

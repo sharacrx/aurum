@@ -35,7 +35,6 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:16px}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 h1{font:700 26px/1.1 var(--display);margin:0;letter-spacing:-.01em}
@@ -225,7 +224,6 @@ body[data-area="fin"] #grpOrg{display:none}
 .gato[data-h="preoc"] .s2{transform:rotate(-10deg);transform-origin:121px 67px}
 .gato .olhos{transform-origin:100px 87px;animation:piscar 5s infinite}
 @keyframes piscar{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@media (prefers-reduced-motion:reduce){.gato .olhos{animation:none}}
 .score{justify-self:start;position:relative;width:150px;height:150px}
 .score svg{width:100%;height:100%;transform:rotate(-90deg)}
 .sc-bg{fill:none;stroke:var(--line);stroke-width:10}
@@ -655,3 +653,58 @@ table.fat{font-size:12.5px}
   #form8 > .subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;mask-image:none;-webkit-mask-image:none}
   #form8 > .subtabs .stab{white-space:normal;padding:6px 4px;font-size:14px;line-height:1.15;text-align:center;min-width:0}
 }
+
+/* ===== Diretriz de cor: hierarquia com a cor de destaque da tela =====
+   Título dos quadros no tom mais escuro da cor da área, faixa do cabeçalho num tom claro dela,
+   rótulos num tom médio e o resto do conteúdo em tinta neutra. Uma cor por tela, vários tons. */
+:root{--deep-base:#1d1416;--deep-pct:70%;--tint-pct:55%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--deep-base:#ffffff;--deep-pct:88%;--tint-pct:70%}}
+:root[data-theme="dark"]{--deep-base:#ffffff;--deep-pct:88%;--tint-pct:70%}
+body{--area-deep:color-mix(in srgb,var(--area) var(--deep-pct),var(--deep-base));--area-tint:color-mix(in srgb,var(--area-soft) var(--tint-pct),var(--card));--area-mid:color-mix(in srgb,var(--area) 80%,var(--muted))}
+.view .card > .head:first-child,.view .card > h2:first-child{background:var(--area-tint);margin:-16px -16px 12px;padding:12px 16px;border-radius:15px 15px 0 0;border-bottom:1px solid var(--area-soft)}
+.view .card > h2:first-child,.view .card > .head:first-child h2,.view .card .head.sep h2,.recap .head h2{color:var(--area-deep)}
+.view .card > .head:first-child .lbl{color:var(--area-mid)}
+.view .card .head.sep{border-top-color:var(--area-soft)}
+.view .hero .card .lbl{color:var(--area-mid);font-weight:600}
+.view .big .lbl{color:var(--area-deep)}
+.view .big .val{color:var(--area-deep)}
+.perio b{color:var(--area-deep)}
+.dia .dh{color:var(--area-deep)}
+details.lote > summary .t{color:var(--area-deep)}
+.cfh{color:var(--area-deep)}
+.intc .inth b,.intq b,.appk b{color:var(--area-deep)}
+/* início: recap no tom da estrela (accent) */
+.recap > .head:first-child{background:color-mix(in srgb,var(--accent-soft) var(--tint-pct),var(--card));margin:-16px -16px 12px;padding:12px 16px;border-radius:15px 15px 0 0;border-bottom:1px solid var(--accent-soft)}
+
+/* ===== Transições (inspiradas no catálogo do transitions.dev) =====
+   Propriedades nomeadas (nunca "all"), curtas, com saída suave; desligam em Acessibilidade → Pausar animações. */
+:root{--dur-rapida:140ms;--dur-media:220ms;--dur-lenta:320ms;--ease-saida:cubic-bezier(.22,1,.36,1);--ease-mola:cubic-bezier(.34,1.56,.64,1)}
+.btn,.stab,.tab,.ic,.icb,.chk,.mini,button.amt,.bnav button,.bnav .bi,.lado,details.lote > summary,.cd{transition:background-color var(--dur-rapida) var(--ease-saida),border-color var(--dur-rapida) var(--ease-saida),color var(--dur-rapida) var(--ease-saida),box-shadow var(--dur-media) var(--ease-saida),transform var(--dur-rapida) var(--ease-saida)}
+.btn:active,.stab:active,.tab:active,.ic:active,.icb:active,.chk:active,.mini:active,.bnav button:active{transform:scale(.96)}
+@media (hover:hover){.lado:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}.cd:hover{transform:translateY(-1px)}}
+/* troca de tela e de aba */
+.view:not([hidden]){animation:aparece var(--dur-media) var(--ease-saida)}
+@keyframes aparece{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* janelas (abrir) */
+.ov:not([hidden]){animation:fundo var(--dur-media) var(--ease-saida)}
+.ov:not([hidden]) > .dlg{animation:janela var(--dur-lenta) var(--ease-saida)}
+@keyframes fundo{from{background:rgba(10,18,23,0)}}
+@keyframes janela{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:700px){@keyframes janela{from{opacity:.4;transform:translateY(40px)}to{opacity:1;transform:none}}}
+/* avisos (toast) */
+.msg:not([hidden]),#aurumAtt,.alerta:not([hidden]){animation:toast var(--dur-lenta) var(--ease-mola)}
+@keyframes toast{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* acordeão dos lotes */
+details.lote[open] > .li{animation:abre var(--dur-media) var(--ease-saida)}
+@keyframes abre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* itens de lista entram em cascata */
+#oSem .dem,#oUrg .dem,#oRev .dem,#oUrg details.lote,#oRev details.lote{animation:aparece var(--dur-media) var(--ease-saida) both}
+#oUrg > :nth-child(2),#oRev > :nth-child(2){animation-delay:30ms}#oUrg > :nth-child(3),#oRev > :nth-child(3){animation-delay:60ms}#oUrg > :nth-child(n+4),#oRev > :nth-child(n+4){animation-delay:90ms}
+/* erro: tremidinha */
+.tremer{animation:tremer 360ms cubic-bezier(.36,.07,.19,.97) both}
+@keyframes tremer{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+/* números do resumo aparecem suaves ao mudar de mês */
+.hero .val{transition:color var(--dur-media) var(--ease-saida)}
+/* nova notificação: o sino balança */
+.icb.toca svg{animation:sino 900ms var(--ease-saida)}
+@keyframes sino{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}

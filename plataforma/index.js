@@ -317,24 +317,52 @@ async function permissaoNotif() {
   }
   return false;
 }
-/* lista = [{id, quando: ms, titulo, corpo}] para os próximos dias */
+/* canais do Android: prazos (resumo e atrasos) e novidades (com som e aviso na tela) */
+let canaisProntos = false;
+async function canais() {
+  if (!CAP || canaisProntos) return;
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  await LocalNotifications.createChannel({ id: "prazos", name: "Prazos e atrasos", description: "Boletos e entregas perto do prazo ou atrasados", importance: 4, vibration: true });
+  await LocalNotifications.createChannel({ id: "novidades", name: "Novas demandas", description: "Demandas que acabaram de chegar", importance: 5, vibration: true, visibility: 1 });
+  canaisProntos = true;
+}
+/* lista = [{id, quando: ms, titulo, corpo, canal}] para os próximos dias */
 async function agendar(lista) {
   localStorage.setItem(AGENDA, JSON.stringify(lista || []));
   if (CAP) {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     if (!(await permissaoNotif())) return { ok: false, motivo: "sem_permissao" };
+    await canais();
     const pend = await LocalNotifications.getPending();
-    const nossas = (pend.notifications || []).filter((n) => n.id >= 7000 && n.id < 7100).map((n) => ({ id: n.id }));
+    const nossas = (pend.notifications || []).filter((n) => n.id >= 7000 && n.id < 7500).map((n) => ({ id: n.id }));
     if (nossas.length) await LocalNotifications.cancel({ notifications: nossas });
     const agora = Date.now();
-    const futuras = (lista || []).filter((x) => x.quando > agora).slice(0, 60);
+    const futuras = (lista || []).filter((x) => x.quando > agora).sort((a, b) => a.quando - b.quando).slice(0, 200);
     if (futuras.length) await LocalNotifications.schedule({
-      notifications: futuras.map((x, i) => ({ id: 7000 + i, title: x.titulo, body: x.corpo, schedule: { at: new Date(x.quando), allowWhileIdle: true }, smallIcon: "ic_stat_aurum" }))
+      notifications: futuras.map((x, i) => ({ id: 7000 + i, title: x.titulo, body: x.corpo, channelId: x.canal || "prazos", schedule: { at: new Date(x.quando), allowWhileIdle: true }, smallIcon: "ic_stat_aurum", iconColor: "#42373e" }))
     });
     return { ok: true, n: futuras.length };
   }
   if (TAURI) { await permissaoNotif(); verificaDesktop(); return { ok: true }; }
   return { ok: false, motivo: "web" };
+}
+/* notificação na hora (novas demandas), com som */
+let seqAgora = 0;
+async function notificarAgora({ titulo, corpo }) {
+  if (CAP) {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    if (!(await permissaoNotif())) return false;
+    await canais();
+    await LocalNotifications.schedule({ notifications: [{ id: 8000 + (seqAgora++ % 400), title: titulo, body: corpo, channelId: "novidades", smallIcon: "ic_stat_aurum", iconColor: "#42373e" }] });
+    return true;
+  }
+  if (TAURI) {
+    if (!(await permissaoNotif())) return false;
+    const n = await import("@tauri-apps/plugin-notification");
+    n.sendNotification({ title: titulo, body: corpo }); // o Windows toca o som padrão de notificação
+    return true;
+  }
+  return false;
 }
 /* no computador o app fica aberto perto do relógio (bandeja) e confere a agenda a cada 30 s */
 async function verificaDesktop() {
@@ -454,7 +482,7 @@ window.claude = {
 };
 window.AurumNativo = {
   plataforma: window.AURUM_PLATAFORMA,
-  chaves, salvaChaves, agendar, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,
+  chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,
   usuario: () => usuario && { email: usuario.email, nome: usuario.displayName },
   trelloKey: (CFG.trello && CFG.trello.apiKey) || "",
   teste: TESTE

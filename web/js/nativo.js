@@ -171,8 +171,21 @@ function montaAgenda(){
     var partes=[];if(P.length)partes.push(plural(P.length,"boleto","boletos"));if(D.length)partes.push(plural(D.length,"entrega","entregas"));
     var itens=P.map(function(x){return curto(x.d)+" "+quandoTxt(x.n,true)+(typeof x.d.valor==="number"&&!discreto()?" ("+money(x.d.valor)+")":"")})
       .concat(D.map(function(x){return x.d.titulo+" "+quandoTxt(x.n,false)}));
-    L.push({id:diaIso(dia),quando:dia.getTime(),titulo:"Aurum · "+partes.join(" e ")+(P.length+D.length===1?" pede":" pedem")+" atenção",corpo:itens.slice(0,3).join(" · ")+(itens.length>3?" · e mais "+(itens.length-3):"")});
+    L.push({id:"resumo-"+diaIso(dia),canal:"prazos",quando:dia.getTime(),titulo:"Aurum · "+partes.join(" e ")+(P.length+D.length===1?" pede":" pedem")+" atenção",corpo:itens.slice(0,3).join(" · ")+(itens.length>3?" · e mais "+(itens.length-3):"")});
   }
+  /* atrasos: avisa no momento em que o prazo passa e a demanda/boleto não foi concluído
+     (com horário do ClickUp/Trello quando existe; senão, quando o dia do prazo termina) */
+  var agora=Date.now(),lim=agora+30*86400000;
+  dem.forEach(function(d){
+    var q=d.prazoHora||new Date(pIso(d.prazo).getTime()+86400000).getTime();
+    if(q<=agora-12*3600000||q>lim)return;
+    L.push({id:"atraso-d-"+d.id+"-"+q,canal:"prazos",quando:q,titulo:"Prazo vencido: "+d.titulo,corpo:"A entrega de "+cliNome(d.clienteId)+" passou do prazo e ainda não foi concluída."});
+  });
+  bol.forEach(function(d){
+    var v=dueDate(d);if(!v)return;var q=new Date(v.getFullYear(),v.getMonth(),v.getDate()+1).getTime();
+    if(q<=agora-12*3600000||q>lim)return;
+    L.push({id:"atraso-b-"+d.id+"-"+q,canal:"prazos",quando:q,titulo:"Boleto vencido: "+curto(d),corpo:(typeof d.valor==="number"&&!discreto()?money(d.valor)+" · ":"")+"venceu ontem e ainda não foi marcado como pago."});
+  });
   return L;
 }
 var assinaN="";
@@ -186,6 +199,36 @@ setTimeout(reagenda,5000);
 /* mudou horário, dias de aviso ou o liga/desliga: reagenda na hora */
 var _apl=aplicaPrefs;aplicaPrefs=function(){_apl.apply(this,arguments);setTimeout(reagenda,300)};
 window.AurumReagenda=function(){assinaN="";reagenda()};
+
+/* ===== Novas demandas: avisa na hora, com som ===== */
+var CONHECIDAS="aurum-dem-conhecidas";
+function somNovidade(){
+  if(document.hidden)return; /* com o app aberto: um "plim" além da notificação do sistema */
+  try{var C=window.AudioContext||window.webkitAudioContext,ac=new C(),t=ac.currentTime;
+    [[880,0],[1318.5,.12]].forEach(function(n){var o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.18,t+n[1]+.02);g.gain.exponentialRampToValueAtTime(.001,t+n[1]+.45);o.connect(g);g.connect(ac.destination);o.start(t+n[1]);o.stop(t+n[1]+.5)});
+    setTimeout(function(){ac.close()},1200)}catch(e){}
+  var b=$("avBtn");if(b){b.classList.remove("toca");void b.offsetWidth;b.classList.add("toca")}
+}
+function verificaNovas(){
+  if(!ready||!notifLigada())return;
+  var ext=cuDem.concat(trDem).filter(function(d){return d.status!=="entregue"});
+  if(!ext.length)return;
+  var conh={};try{conh=JSON.parse(localStorage.getItem(CONHECIDAS)||"null")}catch(e){conh=null}
+  var primeira=!conh;conh=conh||{};
+  var novas=ext.filter(function(d){return !conh[d.id]});
+  ext.forEach(function(d){conh[d.id]=Date.now()});
+  var lim=Date.now()-60*86400000;Object.keys(conh).forEach(function(k){if(conh[k]<lim)delete conh[k]});
+  localStorage.setItem(CONHECIDAS,JSON.stringify(conh));
+  if(primeira||!novas.length)return; /* na primeira leitura só aprende o que já existe */
+  var M=allDem(),nome=function(d){var x=M.filter(function(y){return y.id===d.id})[0];return x?cliNome(x.clienteId):(d.src||"ClickUp")};
+  var corpo=novas.length===1?"Nova demanda: "+novas[0].titulo+" · "+nome(novas[0])+(novas[0].prazo?" · "+prazoDem(novas[0]):""):
+    plural(novas.length,"nova demanda","novas demandas")+": "+novas.slice(0,3).map(function(d){return d.titulo}).join(" · ")+(novas.length>3?" · e mais "+(novas.length-3):"");
+  N.notificarAgora({titulo:"Nova notificação!",corpo:corpo});
+  somNovidade();
+  aviso("⭐ Nova notificação! "+corpo);setTimeout(function(){aviso("")},8000);
+}
+var _ro=renderOrg;renderOrg=function(){_ro.apply(this,arguments);clearTimeout(verificaNovas._t);verificaNovas._t=setTimeout(verificaNovas,800)};
+window.AurumVerificaNovas=verificaNovas;
 
 /* ===== Seção “App” nas Configurações ===== */
 var pers=$("cfPers"),ap=el("div");

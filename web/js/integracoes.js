@@ -15,10 +15,10 @@ function cliList(){
 function allDem(){var a=cuAlvo(),b=trAlvo();return aplicaEstados(demandas.concat(cuDem.map(function(d){return Object.assign({},d,{clienteId:a})})).concat(trDem.map(function(d){return Object.assign({},d,{clienteId:b})})))}
 function cuStatus(t){var x=norm(t);return /finaliz|publicad|entreg|conclu|done|complete/.test(x)?"entregue":/revis/.test(x)?"revisao":/andamento|progress|fazendo/.test(x)?"andamento":"a_fazer"}
 function cuMap(t){
-  var pz="";if(t.due_date){var dt=new Date(Number(t.due_date));if(!isNaN(dt))pz=isoD(dt)}
+  var pz="",ph=0;if(t.due_date){var dt=new Date(Number(t.due_date));if(!isNaN(dt)){pz=isoD(dt);ph=dt.getTime()}}
   var pr=t.priority&&(t.priority.priority||t.priority);pr=norm(pr);
   var tags=(t.tags||[]).map(function(g){return g&&g.name}).filter(Boolean);
-  return {id:"cu_"+t.id,cu:true,titulo:String(t.name||"(sem título)"),detalhes:tags.join(" · "),prazo:pz,prioridade:pr==="urgent"?"urgente":pr==="low"?"baixa":"normal",status:cuStatus(t.status&&(t.status.status||t.status)),cuStatus:String(t.status&&(t.status.status||t.status)||""),url:t.url||""};
+  return {id:"cu_"+t.id,cu:true,titulo:String(t.name||"(sem título)"),detalhes:tags.join(" · "),prazo:pz,prazoHora:ph,prioridade:pr==="urgent"?"urgente":pr==="low"?"baixa":"normal",status:cuStatus(t.status&&(t.status.status||t.status)),cuStatus:String(t.status&&(t.status.status||t.status)||""),url:t.url||""};
 }
 function cuSel(){
   var s=$("cuCli");if(!s)return;var v=cuAlvo();s.textContent="";
@@ -113,9 +113,9 @@ function trItens(lists){
   lists.forEach(function(L){
     var ln=String(L.name||"");if(/links?\b/i.test(norm(ln))&&!/revis|etapa|projeto/.test(norm(ln)))return;
     (L.cards||[]).forEach(function(c){
-      var pz="";if(c.due&&c.due.date){var dt=new Date(c.due.date);if(!isNaN(dt))pz=isoD(dt)}
+      var pz="",ph=0;if(c.due&&c.due.date){var dt=new Date(c.due.date);if(!isNaN(dt)){pz=isoD(dt);ph=dt.getTime()}}
       var labs=(c.labels||[]).map(function(l){return l&&l.name}).filter(Boolean);
-      out.push({id:"tr_"+String(c.id).split("/").pop(),cu:true,src:"Trello",titulo:String(c.name||"(sem título)"),detalhes:ln.replace(/^[^\wÀ-ÿ]+/,"").trim()+(labs.length?" · "+labs.join(", "):""),prazo:pz,prioridade:"normal",status:trEtapa(ln,c),cuStatus:ln.replace(/^[^\wÀ-ÿ]+/,"").trim(),url:c.shortUrl||c.url||""});
+      out.push({id:"tr_"+String(c.id).split("/").pop(),cu:true,src:"Trello",titulo:String(c.name||"(sem título)"),detalhes:ln.replace(/^[^\wÀ-ÿ]+/,"").trim()+(labs.length?" · "+labs.join(", "):""),prazo:pz,prazoHora:ph,prioridade:"normal",status:trEtapa(ln,c),cuStatus:ln.replace(/^[^\wÀ-ÿ]+/,"").trim(),url:c.shortUrl||c.url||""});
     });
   });
   return out;

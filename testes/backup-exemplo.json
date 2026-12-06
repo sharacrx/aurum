@@ -1,0 +1,197 @@
+{
+ "app": "Aurum",
+ "geradoEm": "2026-12-05T12:00:00.000Z",
+ "lancamentos": [
+  {
+   "id": "2026-11-x1",
+   "tipo": "entrada",
+   "mes": "2026-11",
+   "dia": 5,
+   "descricao": "Cliente A",
+   "categoria": "Cliente Fixo",
+   "valor": 1500,
+   "status": "pago",
+   "fixo": false
+  },
+  {
+   "id": "2026-11-x2",
+   "tipo": "saida",
+   "mes": "2026-11",
+   "dia": 10,
+   "descricao": "Internet",
+   "categoria": "Gasto Fixo",
+   "valor": 99.9,
+   "status": "pago",
+   "fixo": false
+  },
+  {
+   "id": "2026-11-x3",
+   "tipo": "saida",
+   "mes": "2026-11",
+   "dia": 15,
+   "descricao": "Investimento",
+   "categoria": "Investimento",
+   "valor": 300,
+   "status": "pago",
+   "fixo": false
+  },
+  {
+   "id": "2026-11-x4",
+   "tipo": "saida",
+   "mes": "2026-11",
+   "dia": 20,
+   "descricao": "Mercado",
+   "categoria": "Alimentação",
+   "valor": 450.5,
+   "status": "pago",
+   "fixo": false
+  },
+  {
+   "id": "2026-11-x5",
+   "tipo": "entrada",
+   "mes": "2026-11",
+   "dia": 25,
+   "descricao": "Freela B",
+   "categoria": "Freela",
+   "valor": 800,
+   "status": "pago",
+   "fixo": false
+  },
+  {
+   "id": "2026-12-x6",
+   "tipo": "entrada",
+   "mes": "2026-12",
+   "dia": 5,
+   "descricao": "Cliente A",
+   "categoria": "Cliente Fixo",
+   "valor": 1500,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2026-12-x7",
+   "tipo": "saida",
+   "mes": "2026-12",
+   "dia": 10,
+   "descricao": "Internet",
+   "categoria": "Gasto Fixo",
+   "valor": 99.9,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2026-12-x8",
+   "tipo": "saida",
+   "mes": "2026-12",
+   "dia": 15,
+   "descricao": "Investimento",
+   "categoria": "Investimento",
+   "valor": 300,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2026-12-x9",
+   "tipo": "saida",
+   "mes": "2026-12",
+   "dia": 20,
+   "descricao": "Mercado",
+   "categoria": "Alimentação",
+   "valor": 450.5,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2026-12-x10",
+   "tipo": "entrada",
+   "mes": "2026-12",
+   "dia": 25,
+   "descricao": "Freela B",
+   "categoria": "Freela",
+   "valor": 800,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2027-01-x11",
+   "tipo": "entrada",
+   "mes": "2027-01",
+   "dia": 5,
+   "descricao": "Cliente A",
+   "categoria": "Cliente Fixo",
+   "valor": 1500,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2027-01-x12",
+   "tipo": "saida",
+   "mes": "2027-01",
+   "dia": 10,
+   "descricao": "Internet",
+   "categoria": "Gasto Fixo",
+   "valor": 99.9,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2027-01-x13",
+   "tipo": "saida",
+   "mes": "2027-01",
+   "dia": 15,
+   "descricao": "Investimento",
+   "categoria": "Investimento",
+   "valor": 300,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2027-01-x14",
+   "tipo": "saida",
+   "mes": "2027-01",
+   "dia": 20,
+   "descricao": "Mercado",
+   "categoria": "Alimentação",
+   "valor": 450.5,
+   "status": "pendente",
+   "fixo": false
+  },
+  {
+   "id": "2027-01-x15",
+   "tipo": "entrada",
+   "mes": "2027-01",
+   "dia": 25,
+   "descricao": "Freela B",
+   "categoria": "Freela",
+   "valor": 800,
+   "status": "pendente",
+   "fixo": false
+  }
+ ],
+ "contrato": {},
+ "carteira": [],
+ "metas": [],
+ "saldosInvestimento": {},
+ "configInvest": {},
+ "clientes": [
+  {
+   "id": "cA",
+   "nome": "Cliente A"
+  }
+ ],
+ "demandas": [],
+ "textos": {},
+ "categorias": {},
+ "perfil": {
+  "nome": "Teste",
+  "diasPag": 7,
+  "diasDem": 2
+ },
+ "conta": {},
+ "extEstado": {},
+ "tagsCliente": {},
+ "notas": "",
+ "cfgClickup": {},
+ "cfgTrello": {},
+ "avisosLidos": []
+}

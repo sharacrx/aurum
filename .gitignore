@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-teste/
+src-tauri/target/
+src-tauri/gen/
+aurum.config.json
+plataforma/_config.gerado.json
+android/app/google-services.json
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/build/
+*.keystore
+*.key
+testes/*.png

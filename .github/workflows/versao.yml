@@ -1,0 +1,92 @@
+# Gera o instalador do Windows e o APK do Android quando uma versão nova é marcada (tag v1.2.3).
+# Os arquivos vão para a página "Releases" do GitHub, de onde o app instalado se atualiza.
+name: Nova versão do Aurum
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  AURUM_GOOGLE_DESKTOP_ID: ${{ secrets.AURUM_GOOGLE_DESKTOP_ID }}
+  AURUM_GOOGLE_DESKTOP_SECRET: ${{ secrets.AURUM_GOOGLE_DESKTOP_SECRET }}
+  AURUM_MANIFESTO: https://github.com/${{ github.repository }}/releases/latest/download/latest-mobile.json
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: Configuração (Firebase)
+        shell: bash
+        run: echo '${{ secrets.AURUM_CONFIG }}' > aurum.config.json
+      - name: Endereço das atualizações
+        shell: bash
+        run: sed -i "s#https://github.com/USUARIO/aurum#https://github.com/${{ github.repository }}#" src-tauri/tauri.conf.json
+      - run: npm run build
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Aurum ${{ github.ref_name }}"
+          releaseBody: "Baixe o instalador para Windows (.exe) ou o APK para Android. Quem já tem o Aurum recebe a atualização sozinho."
+          releaseDraft: false
+          includeUpdaterJson: true
+
+  android:
+    runs-on: ubuntu-latest
+    needs: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Configuração (Firebase e assinatura)
+        run: |
+          echo '${{ secrets.AURUM_CONFIG }}' > aurum.config.json
+          echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > android/app/google-services.json
+          echo '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 -d > $RUNNER_TEMP/aurum.keystore
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Compila o APK
+        working-directory: android
+        env:
+          AURUM_KEYSTORE: ${{ runner.temp }}/aurum.keystore
+          AURUM_KEYSTORE_SENHA: ${{ secrets.ANDROID_KEYSTORE_SENHA }}
+        run: |
+          export AURUM_VERSAO=$(node -p "require('../package.json').version")
+          export AURUM_BUILD=$GITHUB_RUN_NUMBER
+          chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - name: Arquivos da versão
+        run: |
+          V=$(node -p "require('./package.json').version")
+          NM=$(node -p "require('./package.json').aurum.nativoMinimo")
+          mkdir -p saida
+          cp android/app/build/outputs/apk/release/app-release.apk saida/Aurum-$V.apk
+          (cd dist && zip -qr ../saida/aurum-web-$V.zip .)
+          B=https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
+          cat > saida/latest-mobile.json <<JSON
+          {"android":{"versao":"$V","apk":"$B/Aurum-$V.apk"},"web":{"versao":"$V","zip":"$B/aurum-web-$V.zip","nativoMinimo":"$NM"}}
+          JSON
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            saida/Aurum-*.apk
+            saida/aurum-web-*.zip
+            saida/latest-mobile.json

@@ -1,0 +1,18 @@
+{
+  "_leia": "Copie para aurum.config.json e preencha. Os dados do Firebase para Web são identificadores públicos (não são senha); quem protege os dados são as regras do Firestore (firebase/firestore.rules). O ID e a chave do cliente OAuth de desktop podem ficar aqui ou vir dos segredos do GitHub (AURUM_GOOGLE_DESKTOP_ID e AURUM_GOOGLE_DESKTOP_SECRET).",
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "",
+    "projectId": "",
+    "storageBucket": "",
+    "messagingSenderId": "",
+    "appId": ""
+  },
+  "googleDesktop": {
+    "clientId": "",
+    "clientSecret": ""
+  },
+  "atualizacoes": {
+    "manifesto": "https://github.com/USUARIO/aurum/releases/latest/download/latest-mobile.json"
+  }
+}

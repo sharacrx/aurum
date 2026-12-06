@@ -1,0 +1,193 @@
+/* Aurum · só no app instalado (Windows e Android).
+ * Integrações com chaves pessoais (ClickUp e várias contas do Trello), notificações no aparelho,
+ * abrir junto com o Windows, conta Google e atualizações. Carregado depois de todos os outros scripts. */
+(function(){
+if(!window.AurumNativo)return;
+var N=window.AurumNativo,PC=N.plataforma==="windows";
+document.body.classList.add("nativo","nativo-"+N.plataforma);
+
+/* links externos abrem no navegador do sistema */
+var abreOrig=window.open;
+window.open=function(url){if(/^https?:\/\//.test(String(url||""))){N.abrir(String(url));return null}return abreOrig.apply(window,arguments)};
+
+/* ===== Integrações: textos sem "Claude" ===== */
+var cfInt=$("cfInt");
+cfInt.querySelector("h3.cfh").textContent="Chaves de acesso";
+var pLogin=cfInt.querySelectorAll("p.note")[1];if(pLogin)pLogin.textContent="As chaves ficam guardadas só neste aparelho (não vão para a nuvem). No computador e no celular, cole cada uma uma vez. O Aurum só lê: nada é alterado no ClickUp nem no Trello.";
+
+/* ClickUp: chave pessoal */
+var cuBox=cfInt.querySelectorAll(".intc")[0];
+var cuK=el("div","chv");
+cuK.innerHTML='<label class="f" for="nCuTok">Chave pessoal do ClickUp<input id="nCuTok" type="password" autocomplete="off" spellcheck="false" placeholder="começa com pk_"></label><div class="acts"><span class="note" id="nCuMsg"></span><div class="r"><button type="button" class="btn ghost sm" id="nCuAjuda">Onde acho a chave?</button><button type="button" class="btn sm" id="nCuSalva">Salvar chave</button></div></div><p class="note" id="nCuPasso" hidden>No ClickUp: clique na sua foto (canto superior direito) → Configurações → Apps → API Token → Gerar. Copie o código que começa com <b>pk_</b> e cole aqui.</p>';
+cuBox.insertBefore(cuK,cuBox.children[1]);
+function cuMostra(){var t=(N.chaves().clickup||{}).token;$("nCuTok").value="";$("nCuTok").placeholder=t?"Chave salva (••••"+t.slice(-4)+"). Cole outra para trocar":"começa com pk_";$("nCuMsg").textContent=t?"Chave salva neste aparelho.":"Sem chave: o ClickUp fica de fora."}
+$("nCuAjuda").addEventListener("click",function(){$("nCuPasso").hidden=!$("nCuPasso").hidden});
+$("nCuSalva").addEventListener("click",function(){
+  var v=$("nCuTok").value.trim();if(!/^pk_\w{10,}/.test(v)){$("nCuMsg").textContent="A chave do ClickUp começa com pk_ e é bem comprida. Confira e cole de novo.";return}
+  var c=N.chaves();c.clickup={token:v};N.salvaChaves(c);cuMostra();$("nCuMsg").textContent="Chave salva. Lendo suas tarefas…";cuStart();
+});
+
+/* ===== Trello: várias contas e vários quadros ===== */
+var trBox=cfInt.querySelectorAll(".intc")[1];
+trBox.querySelector(".inth .note").textContent="Contas e quadros lidos pelo app";
+$("trQuadro").closest("label").hidden=true;$("trCli").closest("label").hidden=true;
+var trK=el("div","chv");
+trK.innerHTML='<div id="nTrContas" class="contas"></div>'+
+ '<details class="nova"><summary>+ Adicionar conta do Trello</summary>'+
+ '<label class="f" for="nTrNome">Nome da conta (só para você reconhecer)<input id="nTrNome" maxlength="40" placeholder="ex.: Trabalho"></label>'+
+ '<label class="f" for="nTrKey">Chave da API<input id="nTrKey" type="password" autocomplete="off" spellcheck="false"></label>'+
+ '<label class="f" for="nTrTok">Token<input id="nTrTok" type="password" autocomplete="off" spellcheck="false"></label>'+
+ '<div class="acts"><span class="note" id="nTrMsg"></span><div class="r"><button type="button" class="btn ghost sm" id="nTrAjuda">Onde acho isso?</button><button type="button" class="btn sm" id="nTrAdd">Adicionar conta</button></div></div>'+
+ '<p class="note" id="nTrPasso" hidden>Faça isto uma vez em cada conta do Trello: 1) entre em trello.com/power-ups/admin e crie um Power-Up chamado “Aurum” (os campos de site podem ficar com https://example.com); 2) na aba <b>API Key</b>, toque em <b>Generate a new API Key</b> e copie a <b>chave</b>; 3) ao lado da chave, toque no link <b>Token</b>, autorize e copie o token. Cole os dois aqui.</p></details>'+
+ '<h4 class="nq">Quadros lidos</h4><div id="nTrQuadros"></div>';
+trBox.insertBefore(trK,trBox.children[1]);
+$("nTrAjuda").addEventListener("click",function(){$("nTrPasso").hidden=!$("nTrPasso").hidden});
+$("nTrAdd").addEventListener("click",function(){
+  var nome=$("nTrNome").value.trim(),k=$("nTrKey").value.trim(),t=$("nTrTok").value.trim();
+  if(!nome){$("nTrMsg").textContent="Dê um nome para a conta.";return}
+  if(!/^[0-9a-f]{32}$/i.test(k)){$("nTrMsg").textContent="A chave da API tem 32 letras e números. Confira.";return}
+  if(t.length<40){$("nTrMsg").textContent="O token parece incompleto. Copie de novo.";return}
+  var c=N.chaves();c.trello=(c.trello||[]).filter(function(x){return x.nome!==nome});c.trello.push({nome:nome,key:k,token:t});N.salvaChaves(c);
+  $("nTrNome").value=$("nTrKey").value=$("nTrTok").value="";$("nTrMsg").textContent="";trK.querySelector("details").open=false;
+  renderTrContas();escolheQuadros(nome);
+});
+function trQuadros(){return (trCfg&&Array.isArray(trCfg.quadros))?trCfg.quadros:[]}
+function salvaQuadros(L){if(!db)return;guard(db.doc("config/trello").set(Object.assign({},trCfg,{quadros:L}))).catch(function(){})}
+function renderTrContas(){
+  var b=$("nTrContas");b.textContent="";var L=N.chaves().trello||[];
+  if(!L.length)b.appendChild(el("div","note","Nenhuma conta do Trello neste aparelho ainda."));
+  L.forEach(function(c){
+    var r=el("div","conta"),l=el("div");l.appendChild(el("b",null,c.nome));l.appendChild(el("div","st ok","Chave salva neste aparelho"));r.appendChild(l);
+    var rr=el("div","r"),q=el("button","btn ghost sm","Escolher quadros");q.type="button";q.addEventListener("click",function(){escolheQuadros(c.nome)});
+    var x=el("button","btn ghost sm","Remover");x.type="button";x.addEventListener("click",function(){
+      if(x.dataset.sure!=="1"){x.dataset.sure="1";x.textContent="Remover mesmo?";return}
+      var cc=N.chaves();cc.trello=(cc.trello||[]).filter(function(y){return y.nome!==c.nome});N.salvaChaves(cc);renderTrContas();trStart()});
+    rr.appendChild(q);rr.appendChild(x);r.appendChild(rr);b.appendChild(r);
+  });
+  renderTrQuadros();
+}
+function escolheQuadros(nome){
+  var b=$("nTrQuadros");b.textContent="";b.appendChild(el("div","note","Buscando os quadros de “"+nome+"”…"));
+  MCP.callTool("Trello","trelloReadBoard",{action:"list",conta:nome}).then(function(r){
+    var B=(r.payload&&r.payload.boards)||[],Q=trQuadros();b.textContent="";
+    var cx=el("div","escq");cx.appendChild(el("b",null,"Quadros de “"+nome+"”: marque os que o Aurum deve ler"));
+    B.forEach(function(q){var lb=el("label","f chk2"),i=el("input");i.type="checkbox";i.checked=Q.some(function(x){return x.id===q.id});
+      i.addEventListener("change",function(){var L=trQuadros().filter(function(x){return x.id!==q.id});if(i.checked)L.push({id:q.id,nome:q.name,conta:nome,clienteId:""});salvaQuadros(L)});
+      lb.appendChild(i);lb.appendChild(document.createTextNode(" "+q.name));cx.appendChild(lb)});
+    if(!B.length)cx.appendChild(el("div","note","Essa conta não tem quadros abertos."));
+    var ok=el("button","btn ghost sm","Pronto");ok.type="button";ok.addEventListener("click",renderTrQuadros);cx.appendChild(ok);b.appendChild(cx);
+  }).catch(function(e){b.textContent="";b.appendChild(el("div","note",(e&&e.message)||"Não deu pra listar os quadros."));var v=el("button","btn ghost sm","Voltar");v.type="button";v.addEventListener("click",renderTrQuadros);b.appendChild(v)});
+}
+function renderTrQuadros(){
+  var b=$("nTrQuadros");if(!b)return;b.textContent="";var Q=trQuadros(),contas=(N.chaves().trello||[]).map(function(c){return c.nome});
+  if(!Q.length){b.appendChild(el("div","note","Nenhum quadro escolhido. Toque em “Escolher quadros” numa conta."));return}
+  Q.forEach(function(q){
+    var r=el("div","intq"),h=el("div");h.appendChild(el("b",null,q.nome));
+    h.appendChild(el("div","note","Conta: "+q.conta+(contas.indexOf(q.conta)<0?" · chave não está neste aparelho":"")));r.appendChild(h);
+    var lb=el("label","f"),sel=el("select");lb.appendChild(document.createTextNode("Cartões vão para"));lb.appendChild(sel);
+    var o0=el("option",null,"Grupo separado “"+q.nome+" (Trello)”");o0.value="";sel.appendChild(o0);
+    clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){var o=el("option",null,c.nome);o.value=c.id;sel.appendChild(o)});
+    sel.value=q.clienteId||alvoAuto(q)||"";
+    sel.addEventListener("change",function(){salvaQuadros(trQuadros().map(function(x){return x.id===q.id?Object.assign({},x,{clienteId:sel.value}):x}))});
+    r.appendChild(lb);b.appendChild(r);
+  });
+}
+function alvoAuto(q){var qn=norm(q.nome).replace(/[’']/g,""),m=clientes.filter(function(c){var n=norm(c.nome).replace(/[’']/g,"");return n&&(qn.indexOf(n)>-1||n.indexOf(qn)>-1)})[0];return m?m.id:""}
+function alvoQuadro(q){if(q.clienteId&&clientes.some(function(c){return c.id===q.clienteId}))return q.clienteId;return alvoAuto(q)||"__trq_"+q.id}
+
+/* leitura de todos os quadros escolhidos */
+var trW={},trPorQ={};
+trStart=function(){
+  Object.keys(trW).forEach(function(k){trW[k]()});trW={};
+  if(perfil&&perfil.pausaTR){trDem=[];trPorQ={};trMsg("Trello pausado. Desmarque “Pausar” para voltar a ler.");renderOrg();return}
+  var Q=trQuadros();
+  Object.keys(trPorQ).forEach(function(id){if(!Q.some(function(q){return q.id===id}))delete trPorQ[id]});
+  if(!Q.length){trDem=[];trMsg("Trello: nenhum quadro escolhido ainda.");renderOrg();return}
+  trMsg("Trello: lendo "+plural(Q.length,"quadro","quadros")+"…");
+  Q.forEach(function(q){
+    trW[q.id]=MCP.watchTool("Trello","trelloReadCard",{action:"list_by_board",boardIdOrUrl:q.id,conta:q.conta,limit:50,filter:"open"},function(ev){trDadosQ(q,ev)},{refetchInterval:300000});
+  });
+};
+function trDadosQ(q,ev){
+  if(ev.type==="error"){FONTES.tr.erro=true;renderFontes();trMsg("Trello · "+q.nome+": "+((ev.error&&ev.error.message)||"não foi possível ler."));renderOrg();return}
+  var lists=(ev.result.payload&&ev.result.payload.lists)||[];
+  trPorQ[q.id]=trItens(lists).map(function(d){return Object.assign(d,{_q:q.id})});
+  var at=ev.result.cache?new Date(ev.result.cache.storedAt):new Date();FONTES.tr={at:at,erro:false};
+  trDem=[].concat.apply([],Object.keys(trPorQ).map(function(k){return trPorQ[k]}));
+  var ab=trDem.filter(function(d){return d.status!=="entregue"}).length;
+  trMsg("Trello: "+plural(trDem.length,"cartão","cartões")+" ("+ab+" em aberto) em "+plural(Object.keys(trPorQ).length,"quadro","quadros")+".");
+  renderOrg();
+}
+var trAttN=$("trAtt").cloneNode(true);$("trAtt").replaceWith(trAttN);
+trAttN.addEventListener("click",function(){trMsg("Trello: atualizando…");trStart()});
+var cuAttN=$("cuAtt").cloneNode(true);$("cuAtt").replaceWith(cuAttN);
+cuAttN.addEventListener("click",function(){cuMsg("ClickUp: atualizando…");MCP.callTool("ClickUp","clickup_filter_tasks",CU_IN).then(function(r){cuDados({type:"data",result:r})}).catch(cuErro)});
+cuErro=function(e){FONTES.cu.erro=true;renderFontes();var c=e&&e.code;if(c==="sem_chave"||c==="needs_reauth")cuDem=[];cuMsg("ClickUp: "+((e&&e.message)||"não foi possível ler as tarefas."));renderOrg()};
+
+/* demandas: cada quadro vai para o seu cliente */
+allDem=function(){var a=cuAlvo(),Q={};trQuadros().forEach(function(q){Q[q.id]=q});
+  return aplicaEstados(demandas.concat(cuDem.map(function(d){return Object.assign({},d,{clienteId:a})})).concat(trDem.map(function(d){var q=Q[d._q];return Object.assign({},d,{clienteId:q?alvoQuadro(q):"__trello"})})))};
+cliList=function(){
+  var L=clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")});
+  if(cuDem.length&&cuAlvo()==="__clickup")L.push({id:"__clickup",nome:"ClickUp",obs:"Demandas atribuídas a você no ClickUp. Escolha um cliente em Configurações → Integrações para juntá-las a ele.",virtual:true});
+  trQuadros().forEach(function(q){if(alvoQuadro(q)==="__trq_"+q.id&&trPorQ[q.id]&&trPorQ[q.id].length)L.push({id:"__trq_"+q.id,nome:q.nome+" (Trello)",obs:"Cartões do quadro "+q.nome+" (conta "+q.conta+"). Escolha um cliente em Configurações → Integrações para juntá-los a ele.",virtual:true})});
+  return L;
+};
+var cliNomeOrig=cliNome;
+cliNome=function(id){if(String(id).indexOf("__trq_")===0){var q=trQuadros().filter(function(x){return "__trq_"+x.id===id})[0];return q?q.nome+" (Trello)":"Trello"}return cliNomeOrig(id)};
+
+/* a tela de Integrações nativa substitui a de contas do Claude */
+renderContas=function(){var b=$("contas");if(b)b.hidden=true;cuMostra();renderTrContas()};
+carregaQuadros=function(){renderTrQuadros()};
+
+/* quando a configuração dos quadros muda (em outro aparelho também), relê */
+var assinaQ="";
+setInterval(function(){var s=JSON.stringify(trQuadros().map(function(q){return [q.id,q.conta]}));if(s!==assinaQ){assinaQ=s;if(MCP)trStart()}},2000);
+
+/* ===== Notificações: um resumo por dia, no horário escolhido ===== */
+function diaIso(dt){return dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate())}
+function difDias(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/86400000)}
+function quandoTxt(n,venc){return n<0?(venc?"venceu":"atrasada"):n===0?(venc?"vence hoje":"entrega hoje"):n===1?(venc?"vence amanhã":"entrega amanhã"):(venc?"vence em ":"entrega em ")+n+" dias"}
+function montaAgenda(){
+  if(!notifLigada())return [];
+  var hm=horaAviso().split(":"),hoje=today(),L=[];
+  var dP=diasAviso("diasPag",7),dD=diasAviso("diasDem",2);
+  var bol=docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null});
+  var dem=allDem().filter(function(d){return comigo(d)&&d.prazo});
+  for(var k=0;k<14;k++){
+    var dia=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()+k,+hm[0],+hm[1]);
+    var P=bol.map(function(d){return {d:d,n:difDias(dia,dueDate(d))}}).filter(function(x){return x.n<=dP&&(x.n>=0||k===0)}).sort(function(a,b){return a.n-b.n});
+    var D=dem.map(function(d){return {d:d,n:difDias(dia,pIso(d.prazo))}}).filter(function(x){return x.n<=dD&&(x.n>=0||k===0)}).sort(function(a,b){return a.n-b.n});
+    if(!P.length&&!D.length)continue;
+    var partes=[];if(P.length)partes.push(plural(P.length,"boleto","boletos"));if(D.length)partes.push(plural(D.length,"entrega","entregas"));
+    var itens=P.map(function(x){return curto(x.d)+" "+quandoTxt(x.n,true)+(typeof x.d.valor==="number"&&!discreto()?" ("+money(x.d.valor)+")":"")})
+      .concat(D.map(function(x){return x.d.titulo+" "+quandoTxt(x.n,false)}));
+    L.push({id:diaIso(dia),quando:dia.getTime(),titulo:"Aurum · "+partes.join(" e ")+(P.length+D.length===1?" pede":" pedem")+" atenção",corpo:itens.slice(0,3).join(" · ")+(itens.length>3?" · e mais "+(itens.length-3):"")});
+  }
+  return L;
+}
+var assinaN="";
+function reagenda(){
+  if(!ready)return;
+  var L=montaAgenda(),s=JSON.stringify(L);if(s===assinaN)return;assinaN=s;
+  N.agendar(L).then(function(r){var m=$("cfNotifN");if(m&&r&&r.motivo==="sem_permissao")m.textContent="O aparelho não deu permissão para notificações. Libere nas configurações do sistema."}).catch(function(){});
+}
+setInterval(reagenda,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(reagenda,1500)});
+setTimeout(reagenda,5000);
+/* mudou horário, dias de aviso ou o liga/desliga: reagenda na hora */
+var _apl=aplicaPrefs;aplicaPrefs=function(){_apl.apply(this,arguments);setTimeout(reagenda,300)};
+window.AurumReagenda=function(){assinaN="";reagenda()};
+
+/* ===== Seção “App” nas Configurações ===== */
+var pers=$("cfPers"),ap=el("div");
+ap.innerHTML='<h3 class="cfh">App</h3><div class="appk"><div><b id="nConta">Conta Google</b><div class="note" id="nVer"></div></div><div class="r"><button type="button" class="btn ghost sm" id="nAtt">Procurar atualização</button><button type="button" class="btn ghost sm" id="nSair">Sair da conta</button></div></div>'+
+ (PC?'<label class="f" for="nAuto" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="nAuto" style="width:18px;height:18px"> Abrir o Aurum junto com o Windows (fica perto do relógio e avisa dos prazos)</label>':'');
+pers.insertBefore(ap,pers.querySelector("h3.cfh"));
+function appInfo(){var u=N.usuario();$("nConta").textContent=u?(u.nome||"Conta Google")+" · "+u.email:"Conta Google";N.versaoApp().then(function(v){$("nVer").textContent="Versão "+v+(PC?" para Windows":" para Android")})}
+$("nAtt").addEventListener("click",function(){N.procurarAtualizacao(true)});
+$("nSair").addEventListener("click",function(){var b=$("nSair");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sair mesmo? Os dados continuam salvos na nuvem";return}N.sair()});
+if(PC){N.autoinicio().then(function(v){$("nAuto").checked=!!v});$("nAuto").addEventListener("change",function(){N.autoinicio($("nAuto").checked)})}
+/* primeira vez no computador: já deixa abrindo com o Windows */
+if(PC)try{if(!localStorage.getItem("aurum-autoinicio-feito")){localStorage.setItem("aurum-autoinicio-feito","1");N.autoinicio(true)}}catch(e){}
+var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="pers")appInfo();if(w==="int"){cuMostra();renderTrContas()}};
+})();

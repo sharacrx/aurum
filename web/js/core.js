@@ -1,0 +1,153 @@
+/* Aurum · Utilitários, cálculos do mês, lista de lançamentos e rotas */
+var CATS_FIX={saida:["Investimento","Apartamento","Outros"],entrada:["Investimentos","Outros"]};
+var CATS_SAI=["Gasto Fixo","Estudos","Lazer","Alimentação","Celular","Cartão","Apartamento","Investimento","Outros"];
+var CATS_ENT=["Cliente Fixo","PE no Campus","Freela","Investimentos","Outros"];
+var MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+var BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+var PCT=new Intl.NumberFormat("pt-BR",{style:"percent",maximumFractionDigits:1});
+var $=function(id){return document.getElementById(id)};
+var db=null, docs=[], mes="", editing=null, tipo="saida", ready=false;
+
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function discreto(){return typeof perfil!=="undefined"&&perfil&&!!perfil.discreto}
+function money(v){return discreto()?"R$ •••":BRL.format(v).replace(/^-/,"\u2212")}  /* sinal de menos tipográfico: não quebra a linha entre "−" e "R$" */
+function num2(v){return discreto()?"•••":BRL.format(v).replace(/R\$\s?/,"")}
+function initialMes(){var n=new Date();var k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");return k}
+function shift(k,d){var p=k.split("-").map(Number);var dt=new Date(p[0],p[1]-1+d,1);return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")}
+function label(k){var p=k.split("-").map(Number);return MESES[p[1]-1]+" "+p[0]}
+function parseVal(s){s=String(s||"").replace(/R\$|\s/g,"");if(!s)return null;if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");var n=Number(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN}
+function sum(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)}
+function of(m){return docs.filter(function(d){return d.mes===m})}
+function calc(m){
+  var l=of(m),ent=l.filter(function(d){return d.tipo==="entrada"}),sai=l.filter(function(d){return d.tipo==="saida"});
+  var inv=sai.filter(function(d){return d.categoria==="Investimento"}),gas=sai.filter(function(d){return d.categoria!=="Investimento"});
+  var rec=ent.filter(function(d){return d.categoria!=="Investimentos"}),ret=ent.filter(function(d){return d.categoria==="Investimentos"});
+  var renda=sum(rec),gastos=sum(gas),invest=sum(inv)-sum(ret);
+  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:renda-gastos-invest,n:l.length,
+    recebido:sum(rec.filter(function(d){return d.status==="pago"})),pago:sum(sai.filter(function(d){return d.status==="pago"})),
+    abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
+}
+function byDia(a,b){var x=a.dia==null?99:a.dia,y=b.dia==null?99:b.dia;return x-y||String(a.descricao).localeCompare(String(b.descricao),"pt-BR")}
+
+function row(d,full){
+  var r=el("div","row"+(d.status==="pago"?" done":""));
+  var c=el("button","chk",d.tipo==="entrada"?(d.status==="pago"?"Recebido ✓":"Receber"):(d.status==="pago"?"Pago ✓":"Pagar"));c.type="button";c.setAttribute("aria-pressed",d.status==="pago");
+  c.setAttribute("aria-label",(d.tipo==="entrada"?"Marcar como recebido: ":"Marcar como pago: ")+d.descricao);
+  c.addEventListener("click",function(){toggle(d)});
+  var b=el("button","desc");b.type="button";b.setAttribute("aria-label","Editar "+d.descricao);
+  b.appendChild(el("span","t",d.descricao));
+  var m=el("span","m");
+  if(d.dia!=null)m.appendChild(el("span",null,full?fdate(d):"dia "+d.dia));
+  m.appendChild(el("span","chip cat",d.categoria));
+  if(d.serie&&d.total)m.appendChild(el("span","chip cat","série "+d.numero+"/"+d.total));
+  if(d.grupo==="amortizacao"&&typeof cfg.parcelaEstimada==="number"&&cfg.parcelaEstimada>0)m.appendChild(el("span","chip good","≈ "+String(Math.round(num(d.valor)/cfg.parcelaEstimada*10)/10).replace(".",",")+" parcelas quitadas"));
+  if(d.parc)m.appendChild(el("span","chip cat","parcela "+d.parc+(typeof cfg.prazo==="number"?"/"+cfg.prazo:"")));
+  if(d.pagoEm&&d.status==="pago")m.appendChild(el("span","chip cat","pago em "+d.pagoEm.split("-").reverse().join("/")));
+  if(d.ativo)m.appendChild(el("span","chip cat",d.ativo));
+  b.appendChild(m);b.addEventListener("click",function(){openDlg(d)});
+  var a;
+  if(d.valor==null){a=el("button","open","Informar valor");a.type="button";a.addEventListener("click",function(){openDlg(d,true)})}
+  else{a=el("button","amt",money(d.valor));a.type="button";a.setAttribute("aria-label","Editar valor de "+d.descricao);a.addEventListener("click",function(){openDlg(d,true)})}
+  r.appendChild(c);r.appendChild(b);r.appendChild(a);return r;
+}
+function fill(box,list,vazio){
+  box.textContent="";
+  if(!list.length){box.appendChild(el("div","vazio",vazio));return}
+  list.slice().sort(byDia).forEach(function(d){box.appendChild(row(d))});
+}
+function tot(box,a,b,la,lb){box.textContent="";var x=el("span");x.appendChild(document.createTextNode(la+" "));x.appendChild(el("b",null,money(a)));var y=el("span");y.appendChild(document.createTextNode(lb+" "));y.appendChild(el("b",null,money(b)));box.appendChild(x);box.appendChild(y)}
+
+function renderRec(){
+  var s=calc(mes);
+  $("mes").textContent=label(mes);
+  $("sobra").textContent=money(s.sobra);
+  $("sobra").style.color=s.n&&s.sobra<0?"var(--bad)":"var(--ink)";
+  var sn=$("sobraNote");sn.textContent="";
+  if(s.n){
+    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Mês no vermelho":"Mês no azul");sn.appendChild(ch);
+    sn.appendChild(document.createTextNode(s.renda?"  "+PCT.format(s.sobra/s.renda)+" da renda":""));
+  } else sn.textContent="Sem lançamentos neste mês.";
+  $("renda").textContent=money(s.renda);
+  $("rendaNote").textContent="Recebido "+money(s.recebido);
+  $("gastos").textContent=money(s.gastos);
+  $("gastosNote").textContent=s.renda?PCT.format(s.gastos/s.renda)+" da renda":"";
+  $("invest").textContent=money(s.invest);
+  $("investNote").textContent="Aportes menos resgates e proventos"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"");
+  fill($("listEnt"),s.ent,"Nenhuma entrada neste mês.");
+  fill($("listSai"),s.sai,"Nenhuma saída neste mês.");
+  tot($("totEnt"),s.recebido,s.renda-s.recebido,"Recebido","A receber");
+  tot($("totSai"),s.pago,sum(s.sai)-s.pago,"Pago","A pagar");
+  $("saiNote").textContent=s.abertos?(s.abertos===1?"1 valor em aberto":s.abertos+" valores em aberto"):"";
+  $("entNote").textContent="";
+  // categorias
+  var cats=$("cats");cats.textContent="";
+  var tc={};s.sai.forEach(function(d){if(typeof d.valor==="number")tc[d.categoria]=(tc[d.categoria]||0)+d.valor});
+  var ks=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]});
+  if(!ks.length)cats.appendChild(el("div","vazio","Sem gastos com valor neste mês."));
+  var mx=ks.length?tc[ks[0]]:1;
+  ks.forEach(function(k){
+    var b=el("div","bar");b.appendChild(el("span",null,k));
+    var tr=el("div","tr"),fl=el("div","fl");fl.style.width=Math.max(2,tc[k]/mx*100)+"%";tr.appendChild(fl);b.appendChild(tr);
+    b.appendChild(el("span","n",money(tc[k])));cats.appendChild(b);
+  });
+  if(s.abertos){var n=el("div","note","Itens sem valor (obra, fatura do cartão) não entram nos totais até você informar o valor.");n.style.marginTop="12px";cats.appendChild(n)}
+  year();
+}
+function year(){
+  var y=mes.slice(0,4);$("ano").textContent=y;
+  var box=$("year");box.textContent="";
+  var vals=[];for(var i=1;i<=12;i++){var k=y+"-"+String(i).padStart(2,"0");var c=calc(k);vals.push({k:k,v:c.n?c.sobra:null})}
+  var pos=0,neg=0;vals.forEach(function(x){if(x.v!=null){pos=Math.max(pos,x.v);neg=Math.max(neg,-x.v)}});
+  var tot=(pos+neg)||1,zero=pos/tot*100;
+  var z=el("div","zero");z.style.top=zero+"%";box.appendChild(z);
+  vals.forEach(function(x,i){
+    var c=el("div","col"+(x.k===mes?" sel":""));
+    if(x.v!=null){var b=el("div","b"+(x.v<0?" neg":""));var h=Math.abs(x.v)/tot*100;b.style.height=Math.max(h,1)+"%";
+      if(x.v<0)b.style.top=zero+"%";else b.style.bottom=(100-zero)+"%";c.appendChild(b)}
+    c.appendChild(el("span","m",MESES[i].slice(0,3)));
+    var bt=el("button");bt.type="button";bt.setAttribute("aria-label",MESES[i]+": "+(x.v==null?"sem lançamentos":money(x.v)));
+    bt.addEventListener("click",function(){mes=x.k;render()});c.appendChild(bt);box.appendChild(c);
+  });
+  var neg2=vals.filter(function(x){return x.v!=null&&x.v<0}).map(function(x){return MESES[+x.k.slice(5)-1]});
+  $("ynote").textContent=neg2.length?"Meses no vermelho: "+neg2.join(", ")+".":"Toque em uma coluna para abrir o mês.";
+}
+
+/* ---------- áreas, avisos e financiamento ---------- */
+var conta={},cfg={},finVis="ano",cxView="obra",finAno=new Date().getFullYear();
+var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao"];
+var MES3=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+var ultimaFin="receitas";
+function marcaBnav(){var a=document.body.dataset.area;["bnIni","bnFin","bnOrg"].forEach(function(id){var b=$(id);if(b){var on=b.dataset.a===a;b.setAttribute("aria-current",on?"page":"false")}})}
+function route(){
+  var h=(location.hash||"").replace("#","");if(VIEWS.indexOf(h)<0)h="inicio";
+  VIEWS.forEach(function(v){$("v-"+v).hidden=(v!==h);var t=$("tab-"+v);if(t)t.setAttribute("aria-current",v===h?"page":"false")});
+  document.body.dataset.view=h;document.body.dataset.area=h==="inicio"?"ini":h==="organizacao"?"org":"fin";if(document.body.dataset.area==="fin")ultimaFin=h;marcaBnav();if(h==="inicio"){renderIni();if(typeof reinicia==="function")reinicia()}if(typeof renderAlert==="function")renderAlert();
+}
+VIEWS.forEach(function(v){if($("tab-"+v))$("tab-"+v).addEventListener("click",function(){location.hash=v;route()})});
+window.addEventListener("hashchange",route);
+
+function dueDate(d){if(d.dia==null)return null;var p=d.mes.split("-");return new Date(+p[0],+p[1]-1,d.dia)}
+function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+function daysTo(dt){return Math.round((dt-today())/86400000)}
+function fdate(d){var dt=dueDate(d);return dt?String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0")+"/"+dt.getFullYear():"sem data"}
+function quandoVence(n){return n<0?"venceu há "+(-n)+(n===-1?" dia":" dias"):n===0?"vence hoje":n===1?"vence amanhã":"vence em "+n+" dias"}
+function byMes(a,b){return a.mes<b.mes?-1:a.mes>b.mes?1:byDia(a,b)}
+function num(x){return typeof x==="number"?x:0}
+function isPago(d){return d.status==="pago"}
+function curto(d){return d.grupo==="amortizacao"?"Amortização":d.grupo==="financiamento"?"Financiamento Caixa"+(d.parc?" "+d.parc+(typeof cfg.prazo==="number"?"/"+cfg.prazo:""):""):d.grupo==="obra"?"Evolução de obra":d.grupo==="entrada_anual"?"Parcela anual "+d.numero+"/"+d.total:d.grupo==="entrada_mensal"?"Parcela "+d.numero+"/"+d.total:d.descricao}
+
+/* vínculo: saída do apartamento lançada à mão ("evolução de obra", "financiamento Caixa") entra no Financiamento */
+function vinculaGrupo(d){
+  if(d.grupo||d.tipo!=="saida")return d;var x=norm(d.descricao||"");
+  if(/evolu.*obra|juros.*obra/.test(x))d.grupo="obra";
+  else if(norm(d.categoria||"")==="apartamento"&&/financiamento|caixa/.test(x)&&!/entrada|construtora|sinal/.test(x))d.grupo="financiamento";
+  return d;
+}
+
+/* singular/plural automático: plural(1,"meta","metas") → "1 meta" */
+function plural(n,um,varios){return n+" "+(n===1?um:varios)}
+
+/* app instalado (Windows/Android) ou versão no navegador */
+var APP_NATIVO=!!(window.AURUM_NATIVO);
+function horaAviso(){var h=perfil&&perfil.horaAviso;return typeof h==="string"&&/^\d{2}:\d{2}$/.test(h)?h:"08:00"}
+function notifLigada(){return !(perfil&&perfil.notifAparelho===false)}

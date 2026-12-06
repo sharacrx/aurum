@@ -1,0 +1,12 @@
+{
+  "appId": "app.aurum.financas",
+  "appName": "Aurum",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#fbf1e8" },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] },
+    "CapacitorUpdater": { "autoUpdate": false, "resetWhenUpdate": true },
+    "LocalNotifications": { "smallIcon": "ic_stat_aurum", "iconColor": "#42373e" }
+  }
+}

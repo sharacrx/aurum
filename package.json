@@ -1,0 +1,47 @@
+{
+  "name": "aurum",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aurum: finanças e organização de demandas (Windows e Android)",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "tauri": "tauri",
+    "dev:pc": "npm run build && tauri dev",
+    "build:pc": "npm run build && tauri build",
+    "build:android": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease",
+    "test": "node scripts/build-web.mjs --teste && python3 testes/rodar.py"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-updater": "^9.0.6",
+    "@fabianlars/tauri-plugin-oauth": "^2.0.0",
+    "@tauri-apps/api": "^2.10.0",
+    "@tauri-apps/plugin-autostart": "^2.5.0",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "@tauri-apps/plugin-fs": "^2.4.0",
+    "@tauri-apps/plugin-http": "^2.5.0",
+    "@tauri-apps/plugin-notification": "^2.3.0",
+    "@tauri-apps/plugin-opener": "^2.5.0",
+    "@tauri-apps/plugin-process": "^2.3.0",
+    "@tauri-apps/plugin-updater": "^2.9.0",
+    "firebase": "^12.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@fontsource/open-sans": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
+    "@tauri-apps/cli": "^2.10.0",
+    "esbuild": "^0.25.0"
+  },
+  "aurum": {
+    "nativoMinimo": "1.0.0",
+    "_leia": "Aumente nativoMinimo quando mudar algo nativo (plugins, permissões, ícone). Aí o celular pede para baixar o APK novo; senão a atualização chega sozinha."
+  }
+}

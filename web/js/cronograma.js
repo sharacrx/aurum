@@ -70,12 +70,31 @@ function demLinha(d,mostraCli){
   else b.addEventListener("click",function(){openDem(d)});
   b.appendChild(m);r.appendChild(b);return r;
 }
+/* cor de cada cliente: aba, quadro e calendário */
+var CORES_CLI=[["#c0563f","Terracota"],["#c98a14","Mostarda"],["#4f8a3c","Verde"],["#2a8c86","Petróleo"],["#3f6fb5","Azul"],["#7a58b8","Roxo"],["#c04f86","Rosa"],["#7d6b5d","Café"]];
+function corCli(c){
+  if(!c)return "#8a8a8a";if(c.cor&&/^#[0-9a-f]{6}$/i.test(c.cor))return c.cor;
+  var ix=clientes.slice().sort(function(a,b){return String(a.id).localeCompare(String(b.id))}).map(function(x){return x.id}).indexOf(c.id);
+  if(ix<0){var h=0,s=String(c.id||c.nome);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;ix=h}
+  return CORES_CLI[ix%CORES_CLI.length][0];
+}
+function temQuadros(){return !!(trCfg&&Array.isArray(trCfg.quadros))}
+function listaQuadros(){return temQuadros()?trCfg.quadros:[]}
+function cliPorId(id){return cliList().filter(function(c){return c.id===id})[0]}
+function origemCli(c){
+  if(!c)return {o:"aurum"};
+  if(cuCfg&&cuCfg.clienteId===c.id)return {o:"clickup"};
+  if(temQuadros()){var q=listaQuadros().filter(function(x){return x.clienteId===c.id})[0];if(q)return {o:"trello",q:q.id}}
+  else if(trCfg&&trCfg.clienteId===c.id)return {o:"trello",q:"__unico"};
+  return {o:c.origem||"aurum"};
+}
 function renderOrg(){
   if(!$("oTabs"))return;if(!$("v-inicio").hidden)renderIni();cuSel();trSel();renderAlert();
   var tb=$("oTabs");tb.textContent="";
   var h=el("button","stab",txt("v-organizacao|Apresentação","Apresentação"));h.type="button";h.setAttribute("aria-pressed",orgSel==="home");h.addEventListener("click",function(){orgSel="home";renderOrg()});tb.appendChild(h);
-  cliList().forEach(function(c){
-    var b=el("button","stab",c.nome);b.type="button";b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});tb.appendChild(b)});
+  cliList().filter(function(c){return c.ativo!==false||c.id===orgSel}).forEach(function(c){
+    var b=el("button","stab tabcli");b.type="button";var pt=el("span","pcor");pt.style.background=corCli(c);pt.setAttribute("aria-hidden","true");b.appendChild(pt);b.appendChild(document.createTextNode(c.nome));b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});tb.appendChild(b)});
+  var mais=el("button","stab tabmais","+");mais.type="button";mais.title="Adicionar cliente";mais.setAttribute("aria-label","Adicionar cliente");mais.addEventListener("click",function(){openCli(null)});tb.appendChild(mais);
   var cli=cliList().filter(function(c){return c.id===orgSel})[0];if(orgSel!=="home"&&orgSel!=="busca"&&!cli)orgSel="home";
   $("oHome").hidden=orgSel!=="home";$("oCli").hidden=orgSel==="home"||orgSel==="busca";$("oBusca").hidden=orgSel!=="busca";
   if(orgSel==="home")renderOrgHome();else if(orgSel==="busca")renderOBusca();else renderOrgCli(cli);
@@ -118,7 +137,8 @@ function renderOrgHome(){
   if(!clientes.length)cb.appendChild(el("div","vazio","Ainda não tem cliente aqui. Toca em “+ Novo cliente” pra começar!"));
   clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){
     var r=el("div","cli"),n=allDem().filter(function(d){return d.clienteId===c.id&&ativa(d)}).length;
-    var b=el("div");b.appendChild(el("b",null,c.nome));b.appendChild(el("div","note",n+(n===1?" demanda aberta":" demandas abertas")));
+    var b=el("div"),nb=el("b",null,"");var pc=el("span","pcor");pc.style.background=corCli(c);pc.setAttribute("aria-hidden","true");nb.appendChild(pc);nb.appendChild(document.createTextNode(c.nome));if(c.ativo===false)nb.appendChild(el("span","chip","Inativo"));b.appendChild(nb);
+    b.appendChild(el("div","note",[c.servico,n+(n===1?" demanda aberta":" demandas abertas")].filter(Boolean).join(" · ")));
     var bt=el("div","nav"),o=el("button","btn ghost sm","Abrir");o.type="button";o.addEventListener("click",function(){orgSel=c.id;renderOrg()});
     var e=el("button","btn ghost sm","Editar");e.type="button";e.addEventListener("click",function(){openCli(c)});bt.appendChild(o);bt.appendChild(e);r.appendChild(b);r.appendChild(bt);cb.appendChild(r)});
   renderCal();
@@ -131,15 +151,24 @@ function renderCal(){
   var dias=new Date(y,m+1,0).getDate(),total=Math.ceil((off+dias)/7)*7;
   for(var i=0;i<total;i++){
     var dt=new Date(y,m,1-off+i),iso=isoD(dt),dentro=dt.getMonth()===m,fer=feriados(dt.getFullYear())[iso],we=(i%7)>=5;
-    var b=el("button","cd"+(we?" we":"")+(fer&&(fer.t!=="fac"||true)?" fer":"")+(iso===tIso?" hoje":"")+(dentro?"":" fora"));
-    if(!fer)b.className=b.className.replace(" fer","");
-    b.type="button";b.appendChild(el("span","n",String(dt.getDate())));
-    if(fer){b.appendChild(el("span","fn",fer.n));}
-    var nd=allDem().filter(function(d){return d.prazo===iso&&comigo(d)}).length;
-    if(nd)b.appendChild(el("span","dm",nd+"d"));
-    b.setAttribute("aria-label",dt.getDate()+" de "+MESES[dt.getMonth()]+(fer?", "+fer.n:"")+(nd?", "+plural(nd,"demanda","demandas"):""));
-    b.title=(fer?fer.n+" ("+TFER[fer.t]+")":"")+(nd?(fer?" · ":"")+plural(nd,"demanda com prazo","demandas com prazo"):"");
-    (function(isoV){b.addEventListener("click",function(){openDem(null,null,isoV)})})(iso);
+    var b=el("div","cd"+(we?" we":"")+(fer?" fer":"")+(iso===tIso?" hoje":"")+(dentro?"":" fora"));
+    var ds=allDem().filter(function(d){return d.prazo===iso&&comigo(d)}),nd=ds.length;
+    var nb=el("button","n",String(dt.getDate()));nb.type="button";
+    nb.setAttribute("aria-label","Nova demanda para "+dt.getDate()+" de "+MESES[dt.getMonth()]+(fer?" ("+fer.n+")":"")+(nd?" · já tem "+plural(nd,"demanda","demandas"):""));
+    nb.title=(fer?fer.n+" ("+TFER[fer.t]+") · ":"")+"Toque para criar uma demanda neste dia";
+    (function(isoV){nb.addEventListener("click",function(){openDem(null,null,isoV)})})(iso);
+    b.appendChild(nb);
+    if(fer)b.appendChild(el("span","fn",fer.n));
+    var porCli={};ds.forEach(function(d){(porCli[d.clienteId]=porCli[d.clienteId]||[]).push(d)});
+    Object.keys(porCli).forEach(function(cid){
+      var c=cliPorId(cid),L=porCli[cid],mk=el("button","mk");mk.type="button";
+      var cor=corCli(c);mk.style.setProperty("--mk",cor);
+      mk.appendChild(el("span","mkn",(c?c.nome:"Demanda")));if(L.length>1)mk.appendChild(el("span","mkq",String(L.length)));
+      mk.title=(c?c.nome+": ":"")+L.map(function(d){return d.titulo}).join(" · ");
+      mk.setAttribute("aria-label",(c?c.nome:"Cliente")+", "+plural(L.length,"demanda","demandas")+" com prazo em "+dt.getDate()+" de "+MESES[dt.getMonth()]+". Abrir cliente");
+      mk.addEventListener("click",function(){if(c){orgSel=c.id;renderOrg();var v=$("oCli");if(v&&v.scrollIntoView)v.scrollIntoView({block:"start"})}});
+      b.appendChild(mk);
+    });
     g.appendChild(b);
   }
   var fb=$("oFer");fb.textContent="";var L=[];
@@ -152,8 +181,10 @@ $("oCalP").addEventListener("click",function(){calMes=shift(calMes,-1);renderCal
 $("oCalN").addEventListener("click",function(){calMes=shift(calMes,1);renderCal()});
 $("oCalH").addEventListener("click",function(){calMes=initialMes();renderCal()});
 function renderOrgCli(c){
-  $("oCliNome").textContent=c.nome;var fy=fatCliente(c,String(today().getFullYear()));
-  $("oCliObs").textContent=(c.obs?c.obs+" · ":"")+(fy.rec||fy.pend?"Em "+today().getFullYear()+": recebeu "+money(fy.rec)+(fy.pend?" e falta receber "+money(fy.pend):""):"Nenhum recebimento ligado a esse cliente em "+today().getFullYear());
+  $("oCliNome").textContent=c.nome;$("oCli").style.setProperty("--cli",corCli(c));
+  var dot=el("span","pcor grande");dot.style.background=corCli(c);dot.setAttribute("aria-hidden","true");$("oCliNome").insertBefore(dot,$("oCliNome").firstChild);
+  var fy=fatCliente(c,String(today().getFullYear()));
+  $("oCliObs").textContent=(c.servico?c.servico+" · ":"")+(c.obs?c.obs+" · ":"")+(fy.rec||fy.pend?"Em "+today().getFullYear()+": recebeu "+money(fy.rec)+(fy.pend?" e falta receber "+money(fy.pend):""):"Nenhum recebimento ligado a esse cliente em "+today().getFullYear());
   $("oEdCli").hidden=!!c.virtual;$("oNovaDem").hidden=!!c.virtual;
   renderQuadro(c);
 }
@@ -173,16 +204,73 @@ function salvaNotas(){
 $("oNotas").addEventListener("input",function(){clearTimeout(notasTm);$("oNotasN").textContent="Digitando…";notasTm=setTimeout(salvaNotas,900)});
 $("oNotas").addEventListener("blur",function(){clearTimeout(notasTm);salvaNotas()});
 // diálogo de cliente
-function openCli(c){cliEd=c||null;$("err5").textContent="";$("dt5").textContent=c?"Editar cliente":"Novo cliente";$("clNome").value=c?c.nome:"";$("clObs").value=c&&c.obs?c.obs:"";
+var cliCor="";
+function pintaCores(){
+  var b=$("clCores");b.textContent="";
+  CORES_CLI.forEach(function(x){
+    var r=el("button","corb");r.type="button";r.setAttribute("role","radio");r.setAttribute("aria-checked",String(cliCor===x[0]));r.setAttribute("aria-label",x[1]);r.title=x[1];r.style.background=x[0];
+    r.addEventListener("click",function(){cliCor=x[0];pintaCores()});b.appendChild(r);
+  });
+}
+function quadrosTrello(){
+  if(temQuadros())return listaQuadros().map(function(q){return {id:q.id,nome:q.nome+(q.conta?" · "+q.conta:""),cli:q.clienteId}});
+  return trCfg&&trCfg.boardId?[{id:"__unico",nome:quadroNome(),cli:trCfg.clienteId}]:[];
+}
+function origemUI(){
+  var o=$("clOrig").value,n=$("clOrigN"),qs=quadrosTrello(),cid=cliEd&&cliEd.id;
+  $("lQuadro").hidden=o!=="trello";n.textContent="";
+  if(o==="trello"){
+    var s=$("clQuadro"),v=s.value;s.textContent="";
+    qs.forEach(function(q){var op=el("option",null,q.nome);op.value=q.id;s.appendChild(op)});
+    if(!qs.length){$("lQuadro").hidden=true;n.textContent="Nenhum quadro do Trello conectado ainda. Conecte em Configurações › Integrações e depois volte aqui para escolher o quadro.";return}
+    var meu=qs.filter(function(q){return cid&&q.cli===cid})[0];s.value=v&&qs.some(function(q){return q.id===v})?v:(meu?meu.id:qs[0].id);
+    var q=qs.filter(function(x){return x.id===s.value})[0];
+    if(q&&q.cli&&q.cli!==cid){var outro=clientes.filter(function(c){return c.id===q.cli})[0];if(outro)n.textContent="Esse quadro está ligado a “"+outro.nome+"”. Ao salvar, ele passa para este cliente."}
+    else n.textContent="Os cartões desse quadro aparecem no quadro deste cliente.";
+  }else if(o==="clickup"){
+    var dono=cuCfg&&cuCfg.clienteId&&cuCfg.clienteId!==cid?clientes.filter(function(c){return c.id===cuCfg.clienteId})[0]:null;
+    n.textContent=dono?"As demandas do ClickUp estão ligadas a “"+dono.nome+"”. Ao salvar, passam para este cliente.":"As tarefas do ClickUp atribuídas a você aparecem no quadro deste cliente.";
+  }else n.textContent="Você cria e acompanha as demandas aqui mesmo.";
+}
+$("clOrig").addEventListener("change",origemUI);$("clQuadro").addEventListener("change",origemUI);
+function openCli(c){cliEd=c||null;$("err5").textContent="";$("dt5").textContent=c?"Editar cliente":"Novo cliente";
+  $("clNome").value=c?c.nome:"";$("clObs").value=c&&c.obs?c.obs:"";$("clServ").value=c&&c.servico?c.servico:"";
+  $("clCont").value=c&&c.contato?c.contato:"";$("clCob").value=c&&c.cobranca?c.cobranca:"";$("clValor").value=c&&c.valor?String(c.valor).replace(".",","):"";
+  $("clDia").value=c&&c.diaPag?c.diaPag:"";$("clAtivo").checked=!c||c.ativo!==false;
+  var og=origemCli(c);$("clOrig").value=og.o;$("clQuadro").textContent="";if(og.q){var op=el("option");op.value=og.q;$("clQuadro").appendChild(op);$("clQuadro").value=og.q}
+  origemUI();
+  cliCor=c?corCli(c):(CORES_CLI.map(function(x){return x[0]}).filter(function(h){return !clientes.some(function(k){return corCli(k)===h})})[0]||CORES_CLI[clientes.length%CORES_CLI.length][0]);pintaCores();
+  $("form5").querySelector("details.mais").open=!!(c&&(c.contato||c.cobranca||c.valor||c.diaPag||c.obs||c.ativo===false));
   $("del5").hidden=!c;$("del5").textContent="Excluir cliente";$("del5").dataset.sure="";$("ov5").hidden=false;$("clNome").focus()}
 function closeCli(){$("ov5").hidden=true;cliEd=null}
+function ligaOrigem(id,orig,quadro,antes){
+  var P=[];
+  if(orig==="clickup"&&(!cuCfg||cuCfg.clienteId!==id))P.push(db.doc("config/clickup").set(Object.assign({},cuCfg,{clienteId:id})));
+  if(orig!=="clickup"&&cuCfg&&cuCfg.clienteId===id)P.push(db.doc("config/clickup").set(Object.assign({},cuCfg,{clienteId:""})));
+  if(temQuadros()){
+    var L=listaQuadros(),mud=false,N=L.map(function(q){
+      if(orig==="trello"&&q.id===quadro&&q.clienteId!==id){mud=true;return Object.assign({},q,{clienteId:id})}
+      if(q.clienteId===id&&!(orig==="trello"&&q.id===quadro)){mud=true;return Object.assign({},q,{clienteId:""})}
+      return q});
+    if(mud)P.push(db.doc("config/trello").set(Object.assign({},trCfg,{quadros:N})));
+  }else{
+    if(orig==="trello"&&quadro==="__unico"&&trCfg.clienteId!==id)P.push(db.doc("config/trello").set(Object.assign({},trCfg,{clienteId:id})));
+    if(orig!=="trello"&&trCfg&&trCfg.clienteId===id)P.push(db.doc("config/trello").set(Object.assign({},trCfg,{clienteId:""})));
+  }
+  return Promise.all(P);
+}
 $("form5").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err5").textContent="O banco de dados não está disponível agora.";return}
   var n=$("clNome").value.trim();if(!n){$("err5").textContent="Escreva o nome do cliente.";return}
   var dup=clientes.some(function(c){return c.nome.toLowerCase()===n.toLowerCase()&&(!cliEd||c.id!==cliEd.id)});if(dup){$("err5").textContent="Já existe um cliente com esse nome.";return}
-  var o={nome:n,obs:$("clObs").value.trim()};$("salvar5").disabled=true;
-  var p=cliEd?db.doc("clientes/"+cliEd.id).update(o):db.collection("clientes").add(o);
-  guard(p).then(function(r){if(!cliEd&&r&&r.id)orgSel=r.id;closeCli();renderOrg()}).catch(function(){}).then(function(){$("salvar5").disabled=false});
+  var vr=$("clValor").value.trim(),val=vr?parseVal(vr):0;if(vr&&!(val>0)){$("err5").textContent="O valor de referência precisa ser um número, como 450 ou 450,00.";return}
+  var dia=$("clDia").value?parseInt($("clDia").value,10):0;if(dia&&(dia<1||dia>31)){$("err5").textContent="O dia de pagamento vai de 1 a 31.";return}
+  var orig=$("clOrig").value,quadro=orig==="trello"?$("clQuadro").value:"";
+  if(orig==="trello"&&!quadro){$("err5").textContent="Conecte um quadro do Trello antes, ou escolha outra origem.";return}
+  var o={nome:n,servico:$("clServ").value.trim(),origem:orig,cor:cliCor,contato:$("clCont").value.trim(),cobranca:$("clCob").value,valor:val||0,diaPag:dia||0,ativo:$("clAtivo").checked,obs:$("clObs").value.trim()};
+  $("salvar5").disabled=true;var ed=!!cliEd,antes=cliEd;
+  var p=cliEd?db.doc("clientes/"+cliEd.id).update(o).then(function(){return {id:antes.id}}):db.collection("clientes").add(o);
+  guard(p.then(function(r){return ligaOrigem(r.id,orig,quadro,antes).then(function(){return r})})).then(function(r){if(!ed&&r&&r.id)orgSel=r.id;closeCli();renderOrg();toast(ed?"Cliente atualizado":"Cliente adicionado")}).catch(function(){}).then(function(){$("salvar5").disabled=false});
 });
 $("del5").addEventListener("click",function(){
   if(!cliEd||!db)return;var b=$("del5"),ds=demandas.filter(function(d){return d.clienteId===cliEd.id});
@@ -210,7 +298,7 @@ $("form6").addEventListener("submit",function(ev){
   var tg0=(demEd&&demEd.tags||[]).filter(function(t){return t!=="Urgente"});if(o.prioridade==="urgente")tg0.push("Urgente");o.tags=tg0;
   $("salvar6").disabled=true;
   var p=demEd?db.doc("demandas/"+demEd.id).update(o):db.collection("demandas").add(o);
-  guard(p).then(function(){closeDem();renderOrg()}).catch(function(){}).then(function(){$("salvar6").disabled=false});
+  guard(p).then(function(){toast(demEd?"Demanda atualizada":"Demanda adicionada");closeDem();renderOrg()}).catch(function(){}).then(function(){$("salvar6").disabled=false});
 });
 $("del6").addEventListener("click",function(){
   if(!demEd||!db)return;var b=$("del6");

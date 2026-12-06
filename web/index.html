@@ -85,7 +85,7 @@
 
   <section class="hero" aria-label="Resumo do mês">
     <div class="card big"><div class="lbl">Sobra do mês</div><div class="val" id="sobra">R$ 0,00</div><div class="note" id="sobraNote"></div></div>
-    <div class="card"><div class="lbl">Renda do mês</div><div class="val" id="renda"></div><div class="note" id="rendaNote"></div></div>
+    <div class="card"><div class="lbl">Recebido no mês</div><div class="val" id="renda"></div><div class="note" id="rendaNote"></div></div>
     <div class="card"><div class="lbl">Gastos</div><div class="val" id="gastos"></div><div class="note" id="gastosNote"></div></div>
     <div class="card"><div class="lbl">Investimento líquido</div><div class="val" id="invest"></div><div class="note" id="investNote"></div></div>
   </section>
@@ -146,7 +146,7 @@
 
 <div class="view" id="v-investimentos" hidden>
   <div class="top">
-    <div><h2 class="vt sr">Investimentos</h2><p class="sub">Aportes e resgates vêm dos seus lançamentos pagos; o saldo atual você informa</p></div>
+    <div><h2 class="vt sr">Investimentos</h2></div>
     <button class="btn" id="addAtivo" type="button">+ Investimento</button>
   </div>
   <div class="subtabs" role="group" aria-label="Seções de investimentos"><button type="button" class="stab" id="st-geral" aria-pressed="true">Visão geral</button><button type="button" class="stab" id="st-sug" aria-pressed="false">Sugestões</button></div>
@@ -238,14 +238,14 @@
       <div><h2 class="vt" id="oCliNome"></h2><p class="sub" id="oCliObs"></p></div>
       <div class="nav"><button type="button" class="btn ghost" id="oVoltar">‹ Apresentação</button><button type="button" class="btn ghost" id="oEdCli">Editar cliente</button><button type="button" class="btn" id="oNovaDem">+ Demanda</button></div>
     </div>
-    <div class="board" id="oBoard"></div>
+    <div class="board cliboard" id="oBoard"></div>
   </div>
 </div>
 
 <div class="ov" id="ov8" hidden>
   <form class="dlg" id="form8" role="dialog" aria-modal="true" aria-labelledby="dt8" autocomplete="off" style="max-width:600px">
     <h2 id="dt8">Configurações</h2>
-    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button></div>
+    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button><button type="button" class="stab" id="cf-app" aria-pressed="false">Sobre o app</button></div>
     <div id="cfSobre" class="cfsec">
       <label class="f" for="smNome">Seu nome (a estrela te chama assim)<input id="smNome" maxlength="40" placeholder="ex.: Ana" autocomplete="given-name"></label>
       <label class="f" for="smNasc">Data de nascimento (pra estrela lembrar do seu aniversário)<input id="smNasc" type="date"></label>
@@ -255,9 +255,9 @@
       <label class="f" for="smBusca">Buscar cidade<input id="smBusca" type="search" autocomplete="off" placeholder="Digite o nome, ex.: Caruaru" aria-controls="smRes"></label>
       <div id="smRes" class="cidres" role="listbox" aria-label="Cidades encontradas"></div>
       <p class="note" style="margin:0" id="cidN"></p>
-      <p class="note" style="margin:0">Feriados municipais e folgas fixas (valem todo ano, só com cidade escolhida).</p>
-      <div id="fxList" class="catl"></div>
-      <div class="catadd"><input id="fxDia" maxlength="5" placeholder="dd/mm" aria-label="Dia e mês do feriado" style="max-width:90px"><input id="fxNome" maxlength="40" placeholder="Nome do feriado" aria-label="Nome do feriado"><button type="button" class="btn ghost sm" id="fxAdd">Adicionar</button></div>
+      <p class="note" style="margin:0" hidden>Feriados municipais e folgas fixas (valem todo ano, só com cidade escolhida).</p>
+      <div id="fxList" class="catl" hidden></div>
+      <div class="catadd" hidden><input id="fxDia" maxlength="5" placeholder="dd/mm" aria-label="Dia e mês do feriado" style="max-width:90px"><input id="fxNome" maxlength="40" placeholder="Nome do feriado" aria-label="Nome do feriado"><button type="button" class="btn ghost sm" id="fxAdd">Adicionar</button></div>
       <div class="err" id="errSm" role="alert"></div>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancSm">Cancelar</button><button type="button" class="btn" id="salvarSm">Salvar</button></div></div>
     </div>
@@ -296,6 +296,10 @@
         <label class="f" for="trCli">Cartões desse quadro vão para<select id="trCli"></select></label><div class="acts" style="margin-top:6px"><span class="note" id="trSt">Trello: conectando…</span><div class="r"><button type="button" class="btn ghost sm" id="trAtt">Atualizar agora</button></div></div>
         <label class="f" for="cfPausaTR" style="flex-direction:row;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" id="cfPausaTR" style="width:18px;height:18px"> Pausar o Trello (os cartões somem do app até reativar)</label></div>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8c">Fechar</button></div></div>
+    </div>
+    <div id="cfApp" class="cfsec" hidden>
+      <div id="appInfo" class="appinfo"><div class="appstar" aria-hidden="true"><svg viewBox="0 0 40 40"><polygon points="20,6 25.6,13.3 34.3,16.4 29,23.9 28.8,33.1 20,30.5 11.2,33.1 11,23.9 5.7,16.4 14.4,13.3" fill="#f6c945" stroke="#f6c945" stroke-width="4.5" stroke-linejoin="round"/></svg></div><div><b>Aurum</b><div class="note">Finanças e organização de demandas</div></div></div>
+      <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8e">Fechar</button></div></div>
     </div>
     <div id="cfAce" class="cfsec" hidden>
       <label class="f" for="cfSemAnim" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfSemAnim" style="width:18px;height:18px"> Pausar animações (estrela parada, sem transições)</label>
@@ -362,7 +366,24 @@
   <form class="dlg" id="form5" role="dialog" aria-modal="true" aria-labelledby="dt5" autocomplete="off">
     <h2 id="dt5">Novo cliente</h2>
     <label class="f" for="clNome">Nome do cliente<input id="clNome" required maxlength="60"></label>
-    <label class="f" for="clObs">Contato ou observações (opcional)<textarea id="clObs" maxlength="500"></textarea></label>
+    <label class="f" for="clServ">Tipo de serviço<input id="clServ" list="clServL" maxlength="60" placeholder="Ex.: Posts para redes sociais"></label>
+    <datalist id="clServL"><option value="Posts para redes sociais"><option value="Decks, embalagens e workbooks"><option value="Apostilas e material editorial"><option value="Identidade visual"><option value="Diagramação de livros"><option value="Apresentações"></datalist>
+    <div class="f2">
+      <label class="f" for="clOrig">Onde as demandas são registradas<select id="clOrig"><option value="aurum">Aqui no Aurum</option><option value="clickup">ClickUp</option><option value="trello">Trello</option></select></label>
+      <label class="f" for="clQuadro" id="lQuadro" hidden>Quadro do Trello<select id="clQuadro"></select></label>
+    </div>
+    <p class="note" id="clOrigN" style="margin:0"></p>
+    <fieldset class="f cores"><legend>Cor do cliente</legend><div id="clCores" class="corsel" role="radiogroup" aria-label="Cor do cliente"></div></fieldset>
+    <details class="mais"><summary>Mais informações (opcional)</summary>
+      <label class="f" for="clCont">Contato (nome, e-mail ou telefone)<input id="clCont" maxlength="120"></label>
+      <div class="f2">
+        <label class="f" for="clCob">Forma de cobrança<select id="clCob"><option value="">Não informado</option><option value="mensal">Valor fixo mensal</option><option value="demanda">Por demanda</option><option value="projeto">Por projeto</option></select></label>
+        <label class="f" for="clValor">Valor de referência (R$)<input id="clValor" inputmode="decimal" maxlength="14"></label>
+      </div>
+      <label class="f" for="clDia">Dia de pagamento<input id="clDia" type="number" min="1" max="31" inputmode="numeric"></label>
+      <label class="f chkl" for="clAtivo"><input type="checkbox" id="clAtivo" checked> Cliente ativo (aparece nas abas do Cronograma)</label>
+      <label class="f" for="clObs">Observações<textarea id="clObs" maxlength="500"></textarea></label>
+    </details>
     <div class="err" id="err5" role="alert"></div>
     <div class="acts"><button type="button" class="btn danger" id="del5" hidden>Excluir cliente</button><div class="r"><button type="button" class="btn ghost" id="canc5">Cancelar</button><button type="submit" class="btn" id="salvar5">Salvar</button></div></div>
   </form>
@@ -385,7 +406,7 @@
 
 <div class="view" id="v-financiamento" hidden>
   <div class="top">
-    <div><h2 class="vt sr">Financiamento do apartamento</h2><p class="sub">Entrada paga à construtora e financiamento da Caixa</p></div>
+    <div><h2 class="vt sr">Financiamento do apartamento</h2></div>
     <button class="btn ghost" id="editCfg" type="button">Dados do contrato</button>
   </div>
   <section class="hero eq" aria-label="Resumo do financiamento">
@@ -438,6 +459,7 @@
     </div>
     <label class="f" for="fEsc" id="lEsc" hidden>Aplicar a<select id="fEsc"><option value="um">Só este lançamento</option><option value="prox">Este e os próximos da série</option></select></label>
     <div class="note" id="recNote" hidden></div>
+    <label class="f chkl" for="fJaPago" id="lPago"><input type="checkbox" id="fJaPago"> <span id="lPagoT">Já está pago</span></label>
     <label class="f" for="fCli" id="lCli">Cliente (opcional, entra no faturamento)<select id="fCli"></select></label>
     <label class="f" for="fGrp" id="lGrp">Vincular ao apartamento<select id="fGrp"><option value="">Não vincular</option><option value="financiamento">Parcela do financiamento (Caixa)</option><option value="obra">Evolução de obra (Caixa)</option><option value="amortizacao">Amortização do financiamento</option></select></label>
     <div class="err" id="err" role="alert"></div>
@@ -452,11 +474,13 @@
 <div class="ov" id="ov3" hidden>
   <form class="dlg" id="form3" role="dialog" aria-modal="true" aria-labelledby="dt3" autocomplete="off">
     <h2 id="dt3">Investimento</h2>
-    <label class="f" for="aNome">Nome (ex.: Caixinha Nubank, CDB, FIIs)<input id="aNome" required maxlength="80"></label>
+    <label class="f" for="aNome">Nome (ex.: Reserva de emergência, CDB Inter 2027)<input id="aNome" required maxlength="80"></label>
     <div class="f2">
       <label class="f" for="aTipo">Tipo<select id="aTipo"></select></label>
-      <label class="f" for="aSaldo">Saldo atual (R$)<input id="aSaldo" inputmode="decimal" required></label>
+      <label class="f" for="aSaldo">Saldo (R$)<input id="aSaldo" inputmode="decimal" required></label>
     </div>
+    <label class="f" for="aData">Data do saldo<input id="aData" type="date" required></label>
+    <p class="note" style="margin:0">Pode ser uma data passada: o saldo entra no mês dessa data.</p>
     <div class="err" id="err3" role="alert"></div>
     <div class="acts"><button type="button" class="btn danger" id="del3" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="canc3">Cancelar</button><button type="submit" class="btn" id="salvar3">Salvar</button></div></div>
   </form>

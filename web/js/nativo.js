@@ -229,17 +229,18 @@ function verificaNovas(){
 }
 var _ro=renderOrg;renderOrg=function(){_ro.apply(this,arguments);clearTimeout(verificaNovas._t);verificaNovas._t=setTimeout(verificaNovas,800)};
 window.AurumVerificaNovas=verificaNovas;
+window.AurumLidoAgora=function(srv){var k=srv==="ClickUp"?"cu":"tr";FONTES[k]={at:new Date(),erro:false};renderFontes()};
 
 /* ===== Seção “App” nas Configurações ===== */
-var pers=$("cfPers"),ap=el("div");
-ap.innerHTML='<h3 class="cfh">App</h3><div class="appk"><div><b id="nConta">Conta Google</b><div class="note" id="nVer"></div></div><div class="r"><button type="button" class="btn ghost sm" id="nAtt">Procurar atualização</button><button type="button" class="btn ghost sm" id="nSair">Sair da conta</button></div></div>'+
+var pers=$("cfApp"),ap=el("div");
+ap.innerHTML='<div class="appk"><div><b id="nConta">Conta Google</b><div class="note" id="nVer"></div></div><div class="r"><button type="button" class="btn ghost sm" id="nAtt">Procurar atualização</button><button type="button" class="btn ghost sm" id="nSair">Sair da conta</button></div></div>'+
  (PC?'<label class="f" for="nAuto" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="nAuto" style="width:18px;height:18px"> Abrir o Aurum junto com o Windows (fica perto do relógio e avisa dos prazos)</label>':'');
-pers.insertBefore(ap,pers.querySelector("h3.cfh"));
+pers.insertBefore(ap,pers.querySelector(".acts"));
 function appInfo(){var u=N.usuario();$("nConta").textContent=u?(u.nome||"Conta Google")+" · "+u.email:"Conta Google";N.versaoApp().then(function(v){$("nVer").textContent="Versão "+v+(PC?" para Windows":" para Android")})}
 $("nAtt").addEventListener("click",function(){N.procurarAtualizacao(true)});
 $("nSair").addEventListener("click",function(){var b=$("nSair");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sair mesmo? Os dados continuam salvos na nuvem";return}N.sair()});
 if(PC){N.autoinicio().then(function(v){$("nAuto").checked=!!v});$("nAuto").addEventListener("change",function(){N.autoinicio($("nAuto").checked)})}
 /* primeira vez no computador: já deixa abrindo com o Windows */
 if(PC)try{if(!localStorage.getItem("aurum-autoinicio-feito")){localStorage.setItem("aurum-autoinicio-feito","1");N.autoinicio(true)}}catch(e){}
-var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="pers")appInfo();if(w==="int"){cuMostra();renderTrContas()}};
+var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cuMostra();renderTrContas()}};
 })();

@@ -128,7 +128,7 @@ $("salvarSm").addEventListener("click",function(){
   var nasc=$("smNasc").value;if(nasc&&(!/^\d{4}-\d{2}-\d{2}$/.test(nasc)||nasc>isoD(today()))){$("errSm").textContent="Confira a data de nascimento.";return}
   $("salvarSm").disabled=true;
   salvaPerfil({nome:$("smNome").value.trim(),nascimento:nasc||"",uf:cidSel.uf,cidadeNome:cidSel.nome,cidade:"",feriadosExtras:fxDraft})
-    .then(function(){$("errSm").textContent="";closeCfgTxt()}).catch(function(){}).then(function(){$("salvarSm").disabled=false});
+    .then(function(){$("errSm").textContent="";closeCfgTxt();toast("Seus dados foram salvos")}).catch(function(){}).then(function(){$("salvarSm").disabled=false});
 });
 $("cancSm").addEventListener("click",function(){closeCfgTxt()});
 $("cf-sobre").addEventListener("click",function(){cfAba("sobre")});

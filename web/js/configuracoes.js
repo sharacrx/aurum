@@ -30,9 +30,11 @@ function cfgLista(){
   });
 }
 var perfil={},catDraft=null;
-function cfAba(w){var fm=$("form8");if(fm)fm.scrollTop=0;var M={sobre:"cfSobre",pers:"cfPers",int:"cfInt",exp:"cfExp",ace:"cfAce"};Object.keys(M).forEach(function(k){$(M[k]).hidden=k!==w;$("cf-"+k).setAttribute("aria-pressed",k===w)});if(w==="exp")expInfo();if(w==="int"||w==="ace")prefsNoForm()}
+function cfAba(w){var fm=$("form8");if(fm)fm.scrollTop=0;var M={sobre:"cfSobre",pers:"cfPers",int:"cfInt",exp:"cfExp",ace:"cfAce",app:"cfApp"};Object.keys(M).forEach(function(k){$(M[k]).hidden=k!==w;$("cf-"+k).setAttribute("aria-pressed",k===w)});if(w==="exp")expInfo();if(w==="int"||w==="ace")prefsNoForm()}
 $("cf-int").addEventListener("click",function(){cfAba("int")});
 $("cf-ace").addEventListener("click",function(){cfAba("ace")});
+$("cf-app").addEventListener("click",function(){cfAba("app")});
+$("canc8e").addEventListener("click",function(){closeCfgTxt()});
 $("canc8c").addEventListener("click",function(){closeCfgTxt()});
 $("canc8d").addEventListener("click",function(){closeCfgTxt()});
 $("cf-pers").addEventListener("click",function(){cfAba("pers")});
@@ -93,8 +95,8 @@ $("form8").addEventListener("submit",function(ev){
     .then(function(){return guard(db.doc("config/categorias").set({saida:cats.saida,entrada:cats.entrada}))})
     .then(function(){return guard(db.doc("config/perfil").set(Object.assign({},perfil,{diasPag:dP,diasDem:dD,tema:$("cfTema").value,discreto:$("cfDisc").checked})))})
     .then(function(){return emSerie(afetados.map(function(x){return function(){return db.doc("lancamentos/"+x.id).update({categoria:x.para})}}),5)})
-    .then(function(){$("err8").textContent="";closeCfgTxt()})
-    .catch(function(){$("err8").textContent="Parte das mudanças não foi salva. Tente de novo."})
+    .then(function(){$("err8").textContent="";closeCfgTxt();toast("Configurações salvas")})
+    .catch(function(){$("err8").textContent="Parte das mudanças não foi salva. Tente de novo.";toast("Não foi possível salvar tudo","erro")})
     .then(function(){$("salvar8").disabled=false});
 });
 $("cfgReset").addEventListener("click",function(){

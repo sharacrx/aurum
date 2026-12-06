@@ -102,7 +102,7 @@ function renderRecap(){
   kvRow(kv,"Entregas com prazo no mês",dm.length?ok+" entregues de "+dm.length:"Nenhuma",false);
   // fala
   var abertos=c.ent.concat(c.sai).filter(function(d){return !isPago(d)}).length;
-  var f=!c.n?"Não tem nada lançado em "+nomeM.toLowerCase()+". Bora preencher?":c.sobra>=0?nomeM+" fechou no azul: sobraram "+money(c.sobra)+"!"+(top.length?" O que mais pesou foi "+top[0][0]+".":""):nomeM+" fechou no vermelho ("+money(c.sobra)+")."+(top.length?" O vilão foi "+top[0][0]+".":"");
+  var f=!c.n?"Não tem nada lançado em "+nomeM.toLowerCase()+". Bora preencher?":c.sobra>=0?nomeM+" fechou no positivo: sobraram "+money(c.sobra)+"!"+(top.length?" O que mais pesou foi "+top[0][0]+".":""):nomeM+" fechou no negativo ("+money(c.sobra)+")."+(top.length?" O vilão foi "+top[0][0]+".":"");
   $("rcFala").textContent="⭐ "+f;
   $("rcN2").textContent=abertos?"Inclui "+abertos+(abertos===1?" lançamento ainda em aberto.":" lançamentos ainda em aberto."):"";
 }

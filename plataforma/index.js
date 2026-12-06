@@ -168,7 +168,7 @@ function refDoc(caminho) {
     set: (d) => escrita(setDoc(r, limpa(d))),
     update: (d) => escrita(updateDoc(r, limpa(d))),
     delete: () => escrita(deleteDoc(r)),
-    onSnapshot: (cb, falha) => onSnapshot(r, (s) => cb(fotoDoc(s)), falha)
+    onSnapshot: (cb, falha) => { let ult = null; return onSnapshot(r, (s) => { const sig = JSON.stringify([s.exists(), s.data()]); if (sig === ult) return; ult = sig; cb(fotoDoc(s)); }, falha); }
   };
 }
 function refCol(caminho) {
@@ -176,7 +176,9 @@ function refCol(caminho) {
   return {
     add: (d) => { const novo = doc(r); return escrita(setDoc(novo, limpa(d))).then(() => ({ id: novo.id })); },
     doc: (id) => refDoc(caminho + "/" + id),
-    onSnapshot: (cb, falha) => onSnapshot(r, (s) => cb({ docs: s.docs.map(fotoDoc), size: s.size, metadata: s.metadata }), falha)
+    /* a confirmação do servidor chega como uma segunda leitura igual à primeira: ignorar evita redesenhar a tela
+       no meio de um toque (era o que fazia alguns botões precisarem de dois toques) */
+    onSnapshot: (cb, falha) => { let ult = null; return onSnapshot(r, (s) => { const sig = JSON.stringify(s.docs.map((d) => [d.id, d.data()])); if (sig === ult) return; ult = sig; cb({ docs: s.docs.map(fotoDoc), size: s.size, metadata: s.metadata }); }, falha); }
   };
 }
 const DB = { doc: refDoc, collection: refCol };
@@ -268,7 +270,13 @@ const MCP = {
       const c = JSON.parse(localStorage.getItem(chaveCache(servidor, tool, input)) || "null");
       if (c) setTimeout(() => vivo && cb({ type: "data", result: { payload: c.payload, cache: { storedAt: c.at } } }), 0);
     } catch (e) { }
-    const roda = () => MCP.callTool(servidor, tool, input).then((r) => vivo && cb({ type: "data", result: r })).catch((e) => vivo && cb({ type: "error", error: e }));
+    let ultSig = null;
+    const roda = () => MCP.callTool(servidor, tool, input).then((r) => {
+      if (!vivo) return;
+      const sig = JSON.stringify(r.payload);
+      if (sig === ultSig) { try { window.AurumLidoAgora && window.AurumLidoAgora(servidor); } catch (e) { } return; } // nada mudou: só atualiza o "atualizado há"
+      ultSig = sig; cb({ type: "data", result: r });
+    }).catch((e) => vivo && cb({ type: "error", error: e }));
     roda();
     const iv = setInterval(roda, (opts && opts.refetchInterval) || 300000);
     const on = () => roda(); window.addEventListener("online", on);

@@ -64,11 +64,14 @@ function renderRec(){
   $("sobra").style.color=s.n&&s.sobra<0?"var(--bad)":"var(--ink)";
   var sn=$("sobraNote");sn.textContent="";
   if(s.n){
-    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Mês no vermelho":"Mês no azul");sn.appendChild(ch);
+    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Mês no negativo":"Mês no positivo");sn.appendChild(ch);
     sn.appendChild(document.createTextNode(s.renda?"  "+PCT.format(s.sobra/s.renda)+" da renda":""));
   } else sn.textContent="Sem lançamentos neste mês.";
-  $("renda").textContent=money(s.renda);
-  $("rendaNote").textContent="Recebido "+money(s.recebido);
+  // em destaque o que já entrou; o que falta receber fica em segundo plano
+  $("renda").textContent=money(s.recebido);
+  var falta=Math.max(0,s.renda-s.recebido),rn=$("rendaNote");rn.textContent="";
+  if(falta>0){rn.appendChild(el("span","areceber","+ "+money(falta)+" a receber"));rn.appendChild(document.createTextNode(" · previsto "+money(s.renda)))}
+  else rn.textContent=s.renda?"Tudo recebido":"Nada previsto para entrar";
   $("gastos").textContent=money(s.gastos);
   $("gastosNote").textContent=s.renda?PCT.format(s.gastos/s.renda)+" da renda":"";
   $("invest").textContent=money(s.invest);
@@ -109,7 +112,7 @@ function year(){
     bt.addEventListener("click",function(){mes=x.k;render()});c.appendChild(bt);box.appendChild(c);
   });
   var neg2=vals.filter(function(x){return x.v!=null&&x.v<0}).map(function(x){return MESES[+x.k.slice(5)-1]});
-  $("ynote").textContent=neg2.length?"Meses no vermelho: "+neg2.join(", ")+".":"Toque em uma coluna para abrir o mês.";
+  $("ynote").textContent=neg2.length?"Meses no negativo: "+neg2.join(", ")+".":"Toque em uma coluna para abrir o mês.";
 }
 
 /* ---------- áreas, avisos e financiamento ---------- */
@@ -151,3 +154,14 @@ function plural(n,um,varios){return n+" "+(n===1?um:varios)}
 var APP_NATIVO=!!(window.AURUM_NATIVO);
 function horaAviso(){var h=perfil&&perfil.horaAviso;return typeof h==="string"&&/^\d{2}:\d{2}$/.test(h)?h:"08:00"}
 function notifLigada(){return !(perfil&&perfil.notifAparelho===false)}
+
+/* caixinha de status (confirmações rápidas): toast("Configurações salvas") · toast("Algo deu errado","erro") */
+var toastTm=null;
+function toast(texto,tipo){
+  var t=$("toast");
+  if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");document.body.appendChild(t)}
+  t.className="toast "+(tipo==="erro"?"erro":"ok");t.textContent="";
+  var ic=document.createElement("span");ic.className="ti";ic.setAttribute("aria-hidden","true");ic.textContent=tipo==="erro"?"!":"✓";t.appendChild(ic);
+  t.appendChild(document.createTextNode(texto));t.hidden=false;void t.offsetWidth;t.classList.add("on");
+  clearTimeout(toastTm);toastTm=setTimeout(function(){t.classList.remove("on");setTimeout(function(){t.hidden=true},260)},2600);
+}

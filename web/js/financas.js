@@ -2,6 +2,8 @@
 /* ===== Investimentos ===== */
 var carteira=[],metas=[],hist={},cinv={},invAno=new Date().getFullYear(),ativoEd=null,metaEd=null;
 var TIPOS=["Renda fixa","Renda variável e FIIs","Cripto","Outros"];
+/* tipos de cada investimento cadastrado (os grupos acima continuam valendo para o gráfico de aportes) */
+var TIPOS_ATIVO=["Caixinha Nubank","CDB prefixado","CDB pós-fixado","LCI","LCA","Tesouro Direto","FIIs","ETFs","Criptomoedas","Outro"];
 function tipoDe(t){
   if(/cdb|caixinha|tesouro|renda fixa/i.test(t))return "Renda fixa";
   if(/fii|renda vari|a[cç][aã]o|a[cç][õo]es/i.test(t))return "Renda variável e FIIs";
@@ -111,24 +113,26 @@ function renderInv(){
 }
 function openAtivo(x){
   ativoEd=x||null;$("err3").textContent="";$("dt3").textContent=x?"Editar investimento":"Novo investimento";
-  $("aTipo").textContent="";TIPOS.forEach(function(t){var o=el("option",null,t);o.value=t;$("aTipo").appendChild(o)});
-  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Renda fixa";$("aSaldo").value=x&&x.saldo!=null?String(x.saldo).replace(".",","):"";
+  $("aTipo").textContent="";var LT=TIPOS_ATIVO.slice();if(x&&x.tipo&&LT.indexOf(x.tipo)<0)LT.unshift(x.tipo);
+  LT.forEach(function(t){var o=el("option",null,t);o.value=t;$("aTipo").appendChild(o)});
+  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Caixinha Nubank";$("aData").value=(x&&x.data)||isoHoje();$("aSaldo").value=x&&x.saldo!=null?String(x.saldo).replace(".",","):"";
   $("del3").hidden=!x;$("del3").textContent="Excluir";$("del3").dataset.sure="";$("ov3").hidden=false;(x?$("aSaldo"):$("aNome")).focus();
 }
 function closeAtivo(){$("ov3").hidden=true;ativoEd=null}
-function guardarHist(lista){
-  var tot=lista.reduce(function(t,x){return t+num(x.saldo)},0),m=nowMes();
+function guardarHist(lista,mesSaldo){
+  var tot=lista.reduce(function(t,x){return t+num(x.saldo)},0),m=mesSaldo||nowMes();
   return db.doc("invest_hist/"+m).set({mes:m,saldo:tot});
 }
 $("form3").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err3").textContent="O banco de dados não está disponível agora.";return}
   var v=parseVal($("aSaldo").value);if(v===null||isNaN(v)||v<0){$("err3").textContent="Informe o saldo no formato 1.234,56.";return}
   var nome=$("aNome").value.trim();if(!nome){$("err3").textContent="Escreva o nome.";return}
-  var id=ativoEd?ativoEd.id:"a"+Date.now().toString(36),hoje=new Date(),dia=hoje.getFullYear()+"-"+String(hoje.getMonth()+1).padStart(2,"0")+"-"+String(hoje.getDate()).padStart(2,"0");
+  var dia=$("aData").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>isoHoje()){$("err3").textContent="Escolha a data do saldo (hoje ou antes).";return}
+  var id=ativoEd?ativoEd.id:"a"+Date.now().toString(36);
   var o={nome:nome,tipo:$("aTipo").value,saldo:v,data:dia};
   var nova=carteira.filter(function(x){return x.id!==id}).concat([Object.assign({id:id},o)]);
   $("salvar3").disabled=true;
-  guard(Promise.all([db.doc("carteira/"+id).set(o),guardarHist(nova)])).then(closeAtivo).catch(function(){}).then(function(){$("salvar3").disabled=false});
+  guard(Promise.all([db.doc("carteira/"+id).set(o),guardarHist(nova,dia.slice(0,7))])).then(function(){var ed=!!ativoEd;closeAtivo();toast(ed?"Investimento atualizado":"Investimento adicionado")}).catch(function(){}).then(function(){$("salvar3").disabled=false});
 });
 $("del3").addEventListener("click",function(){
   if(!ativoEd||!db)return;var b=$("del3");
@@ -149,7 +153,7 @@ $("form4").addEventListener("submit",function(ev){
   var nome=$("mNome").value.trim();if(!nome){$("err4").textContent="Escreva o nome da meta.";return}
   var o={nome:nome,alvo:v,prazo:pz};$("salvar4").disabled=true;
   var p=metaEd?db.doc("metas/"+metaEd.id).set(o):db.collection("metas").add(o);
-  guard(p).then(closeMeta).catch(function(){}).then(function(){$("salvar4").disabled=false});
+  guard(p).then(function(){var ed=!!metaEd;closeMeta();toast(ed?"Meta atualizada":"Meta criada")}).catch(function(){}).then(function(){$("salvar4").disabled=false});
 });
 $("del4").addEventListener("click",function(){
   if(!metaEd||!db)return;var b=$("del4");
@@ -340,11 +344,11 @@ function isoHoje(){var t=today();return t.getFullYear()+"-"+String(t.getMonth()+
 function toggle(d){
   if(!db)return;if(!d||!d.id){aviso("Não foi possível identificar este lançamento. Recarregue a página.");return}
   var novo=d.status==="pago"?"pendente":"pago";
-  guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).catch(function(){});
+  guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
 }
 
 function setTipo(t){
-  tipo=t;$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
+  tipo=t;if($("lPagoT"))$("lPagoT").textContent=t==="entrada"?"Já foi recebido":"Já está pago";$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
   var cur=$("fCat").value,L=t==="saida"?CATS_SAI:CATS_ENT;$("fCat").textContent="";
   L.forEach(function(c){var o=el("option",null,c);o.value=c;$("fCat").appendChild(o)});
   if(L.indexOf(cur)>-1)$("fCat").value=cur;
@@ -381,6 +385,7 @@ function openDlg(d,focusVal,preset,tipoNovo){
   $("recBox").hidden=!!d;$("fRep").value="0";$("fAte").value="";$("lAte").hidden=true;
   $("lEsc").hidden=!ser;$("fEsc").value="um";
   $("recNote").hidden=!ser;if(ser)$("recNote").textContent="Este lançamento faz parte de uma série ("+d.numero+" de "+d.total+"). Escolha acima se a mudança vale só para ele ou também para os próximos meses.";
+  $("lPago").hidden=!!d;$("fJaPago").checked=false;
   $("ov").hidden=false;(focusVal?$("fVal"):$("fDesc")).focus();
 }
 function closeDlg(){$("ov").hidden=true;editing=null}
@@ -416,11 +421,12 @@ $("form").addEventListener("submit",function(ev){
       var lista=[],cur=m;while(cur<=ate&&lista.length<121){lista.push(cur);cur=addM(cur,rep)}
       if(lista.length>120){$("err").textContent="A série pode ter no máximo 120 lançamentos.";$("salvar").disabled=false;return}
       var sid="s"+Date.now().toString(36);
-      var jobs=lista.map(function(mm,i){return function(){return db.doc("lancamentos/"+sid+"-"+mm).set(Object.assign({status:"pendente",fixo:true,serie:sid,numero:i+1,total:lista.length},o,{mes:mm,dia:dim(mm,o.dia)}))}});
+      var jobs=lista.map(function(mm,i){return function(){return db.doc("lancamentos/"+sid+"-"+mm).set(Object.assign({status:"pendente",fixo:true,serie:sid,numero:i+1,total:lista.length},o,{mes:mm,dia:dim(mm,o.dia)},i===0&&$("fJaPago").checked?{status:"pago",pagoEm:isoHoje()}:{}))}});
       p=(function run(i){if(i>=jobs.length)return Promise.resolve();return Promise.all(jobs.slice(i,i+20).map(function(f){return f()})).then(function(){return run(i+20)})})(0);
-    } else p=db.collection("lancamentos").add(Object.assign({status:"pendente",fixo:false},o));
+    } else p=db.collection("lancamentos").add(Object.assign({status:"pendente",fixo:false},o,$("fJaPago").checked?{status:"pago",pagoEm:isoHoje()}:{}));
   }
-  guard(p).then(function(){mes=m;closeDlg();render()}).catch(function(){}).then(function(){$("salvar").disabled=false});
+  var eraNovo=!editing,pagoJa=$("fJaPago").checked;
+  guard(p).then(function(){mes=m;closeDlg();render();toast(eraNovo?(o.tipo==="entrada"?"Entrada adicionada":"Saída adicionada")+(pagoJa?(o.tipo==="entrada"?" como recebida":" como paga"):""):"Lançamento atualizado")}).catch(function(){}).then(function(){$("salvar").disabled=false});
 });
 $("fRep").addEventListener("change",function(){var on=$("fRep").value!=="0";$("lAte").hidden=!on;if(on&&!$("fAte").value){$("fAte").value=$("fMes").value}});
 $("del").addEventListener("click",function(){

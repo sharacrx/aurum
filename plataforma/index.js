@@ -10,7 +10,7 @@ import { initializeApp } from "firebase/app";
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, collection, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
-  disableNetwork, enableNetwork, waitForPendingWrites
+  disableNetwork, enableNetwork, waitForPendingWrites, getDocFromServer
 } from "firebase/firestore";
 import {
   initializeAuth, indexedDBLocalPersistence, onAuthStateChanged,
@@ -161,6 +161,29 @@ function escrita(p) {
   p.catch((e) => { try { window.aviso && window.aviso("Não foi possível salvar no servidor (" + (e && e.code || "erro") + ")."); } catch (x) { } });
   return navigator.onLine ? Promise.race([p, espera(4000)]) : Promise.resolve();
 }
+/* ouvintes que se recuperam sozinhos: no Firestore, um ouvinte que dá erro (login vencido,
+   servidor recusou, rede caiu de um jeito estranho) para de vez e nunca mais avisa nada.
+   Aqui ele é religado com espera crescente, e o "sincronizar" religa todos na hora. */
+const estadoSinc = { servidorEm: 0, erro: null };
+const ouvintes = new Set();
+function ouvir(r, sigDe, cb, falha) {
+  let ult = null, parar = null, vivo = true, tent = 0;
+  const liga = () => {
+    parar = onSnapshot(r, { includeMetadataChanges: true }, (s) => {
+      tent = 0;
+      if (s.metadata && !s.metadata.fromCache) { estadoSinc.servidorEm = Date.now(); estadoSinc.erro = null; }
+      const sig = sigDe(s); if (sig === ult) return; ult = sig; cb(s);
+    }, (e) => {
+      estadoSinc.erro = (e && e.code) || "erro"; parar = null;
+      try { console.warn("Aurum: leitura parou (" + estadoSinc.erro + "), religando"); } catch (x) { }
+      if (falha) try { falha(e); } catch (x) { }
+      if (vivo) setTimeout(() => { if (vivo && !parar) liga(); }, Math.min(60000, 2000 * Math.pow(2, tent++)));
+    });
+  };
+  const o = { religa: () => { if (!vivo) return; if (parar) parar(); parar = null; tent = 0; liga(); } };
+  ouvintes.add(o); liga();
+  return () => { vivo = false; ouvintes.delete(o); if (parar) parar(); parar = null; };
+}
 function fotoDoc(s) { return { id: s.id, exists: s.exists(), data: () => s.data(), metadata: s.metadata }; }
 function refDoc(caminho) {
   const r = doc(fs, base() + "/" + caminho);
@@ -169,7 +192,7 @@ function refDoc(caminho) {
     set: (d) => escrita(setDoc(r, limpa(d))),
     update: (d) => escrita(updateDoc(r, limpa(d))),
     delete: () => escrita(deleteDoc(r)),
-    onSnapshot: (cb, falha) => { let ult = null; return onSnapshot(r, (s) => { const sig = JSON.stringify([s.exists(), s.data()]); if (sig === ult) return; ult = sig; cb(fotoDoc(s)); }, falha); }
+    onSnapshot: (cb, falha) => ouvir(r, (s) => JSON.stringify([s.exists(), s.data()]), (s) => cb(fotoDoc(s)), falha)
   };
 }
 function refCol(caminho) {
@@ -179,7 +202,7 @@ function refCol(caminho) {
     doc: (id) => refDoc(caminho + "/" + id),
     /* a confirmação do servidor chega como uma segunda leitura igual à primeira: ignorar evita redesenhar a tela
        no meio de um toque (era o que fazia alguns botões precisarem de dois toques) */
-    onSnapshot: (cb, falha) => { let ult = null; return onSnapshot(r, (s) => { const sig = JSON.stringify(s.docs.map((d) => [d.id, d.data()])); if (sig === ult) return; ult = sig; cb({ docs: s.docs.map(fotoDoc), size: s.size, metadata: s.metadata }); }, falha); }
+    onSnapshot: (cb, falha) => ouvir(r, (s) => JSON.stringify(s.docs.map((d) => [d.id, d.data()])), (s) => cb({ docs: s.docs.map(fotoDoc), size: s.size, metadata: s.metadata }), falha)
   };
 }
 const DB = { doc: refDoc, collection: refCol };
@@ -507,22 +530,35 @@ window.claude = {
    Aqui a conexão é derrubada e refeita: os ouvintes voltam a ler do servidor e o que ficou
    pendente neste aparelho é enviado. */
 let sincronizando = null;
-function sincronizar() {
-  if (!fs) return Promise.reject(new Error("sem banco"));
+function comCodigo(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
+/* completo=true (botão): além de reconectar, grava e lê de volta no servidor para provar que a conta conversa com a nuvem */
+function sincronizar(completo) {
+  if (!fs || !usuario) return Promise.reject(comCodigo("sem-banco"));
   if (sincronizando) return sincronizando;
-  const tempo = (ms) => new Promise((_, n) => setTimeout(() => n(new Error("demorou")), ms));
+  const tempo = (ms) => new Promise((_, n) => setTimeout(() => n(comCodigo("demorou")), ms));
   sincronizando = (async () => {
+    if (!navigator.onLine) throw comCodigo("sem-internet");
     await disableNetwork(fs);
     await enableNetwork(fs);
-    if (!navigator.onLine) throw new Error("sem internet");
+    ouvintes.forEach((o) => o.religa());
+    try { await usuario.getIdToken(); } catch (e) { throw comCodigo("unauthenticated"); }
+    if (completo) {
+      const r = doc(fs, base() + "/config/sinc"), aparelho = (window.AURUM_PLATAFORMA || "app");
+      await Promise.race([setDoc(r, { [aparelho]: Date.now() }, { merge: true }), tempo(12000)]);
+      await Promise.race([getDocFromServer(r), tempo(12000)]);
+    }
     await Promise.race([waitForPendingWrites(fs), tempo(15000)]);
+    estadoSinc.servidorEm = Date.now(); estadoSinc.erro = null;
     return Date.now();
-  })().finally(() => { sincronizando = null; });
+  })().catch((e) => { estadoSinc.erro = (e && e.code) || "erro"; throw e; }).finally(() => { sincronizando = null; });
   return sincronizando;
+}
+function estadoSincronizacao() {
+  return { servidorEm: estadoSinc.servidorEm, erro: estadoSinc.erro, online: navigator.onLine, conta: usuario && usuario.email, id: usuario && usuario.uid ? usuario.uid.slice(0, 6) : "" };
 }
 
 window.AurumNativo = {
-  sincronizar,
+  sincronizar, estadoSincronizacao,
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,
   usuario: () => usuario && { email: usuario.email, nome: usuario.displayName },

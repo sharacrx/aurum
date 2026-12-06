@@ -788,3 +788,9 @@ body.semAnim #sincBtn.girando svg{animation:none;opacity:.5}
   body.nativo #sincBtn::after{display:block}
 }
 @media (max-width:400px){.wrap > .top > .nav{gap:6px}.wrap > .top > .nav .icb{width:40px;height:40px}}
+.sincbox{display:flex;flex-direction:column;gap:8px;margin-top:8px;align-items:flex-start}
+.sincl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}
+.sincl span{color:var(--muted)}
+.sincbox .st{margin:0;font-size:13px;color:var(--muted)}
+.sincbox .st.ok{color:var(--good)}
+.sincbox .st.bad{color:var(--bad);font-weight:600}

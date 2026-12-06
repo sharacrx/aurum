@@ -251,24 +251,46 @@ var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cu
    Manual: o botão de setas no topo, ao lado do olho. */
 (function(){
   var N=window.AurumNativo,b=$("sincBtn");if(!b||!N||!N.sincronizar)return;b.hidden=false;
-  var ultima=0,auto=0;
+  var auto=0;
   function hora(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
+  function motivo(e){
+    var c=(e&&e.code)||"";
+    if(c==="sem-internet"||!navigator.onLine)return "Este aparelho está sem internet. O que você mudar aqui fica guardado e sobe quando a conexão voltar.";
+    if(c==="permission-denied")return "O servidor do Firebase recusou o acesso desta conta. As regras do banco precisam estar publicadas no Firebase (Firestore › Regras).";
+    if(c==="unauthenticated")return "O login venceu neste aparelho. Toque em “Sair da conta” e entre de novo com o mesmo Google.";
+    if(c==="demorou"||c==="unavailable"||c==="deadline-exceeded")return "Não consegui falar com o servidor agora (a conexão está lenta ou bloqueada). Tente de novo em instantes.";
+    if(c==="sem-banco")return "O banco ainda não abriu. Espere o app carregar e tente de novo.";
+    return "Não consegui sincronizar ("+(c||"erro")+").";
+  }
+  function pintaEstado(){
+    var box=$("nSinc");if(!box)return;var e=N.estadoSincronizacao(),t=box.querySelector(".st");
+    $("nSincConta").textContent=(e.conta||"sem conta")+(e.id?" · id "+e.id:"");
+    if(e.erro){t.textContent=motivo({code:e.erro});t.className="st bad"}
+    else if(e.servidorEm){t.textContent="Última conversa com o servidor às "+hora(e.servidorEm)+".";t.className="st ok"}
+    else{t.textContent="Ainda não conversou com o servidor nesta abertura do app.";t.className="st"}
+  }
   function rodar(manual){
-    if(!manual&&Date.now()-auto<30000)return;auto=Date.now();
-    b.classList.add("girando");b.disabled=true;
-    return N.sincronizar().then(function(t){
-      ultima=t;b.title="Sincronizado às "+hora(t)+". Toque para sincronizar de novo.";b.setAttribute("aria-label","Sincronizar agora (última vez às "+hora(t)+")");
-      if(manual)toast("Sincronizado com seus aparelhos");
-      if(typeof trStart==="function"&&manual)try{trStart()}catch(e){}
-      if(typeof cuStart==="function"&&manual)try{cuStart()}catch(e){}
+    if(!manual&&Date.now()-auto<30000)return Promise.resolve();auto=Date.now();
+    b.classList.add("girando");b.disabled=true;var bt=$("nSincB");if(bt)bt.disabled=true;
+    return N.sincronizar(!!manual).then(function(t){
+      b.title="Sincronizado às "+hora(t)+". Toque para sincronizar de novo.";b.setAttribute("aria-label","Sincronizar agora (última vez às "+hora(t)+")");
+      if(manual){toast("Sincronizado com seus aparelhos");try{if(typeof trStart==="function")trStart()}catch(e){}try{if(typeof cuStart==="function")cuStart()}catch(e){}}
     }).catch(function(e){
-      if(manual)toast(!navigator.onLine?"Sem internet: sincroniza quando a conexão voltar":"Não consegui sincronizar agora","erro");
-    }).then(function(){b.classList.remove("girando");b.disabled=false});
+      if(manual)toast(motivo(e),"erro");
+    }).then(function(){b.classList.remove("girando");b.disabled=false;if(bt)bt.disabled=false;pintaEstado()});
+  }
+  /* bloco "Sincronização" na aba Sobre o app */
+  var cf=$("cfApp");
+  if(cf){var d=el("div");d.id="nSinc";d.className="sincbox";
+    d.innerHTML='<h3 class="cfh">Sincronização</h3><p class="note" style="margin:0">Celular e computador mostram os mesmos dados quando estão na <b>mesma conta Google</b>. Confira se a conta e o id abaixo são iguais nos dois aparelhos.</p><div class="sincl"><span>Conta</span><b id="nSincConta"></b></div><p class="st" role="status" aria-live="polite"></p><button type="button" class="btn ghost sm" id="nSincB">Testar e sincronizar agora</button>';
+    cf.insertBefore(d,cf.querySelector(".acts"));
+    $("nSincB").addEventListener("click",function(){rodar(true)});
+    var _cfB=cfAba;cfAba=function(w){_cfB(w);if(w==="app")pintaEstado()};
   }
   b.addEventListener("click",function(){rodar(true)});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")rodar(false)});
   window.addEventListener("focus",function(){rodar(false)});
   window.addEventListener("online",function(){auto=0;rodar(false)});
-  setInterval(function(){if(document.visibilityState==="visible")rodar(false)},5*60*1000);
+  setInterval(function(){if(document.visibilityState==="visible")rodar(false)},2*60*1000);
   window.AurumSincronizar=rodar;
 })();

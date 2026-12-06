@@ -143,6 +143,17 @@ with sync_playwright() as p:
             # sincronizar
             r0=pg.evaluate("globalThis.__redeFs||0");pg.click('#sincBtn');pg.wait_for_timeout(800)
             ok(pg.evaluate("globalThis.__redeFs||0")>=r0+2 and 'Sincronizado' in pg.inner_text('#toast'),'pc: botão sincronizar refaz a conexão e confirma')
+            pg.evaluate("globalThis.__fsNega=true");pg.click('#sincBtn');pg.wait_for_timeout(800)
+            ok('recusou' in pg.inner_text('#toast'),'pc: sincronizar explica quando o servidor recusa → '+pg.inner_text('#toast')[:60])
+            pg.evaluate("globalThis.__fsNega=false");pg.click('#cfgBtn');pg.click('#cf-app');pg.wait_for_timeout(300)
+            ok('shara@exemplo.com' in pg.inner_text('#nSinc') and 'id u1' in pg.inner_text('#nSinc'),'pc: Sobre o app mostra conta e id para comparar aparelhos')
+            pg.click('#nSincB');pg.wait_for_timeout(900)
+            ok('Última conversa com o servidor' in pg.inner_text('#nSinc .st'),'pc: testar sincronização confirma conversa com o servidor')
+            pg.click('#canc8e');pg.wait_for_timeout(200)
+            # um ouvinte que cai volta sozinho
+            pg.evaluate("window.__dbg=[];globalThis.__fsQuebra=1;db.collection('lancamentos').onSnapshot(function(s){window.__voltou=s.size||(s.docs&&s.docs.length)||-1},function(e){window.__dbg.push(String(e&&e.code))});0")
+            pg.wait_for_timeout(2600)
+            pg.wait_for_timeout(2000);ok((pg.evaluate("window.__voltou") or 0)>0,'pc: leitura que cai é religada sozinha '+str(pg.evaluate('[window.__voltou,globalThis.__fsQuebra,window.__dbg]')))
             pg.keyboard.press('Escape')
             # recarrega: continua logado e com dados
             pg.reload();pg.wait_for_timeout(2500)

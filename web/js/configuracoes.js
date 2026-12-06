@@ -55,15 +55,45 @@ function catRender(){
     });
   });
 }
-function catAdd(t,id){var v=$(id).value.trim();if(!v)return;if(catDraft[t].some(function(c){return norm(c.nome)===norm(v)})){$("err8").textContent="Essa categoria já existe.";return}catDraft[t].push({orig:"",nome:v});$(id).value="";$("err8").textContent="";catRender()}
+function catAdd(t,id){var v=$(id).value.trim();if(!v)return;if(catDraft[t].some(function(c){return norm(c.nome)===norm(v)})){$("errCat").textContent="Essa categoria já existe.";return}catDraft[t].push({orig:"",nome:v});$(id).value="";$("errCat").textContent="";catRender()}
+["catSaiN","catEntN"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();catAdd(id==="catSaiN"?"saida":"entrada",id)}})});
+/* editor de categorias (Finanças › Receitas e despesas) */
+var catDepois=null;
+function openCats(tipoFoco,depois){
+  catDraft={saida:CATS_SAI.map(function(c){return {orig:c,nome:c}}),entrada:CATS_ENT.map(function(c){return {orig:c,nome:c}})};
+  catDepois=depois||null;$("errCat").textContent="";catRender();$("ovCat").hidden=false;
+  (tipoFoco==="entrada"?$("catEntN"):$("catSaiN")).focus();
+}
+function closeCats(){$("ovCat").hidden=true;catDepois=null}
+$("catsBtn").addEventListener("click",function(){openCats("saida")});
+$("cfCatsIr").addEventListener("click",function(){closeCfgTxt();irPara("receitas");openCats("saida")});
+$("cancCat").addEventListener("click",closeCats);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCat").hidden)closeCats()});
+$("formCat").addEventListener("submit",function(ev){
+  ev.preventDefault();if(!db){$("errCat").textContent="O banco de dados não está disponível agora.";return}
+  ["catSaiN","catEntN"].forEach(function(id){if($(id).value.trim())catAdd(id==="catSaiN"?"saida":"entrada",id)});
+  var erro="",ren=[],cats={};
+  ["saida","entrada"].forEach(function(t){
+    var vistos={};cats[t]=[];
+    catDraft[t].forEach(function(c){var v=c.nome.trim();if(!v){erro="Há uma categoria sem nome.";return}if(vistos[norm(v)]){erro="A categoria “"+v+"” aparece duas vezes.";return}vistos[norm(v)]=1;cats[t].push(v);if(c.orig&&c.orig!==v)ren.push({t:t,de:c.orig,para:v})});
+  });
+  if(erro){$("errCat").textContent=erro;return}
+  var afetados=[];ren.forEach(function(r){docs.filter(function(d){return d.tipo===r.t&&d.categoria===r.de}).forEach(function(d){afetados.push({id:d.id,para:r.para})})});
+  var novas={saida:cats.saida.filter(function(c){return CATS_SAI.indexOf(c)<0}),entrada:cats.entrada.filter(function(c){return CATS_ENT.indexOf(c)<0})};
+  $("salvarCat").disabled=true;$("errCat").textContent=afetados.length?"Atualizando "+plural(afetados.length,"lançamento","lançamentos")+"…":"";
+  guard(db.doc("config/categorias").set({saida:cats.saida,entrada:cats.entrada}))
+    .then(function(){CATS_SAI=cats.saida.slice();CATS_ENT=cats.entrada.slice();return emSerie(afetados.map(function(x){return function(){return db.doc("lancamentos/"+x.id).update({categoria:x.para})}}),5)})
+    .then(function(){var f=catDepois;closeCats();setTipo(tipo);toast("Categorias salvas"+(afetados.length?" · "+plural(afetados.length,"lançamento atualizado","lançamentos atualizados"):""));if(f)f(novas)})
+    .catch(function(){$("errCat").textContent="Não foi possível salvar. Tente de novo."})
+    .then(function(){$("salvarCat").disabled=false});
+});
 $("catSaiA").addEventListener("click",function(){catAdd("saida","catSaiN")});
 $("catEntA").addEventListener("click",function(){catAdd("entrada","catEntN")});
 function openCfgTxt(){
   cfgDraft={};$("err8").textContent="";var s=$("cfgArea");s.textContent="";
   Object.keys(AREA_NOMES).forEach(function(k){var o=el("option",null,AREA_NOMES[k]);o.value=k;s.appendChild(o)});
   clearTimeout(prefTm);$("cfPrefSt").textContent="Estas opções salvam sozinhas assim que você muda.";$("cfHora").value=horaAviso();$("cfNotif").checked=notifLigada();$("cfNotifN").textContent=APP_NATIVO?"Prazos próximos chegam num resumo, nesse horário. Atrasos avisam na hora em que o prazo passa, e novas demandas avisam assim que chegam, com som.":"Aqui no navegador os avisos aparecem no sino. Notificações no celular e no computador funcionam no app instalado.";$("cfDP").value=diasAviso("diasPag",7);$("cfDisc").checked=!!perfil.discreto;$("cfTema").value=perfil.tema||"auto";$("cfDD").value=diasAviso("diasDem",2);
-  catDraft={saida:CATS_SAI.map(function(c){return {orig:c,nome:c}}),entrada:CATS_ENT.map(function(c){return {orig:c,nome:c}})};
-  cfgLista();catRender();cfAba("sobre");$("cfgReset").dataset.sure="";$("cfgReset").textContent="Restaurar textos originais";$("expMsg").textContent="";$("ov8").hidden=false;$("smNome").focus();
+  cfgLista();cfAba("sobre");$("cfgReset").dataset.sure="";$("cfgReset").textContent="Restaurar textos originais";$("expMsg").textContent="";$("ov8").hidden=false;$("smNome").focus();
 }
 function closeCfgTxt(){if(prefTm){clearTimeout(prefTm);prefTm=null;salvaPrefsGerais()}$("ov8").hidden=true}
 $("cfgBtn").addEventListener("click",openCfgTxt);
@@ -80,21 +110,11 @@ $("form8").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err8").textContent="O banco de dados não está disponível agora.";return}
   var novo=Object.assign({},textos);
   Object.keys(cfgDraft).forEach(function(k){var v=cfgDraft[k].trim(),x=TXT.filter(function(t){return t.k===k})[0];if(!v||(x&&v===x.def))delete novo[k];else novo[k]=v});
-  // categorias
-  var erro="",ren=[],cats={};
-  ["saida","entrada"].forEach(function(t){
-    var vistos={};cats[t]=[];
-    catDraft[t].forEach(function(c){var v=c.nome.trim();if(!v){erro="Há uma categoria sem nome.";return}if(vistos[norm(v)]){erro="A categoria “"+v+"” aparece duas vezes.";return}vistos[norm(v)]=1;cats[t].push(v);if(c.orig&&c.orig!==v)ren.push({t:t,de:c.orig,para:v})});
-  });
-  if(erro){$("err8").textContent=erro;return}
-  var afetados=[];ren.forEach(function(r){docs.filter(function(d){return d.tipo===r.t&&d.categoria===r.de}).forEach(function(d){afetados.push({id:d.id,para:r.para})})});
-  $("salvar8").disabled=true;$("err8").textContent=afetados.length?"Atualizando "+plural(afetados.length,"lançamento","lançamentos")+"…":"";
+  $("salvar8").disabled=true;$("err8").textContent="";
   var dP=Math.round(Number($("cfDP").value)),dD=Math.round(Number($("cfDD").value));
     if(!(dP>=0&&dP<=30)||!(dD>=0&&dD<=30)){$("err8").textContent="Os dias de aviso devem ficar entre 0 e 30.";$("cfPrefSt").textContent="Use um número de 0 a 30.";cfAba("pers");$("cfDP").focus();$("salvar8").disabled=false;return}
   salvaTextos(novo)
-    .then(function(){return guard(db.doc("config/categorias").set({saida:cats.saida,entrada:cats.entrada}))})
     .then(function(){return guard(db.doc("config/perfil").set(Object.assign({},perfil,{diasPag:dP,diasDem:dD,tema:$("cfTema").value,discreto:$("cfDisc").checked})))})
-    .then(function(){return emSerie(afetados.map(function(x){return function(){return db.doc("lancamentos/"+x.id).update({categoria:x.para})}}),5)})
     .then(function(){$("err8").textContent="";closeCfgTxt();toast("Configurações salvas")})
     .catch(function(){$("err8").textContent="Parte das mudanças não foi salva. Tente de novo.";toast("Não foi possível salvar tudo","erro")})
     .then(function(){$("salvar8").disabled=false});
@@ -125,17 +145,21 @@ var EXP={
   lanc:function(){var L=docs.slice().sort(byMes);return ["aurum-lancamentos.csv",csv(["Mês","Dia","Tipo","Descrição","Categoria","Valor (R$)","Status","Pago em","Vínculo","Série"],L.map(function(d){return [d.mes,d.dia,d.tipo==="entrada"?"Entrada":"Saída",d.descricao,d.categoria,typeof d.valor==="number"?d.valor:"",d.status,d.pagoEm||"",d.grupo||"",d.serie?d.numero+"/"+d.total:""]}))]},
   dem:function(){var et={a_fazer:"A fazer",andamento:"Em andamento",revisao:"Em revisão",entregue:"Entregue"};return ["aurum-demandas.csv",csv(["Cliente","Demanda","Detalhes","Entrega","Prioridade","Etapa","Origem"],allDem().slice().sort(porPrazo).map(function(d){return [cliNome(d.clienteId),d.titulo,d.detalhes||"",d.prazo||"",d.prioridade||"normal",et[d.status]||d.status,d.cu?(d.src||"ClickUp"):"Aurum"]}))]},
   inv:function(){var L=[];carteira.forEach(function(c){L.push(["Investimento",c.nome,c.tipo||"",typeof c.saldo==="number"?c.saldo:"",c.data||""])});metas.forEach(function(m){L.push(["Meta",m.nome,"",m.alvo,m.prazo])});Object.keys(hist).sort().forEach(function(k){L.push(["Saldo do mês",k,"",hist[k],""])});return ["aurum-investimentos.csv",csv(["Registro","Nome","Tipo","Valor (R$)","Data ou prazo"],L)]},
-  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos)};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
+  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos)};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
 };
 document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("click",function(){var r=EXP[b.dataset.exp]();baixar(r[0],r[1])})});
 
 /* desfazer */
 var toastFn=null,toastTm=null;
-function toast(t,undo){
-  clearTimeout(toastTm);toastFn=undo;$("toastT").textContent=t;$("toastU").hidden=!undo;$("toast").hidden=false;
-  toastTm=setTimeout(function(){$("toast").hidden=true;toastFn=null},8000);
+/* avisos rápidos: toast("Salvo") · toast("Falhou","erro") · toast("Excluído",desfazer) */
+function toast(t,b){
+  var el=$("toast"),undo=typeof b==="function"?b:null,erro=b==="erro";
+  clearTimeout(toastTm);toastFn=undo;$("toastT").textContent=t;$("toastU").hidden=!undo;
+  el.className="toast"+(erro?" erro":"");el.hidden=false;void el.offsetWidth;el.classList.add("on");
+  toastTm=setTimeout(fechaToast,undo?8000:3200);
 }
-$("toastU").addEventListener("click",function(){var f=toastFn;toastFn=null;$("toast").hidden=true;clearTimeout(toastTm);if(f)f()});
+function fechaToast(){var el=$("toast");el.classList.remove("on");toastFn=null;setTimeout(function(){if(!el.classList.contains("on"))el.hidden=true},280)}
+$("toastU").addEventListener("click",function(){var f=toastFn;clearTimeout(toastTm);fechaToast();if(f)f()});
 function excluir(itens,rotulo,depois,aposDesfazer){
   // itens: [{path, data}]
   return guard(Promise.all(itens.map(function(x){return db.doc(x.path).delete()}))).then(function(){

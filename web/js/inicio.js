@@ -66,7 +66,7 @@ function renderIni(){
   [["bnIni","#iniBtn svg"],["bnFin","#pFin .ico svg"],["bnOrg","#pOrg .ico svg"],["bnBus","#buscaBtn svg"]].forEach(function(x){var s=ic(x[1]),b=$(x[0]);if(s&&b){s.removeAttribute("width");s.removeAttribute("height");s.setAttribute("aria-hidden","true");b.querySelector(".bi").appendChild(s)}});
   $("bnIni").addEventListener("click",function(){irPara("inicio")});
   $("bnFin").addEventListener("click",function(){irPara(ultimaFin||"receitas")});
-  $("bnOrg").addEventListener("click",function(){irPara("organizacao")});
+  $("bnOrg").addEventListener("click",function(){irPara(ultimaOrg||"organizacao")});
   $("bnBus").addEventListener("click",function(){$("buscaBtn").click()});
   marcaBnav();
 })();

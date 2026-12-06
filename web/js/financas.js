@@ -203,7 +203,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov3"
 $("iAnoP").addEventListener("click",function(){invAno--;renderInv()});
 $("iAnoN").addEventListener("click",function(){invAno++;renderInv()});
 
-function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="prev")renderPrev();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg()}
+function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="prev")renderPrev();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg();if(typeof renderDesejos==="function")renderDesejos()}
 
 function diasAviso(k,pad){var v=perfil&&perfil[k];return typeof v==="number"&&v>=0?v:pad}
 function avisosPag(){return docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null})
@@ -382,7 +382,8 @@ function setTipo(t){
   tipo=t;if($("lPagoT"))$("lPagoT").textContent=t==="entrada"?"Já foi recebido":"Já está pago";$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
   var cur=$("fCat").value,L=t==="saida"?CATS_SAI:CATS_ENT;$("fCat").textContent="";
   L.forEach(function(c){var o=el("option",null,c);o.value=c;$("fCat").appendChild(o)});
-  if(L.indexOf(cur)>-1)$("fCat").value=cur;
+  var on=el("option",null,"+ Nova ou editar categorias…");on.value="__nova";$("fCat").appendChild(on);
+  if(L.indexOf(cur)>-1)$("fCat").value=cur;$("fCat").dataset.ant=$("fCat").value;
   var e=t==="entrada";
   $("lDesc").textContent=e?"De onde vem (cliente, serviço…)":"Com o que é o gasto";
   $("fDesc").placeholder=e?"ex.: cliente fixo, freela de identidade visual":"ex.: Internet, fatura do cartão";
@@ -414,7 +415,12 @@ function camposLigados(){
   $("lGrp").classList.toggle("destaque",apt&&!$("lGrp").hidden);
   if(apt&&!editing&&!$("fGrp").value){var gg=grupoPorTexto($("fDesc").value);if(gg)$("fGrp").value=gg}
 }
-$("fCat").addEventListener("change",camposLigados);
+$("fCat").addEventListener("change",function(){
+  var s=$("fCat");
+  if(s.value==="__nova"){s.value=s.dataset.ant||(tipo==="saida"?CATS_SAI:CATS_ENT)[0];
+    openCats(tipo,function(novas){var n=(tipo==="saida"?novas.saida:novas.entrada)[0];if(n){$("fCat").value=n;$("fCat").dataset.ant=n;camposLigados()}});return}
+  s.dataset.ant=s.value;camposLigados();
+});
 $("fDesc").addEventListener("change",camposLigados);
 $("fGrp").addEventListener("change",function(){var g=$("fGrp").value;if(g&&CATS_SAI.indexOf("Apartamento")>-1&&!RE_APT.test($("fCat").value))$("fCat").value="Apartamento";camposLigados()});
 function cliOpcoes(){var s=$("fCli"),v=s.value;s.textContent="";var o=el("option",null,"Descobrir pelo nome");o.value="";s.appendChild(o);

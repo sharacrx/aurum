@@ -73,6 +73,7 @@ $("rsOk").addEventListener("click",function(){
     atuais.forEach(function(x){if(!ids[x.id])jobs.push(function(){return db.doc(nome+"/"+x.id).delete()})});
   }
   colecao("lancamentos",docs,o.lancamentos);colecao("carteira",carteira,o.carteira);colecao("metas",metas,o.metas);
+  if(o.desejos)colecao("desejos",desItens,o.desejos);if(o.desejosListas)colecao("desejos_listas",desListas,o.desejosListas);
   colecao("clientes",clientes,o.clientes);colecao("demandas",demandas,o.demandas);
   function mapa(nome,atual,novo,conv){var ks={};Object.keys(novo||{}).forEach(function(k){ks[k]=1;jobs.push(function(){return db.doc(nome+"/"+k).set(conv(k,novo[k]))})});Object.keys(atual||{}).forEach(function(k){if(!ks[k])jobs.push(function(){return db.doc(nome+"/"+k).delete()})})}
   mapa("invest_hist",hist,o.saldosInvestimento,function(k,v){return {mes:k,saldo:v}});
@@ -181,51 +182,58 @@ $("buscaBtn").addEventListener("click",function(){
   recAba("busca");setTimeout(function(){$("bTxt").focus()},30);
 });
 
-/* adicionar lançamentos de um arquivo de importação (tipo "pacote"): grava por cima pelos ids do arquivo, nunca apaga */
-var pcDados=null;
-/* investimentos do arquivo: {substituir:true, data:"AAAA-MM-DD", itens:[{id,nome,tipo,saldo}]} */
+/* ===== importação sem apagar (tipo "pacote") =====
+   Usada por dois lugares: Configurações › Dados (arquivo) e Configurações › Integrações › Claude (bloco colado).
+   Grava por cima pelos ids do pacote e nunca apaga, exceto quando o pacote pede para substituir a carteira
+   (e o app mostra o que sai antes). Conteúdo aceito:
+   lancamentos[], carteira{substituir,data,itens[]}, desejos{listas[],itens[]}, configInvest{}, saldosInvestimento{}, categoriasExtras{} */
 function pcCarteira(o){
   var c=o&&o.carteira;if(!c||!Array.isArray(c.itens))return null;
   var d=/^\d{4}-\d{2}-\d{2}$/.test(c.data||"")?c.data:isoHoje();
   var it=c.itens.filter(function(x){return x&&x.id&&x.nome&&typeof x.saldo==="number"&&x.saldo>=0});
   return {subst:!!c.substituir,data:d,itens:it,total:it.reduce(function(t,x){return t+x.saldo},0)};
 }
-function pcLimpa(){pcDados=null;$("pcOk").textContent="Adicionar ao app";$("pcArq").value="";$("pcActs").hidden=true;$("lPcPula").hidden=true}
-function pcMesesExistentes(){
-  if(!pcDados)return [];var ids={};pcDados.lancamentos.forEach(function(x){ids[x.id]=1});
-  var meses={};pcDados.lancamentos.forEach(function(x){meses[x.mes]=1});
+function pcDesejos(o){
+  var d=o&&o.desejos;if(!d||typeof d!=="object")return null;
+  var L=(Array.isArray(d.listas)?d.listas:[]).filter(function(x){return x&&x.id&&x.nome});
+  var I=(Array.isArray(d.itens)?d.itens:[]).filter(function(x){return x&&x.id&&x.nome}).map(function(x){return Object.assign({lista:"enxoval",status:"pendente",ambiente:"",valor:0},x,{valor:typeof x.valor==="number"?x.valor:0})});
+  return (L.length||I.length)?{listas:L,itens:I}:null;
+}
+function pcLe(texto){
+  var t=String(texto||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/```\s*$/,"").trim();
+  var a=t.indexOf("{"),z=t.lastIndexOf("}");if(a>0||z<t.length-1){if(a<0||z<a)return {erro:"Não achei os dados no texto. Copie o bloco inteiro que o Claude gerou."};t=t.slice(a,z+1)}
+  var o;try{o=JSON.parse(t)}catch(e){return {erro:"Os dados vieram incompletos ou alterados. Copie de novo o bloco inteiro, do primeiro { ao último }."}}
+  if(!o||o.app!=="Aurum")return {erro:"Esse texto não é um bloco do Aurum."};
+  if(o.tipo!=="pacote")return {erro:Array.isArray(o.lancamentos)?"Esse é um backup completo: use Configurações › Dados › Restaurar de um backup.":"Esse bloco não é uma importação do Aurum."};
+  o.lancamentos=(Array.isArray(o.lancamentos)?o.lancamentos:[]).filter(function(x){return x&&x.id&&/^\d{4}-\d{2}$/.test(x.mes)&&(x.tipo==="entrada"||x.tipo==="saida")&&typeof x.valor==="number"});
+  if(!o.lancamentos.length&&!pcCarteira(o)&&!pcDesejos(o)&&!o.configInvest)return {erro:"O bloco não tem nada para adicionar."};
+  return {o:o};
+}
+function pcMesesExistentes(o){
+  if(!o)return [];var ids={};o.lancamentos.forEach(function(x){ids[x.id]=1});
+  var meses={};o.lancamentos.forEach(function(x){meses[x.mes]=1});
   return Object.keys(meses).sort().filter(function(m){return docs.some(function(d){return d.mes===m&&!ids[d.id]})});
 }
-$("pcArq").addEventListener("change",function(){
-  var f=$("pcArq").files&&$("pcArq").files[0];pcDados=null;$("pcActs").hidden=true;$("lPcPula").hidden=true;$("pcResumo").textContent="";
-  if(!f)return;if(f.size>20*1024*1024){$("pcResumo").textContent="Arquivo grande demais.";return}
-  var rd=new FileReader();
-  rd.onload=function(){
-    var o;try{o=JSON.parse(String(rd.result))}catch(e){$("pcResumo").textContent="Esse arquivo não é um JSON válido.";return}
-    if(!o||o.app!=="Aurum"||o.tipo!=="pacote"||!Array.isArray(o.lancamentos)){$("pcResumo").textContent=o&&o.app==="Aurum"&&Array.isArray(o.lancamentos)?"Esse é um backup completo: use “Restaurar de um backup” logo abaixo.":"Esse arquivo não é uma importação do Aurum.";return}
-    var ok=o.lancamentos.filter(function(x){return x&&x.id&&/^\d{4}-\d{2}$/.test(x.mes)&&(x.tipo==="entrada"||x.tipo==="saida")});
-    o.lancamentos=ok;pcDados=o;
-    var meses={};ok.forEach(function(x){meses[x.mes]=(meses[x.mes]||0)+1});var ks=Object.keys(meses).sort();
-    var ent=ok.filter(function(x){return x.tipo==="entrada"}),sai=ok.filter(function(x){return x.tipo==="saida"});
-    var tot=function(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)};
-    var t=(o.titulo?o.titulo+". ":"")+(ok.length?plural(ok.length,"lançamento","lançamentos")+" de "+label(ks[0])+" a "+label(ks[ks.length-1])+": entradas "+money(tot(ent))+", saídas "+money(tot(sai))+".":"");
-    var cv=pcCarteira(o);
-    if(cv){t+=" Investimentos: "+plural(cv.itens.length,"item","itens")+" com saldo em "+cv.data.split("-").reverse().join("/")+", total "+money(cv.total)+".";
-      if(cv.subst&&carteira.length)t+=" Vai substituir os "+plural(carteira.length,"investimento cadastrado","investimentos cadastrados")+" hoje ("+carteira.map(function(x){return x.nome+" "+money(saldoAtivo(x))}).join("; ")+").";
-      $("pcOk").textContent=cv.subst&&carteira.length?"Substituir investimentos":"Adicionar ao app"}
-    else $("pcOk").textContent="Adicionar ao app";
-    if(o.configInvest&&typeof o.configInvest.saldoInicial==="number")t+=" Também define o saldo de investimentos em 31/12/2025 como "+money(o.configInvest.saldoInicial)+".";
-    var ex=pcMesesExistentes();
-    if(ex.length){$("lPcPula").hidden=false;$("pcPula").checked=true;$("pcPulaT").textContent="Pular os meses que já têm lançamentos no app ("+ex.map(function(m){return label(m)}).join(", ")+"), para não duplicar"}
-    $("pcResumo").textContent=t;$("pcActs").hidden=false;
-  };
-  rd.onerror=function(){$("pcResumo").textContent="Não deu pra ler o arquivo."};
-  rd.readAsText(f);
-});
-$("pcCanc").addEventListener("click",function(){pcLimpa();$("pcResumo").textContent=""});
-$("pcOk").addEventListener("click",function(){
-  if(!db||!pcDados)return;var o=pcDados,pula={};
-  if(!$("lPcPula").hidden&&$("pcPula").checked)pcMesesExistentes().forEach(function(m){pula[m]=1});
+function pcResumoTxt(o){
+  var ok=o.lancamentos,meses={};ok.forEach(function(x){meses[x.mes]=1});var ks=Object.keys(meses).sort(),fr=[];
+  var tot=function(a){return a.reduce(function(t,x){return t+x.valor},0)};
+  if(o.titulo)fr.push(o.titulo+".");
+  if(ok.length){var ent=ok.filter(function(x){return x.tipo==="entrada"}),sai=ok.filter(function(x){return x.tipo==="saida"});
+    fr.push(plural(ok.length,"lançamento","lançamentos")+" de "+label(ks[0])+(ks.length>1?" a "+label(ks[ks.length-1]):"")+": entradas "+money(tot(ent))+", saídas "+money(tot(sai))+".")}
+  var cv=pcCarteira(o);
+  if(cv){fr.push("Investimentos: "+plural(cv.itens.length,"item","itens")+" com saldo em "+cv.data.split("-").reverse().join("/")+", total "+money(cv.total)+".");
+    if(cv.subst&&carteira.length)fr.push("Vai substituir os "+plural(carteira.length,"investimento cadastrado","investimentos cadastrados")+" hoje ("+carteira.map(function(x){return x.nome+" "+money(saldoAtivo(x))}).join("; ")+").")}
+  var dz=pcDesejos(o);
+  if(dz){var porL={};dz.itens.forEach(function(x){porL[x.lista]=(porL[x.lista]||0)+1});
+    var nomeL=function(id){var l=dz.listas.filter(function(x){return x.id===id})[0]||listasDes().filter(function(x){return x.id===id})[0];return l?l.nome:id};
+    var ja=dz.itens.filter(function(x){return desItens.some(function(y){return y.id===x.id})}).length;
+    fr.push("Lista de desejos: "+Object.keys(porL).map(function(k){return plural(porL[k],"item","itens")+" em “"+nomeL(k)+"”"}).join(", ")+(dz.itens.length?", total estimado "+money(dz.itens.reduce(function(t,x){return t+x.valor},0)):"")+"."+(ja?" "+plural(ja,"item já existe e será atualizado","itens já existem e serão atualizados")+".":""));
+    var nl=dz.listas.filter(function(x){return !desListas.some(function(y){return y.id===x.id})});if(nl.length)fr.push("Listas novas: "+nl.map(function(x){return x.nome}).join(", ")+".")}
+  if(o.configInvest&&typeof o.configInvest.saldoInicial==="number")fr.push("Define o saldo de investimentos em 31/12/2025 como "+money(o.configInvest.saldoInicial)+".");
+  return fr.join(" ");
+}
+function pcAplica(o,pulaMeses,progresso){
+  var pula={};(pulaMeses||[]).forEach(function(m){pula[m]=1});
   var L=o.lancamentos.filter(function(x){return !pula[x.mes]}),jobs=L.map(function(x){return function(){return db.doc("lancamentos/"+x.id).set(semId(x))}});
   var cv=pcCarteira(o);
   if(cv){
@@ -235,15 +243,76 @@ $("pcOk").addEventListener("click",function(){
     var lista=cv.subst?novos:carteira.filter(function(x){return !idsN[x.id]}).concat(novos);
     jobs.push(function(){return guardarHist(lista,cv.data.slice(0,7))});
   }
-  if(o.configInvest&&typeof o.configInvest==="object")jobs.push(function(){return db.doc("config/invest").set(Object.assign({},cinv,o.configInvest))});
+  var dz=pcDesejos(o);
+  if(dz){
+    dz.listas.forEach(function(x){jobs.push(function(){return db.doc("desejos_listas/"+x.id).set(Object.assign({},(desListas.filter(function(y){return y.id===x.id})[0])||{},semId(x)))})});
+    if(dz.itens.some(function(x){return x.lista==="enxoval"})&&!desListas.some(function(x){return x.id==="enxoval"})&&!dz.listas.some(function(x){return x.id==="enxoval"}))jobs.push(function(){return db.doc("desejos_listas/enxoval").set(semId(LISTA_PADRAO))});
+    dz.itens.forEach(function(x){var atual=desItens.filter(function(y){return y.id===x.id})[0];
+      /* item que já existe: mantém o que você já marcou como comprado */
+      var dados=semId(x);if(atual&&atual.status==="comprado"){dados.status="comprado";dados.compra=atual.compra||null}
+      jobs.push(function(){return db.doc("desejos/"+x.id).set(dados)})});
+  }
   Object.keys(o.saldosInvestimento||{}).forEach(function(k){var v=o.saldosInvestimento[k];if(typeof v==="number"&&!(k in hist))jobs.push(function(){return db.doc("invest_hist/"+k).set({mes:k,saldo:v})})});
+  if(o.configInvest&&typeof o.configInvest==="object")jobs.push(function(){return db.doc("config/invest").set(Object.assign({},cinv,o.configInvest))});
   var ce=o.categoriasExtras||{},ns=CATS_SAI.slice(),ne=CATS_ENT.slice(),mud=false;
   (ce.saida||[]).forEach(function(c){if(ns.indexOf(c)<0){ns.splice(Math.max(0,ns.length-1),0,c);mud=true}});
   (ce.entrada||[]).forEach(function(c){if(ne.indexOf(c)<0){ne.splice(Math.max(0,ne.length-1),0,c);mud=true}});
   if(mud)jobs.push(function(){return db.doc("config/categorias").set({saida:ns,entrada:ne})});
-  var feito=0,tot=jobs.length,b=$("pcOk");b.disabled=true;$("pcCanc").disabled=true;
-  emSerie(jobs.map(function(f){return function(){return f().then(function(){feito++;if(feito%10===0||feito===tot)$("pcResumo").textContent="Adicionando… "+feito+" de "+tot})}}),4)
-    .then(function(){$("pcResumo").textContent="Pronto! "+(L.length?plural(L.length,"lançamento adicionado","lançamentos adicionados")+(Object.keys(pula).length?" ("+plural(Object.keys(pula).length,"mês pulado","meses pulados")+")":"")+". ":"")+(cv?"Investimentos atualizados: "+money(cv.total)+".":"");toast("Importação concluída");pcLimpa()})
-    .catch(function(){$("pcResumo").textContent="A importação parou no meio ("+feito+" de "+tot+"). Pode importar o mesmo arquivo de novo: o que já entrou não duplica."})
-    .then(function(){b.disabled=false;$("pcCanc").disabled=false});
+  var feito=0,tot=jobs.length;
+  return emSerie(jobs.map(function(f){return function(){return f().then(function(){feito++;if(progresso&&(feito%10===0||feito===tot))progresso(feito,tot)})}}),4)
+    .then(function(){return {lanc:L.length,pulados:Object.keys(pula).length,cv:cv,dz:dz}},function(e){e.feito=feito;e.tot=tot;throw e});
+}
+function pcFim(r){
+  var fr=[];if(r.lanc)fr.push(plural(r.lanc,"lançamento adicionado","lançamentos adicionados")+(r.pulados?" ("+plural(r.pulados,"mês pulado","meses pulados")+")":""));
+  if(r.cv)fr.push("investimentos atualizados ("+money(r.cv.total)+")");
+  if(r.dz)fr.push(plural(r.dz.itens.length,"item na lista de desejos","itens na lista de desejos")+(r.dz.listas.length?" e "+plural(r.dz.listas.length,"lista","listas"):""));
+  return "Pronto! "+fr.join(", ")+".";
+}
+/* liga um formulário de importação (arquivo ou bloco colado) aos botões */
+function pcUi(u){
+  var dados=null;
+  function limpa(){dados=null;$(u.acts).hidden=true;$(u.pulaL).hidden=true;$(u.ok).textContent="Adicionar ao app";if(u.aoLimpar)u.aoLimpar()}
+  function mostra(texto){
+    dados=null;$(u.acts).hidden=true;$(u.pulaL).hidden=true;var r=pcLe(texto);
+    if(r.erro){$(u.resumo).textContent=r.erro;return}
+    dados=r.o;var ex=pcMesesExistentes(dados);
+    if(ex.length){$(u.pulaL).hidden=false;$(u.pula).checked=true;$(u.pulaT).textContent="Pular os meses que já têm lançamentos no app ("+ex.map(function(m){return label(m)}).join(", ")+"), para não duplicar"}
+    var cv=pcCarteira(dados);$(u.ok).textContent=cv&&cv.subst&&carteira.length?"Substituir investimentos":"Adicionar ao app";
+    $(u.resumo).textContent=pcResumoTxt(dados);$(u.acts).hidden=false;
+  }
+  $(u.canc).addEventListener("click",function(){limpa();$(u.resumo).textContent=""});
+  $(u.ok).addEventListener("click",function(){
+    if(!db||!dados)return;var b=$(u.ok),pm=!$(u.pulaL).hidden&&$(u.pula).checked?pcMesesExistentes(dados):[];
+    b.disabled=true;$(u.canc).disabled=true;
+    pcAplica(dados,pm,function(f,t){$(u.resumo).textContent="Adicionando… "+f+" de "+t})
+      .then(function(r){$(u.resumo).textContent=pcFim(r);toast("Importação concluída");limpa()})
+      .catch(function(e){$(u.resumo).textContent="A importação parou no meio ("+(e.feito||0)+" de "+(e.tot||"?")+"). Pode importar de novo: o que já entrou não duplica."})
+      .then(function(){b.disabled=false;$(u.canc).disabled=false});
+  });
+  return {mostra:mostra};
+}
+var pcArqUi=pcUi({resumo:"pcResumo",acts:"pcActs",ok:"pcOk",canc:"pcCanc",pulaL:"lPcPula",pula:"pcPula",pulaT:"pcPulaT",aoLimpar:function(){$("pcArq").value=""}});
+$("pcArq").addEventListener("change",function(){
+  var f=$("pcArq").files&&$("pcArq").files[0];$("pcResumo").textContent="";if(!f)return;
+  if(f.size>20*1024*1024){$("pcResumo").textContent="Arquivo grande demais.";return}
+  var rd=new FileReader();rd.onload=function(){pcArqUi.mostra(String(rd.result))};rd.onerror=function(){$("pcResumo").textContent="Não deu pra ler o arquivo."};rd.readAsText(f);
+});
+
+/* ===== Claude (Configurações › Integrações) =====
+   O Claude do chat não entra no banco do Aurum: ele gera um bloco de dados, você cola aqui, confere e confirma. */
+var claudeUi=pcUi({resumo:"clResumo",acts:"clActs",ok:"clOk",canc:"clCanc",pulaL:"lClPula",pula:"clPula",pulaT:"clPulaT",aoLimpar:function(){$("clTexto").value=""}});
+$("clLer").addEventListener("click",function(){var t=$("clTexto").value;if(!t.trim()){$("clResumo").textContent="Cole primeiro o bloco que o Claude gerou.";return}claudeUi.mostra(t)});
+var INSTR_CLAUDE=["Quero adicionar dados ao meu app Aurum. Gere um único bloco JSON (sem comentários) neste formato, e só com as partes que eu pedir:",
+'{"app":"Aurum","tipo":"pacote","titulo":"<resumo curto do que é>",',
+' "lancamentos":[{"id":"<id único e fixo, ex.: cl-2026-12-s01>","tipo":"saida|entrada","descricao":"<texto>","valor":123.45,"categoria":"<categoria>","mes":"AAAA-MM","dia":10,"status":"pago|pendente","pagoEm":"AAAA-MM-DD (só se pago)"}],',
+' "carteira":{"substituir":false,"data":"AAAA-MM-DD","itens":[{"id":"<id fixo>","nome":"<investimento>","tipo":"Caixinha Nubank|CDB prefixado|CDB pós-fixado|LCI|LCA|Tesouro Direto|Ações (Bolsa de Valores)|FIIs|ETFs|Criptomoedas|Outro","saldo":100.00}]},',
+' "desejos":{"listas":[{"id":"<id fixo>","nome":"<nome>","grupo":"Ambiente|Categoria","categoria":"<categoria da saída à vista>","rotuloPct":"<nome do indicador>"}],"itens":[{"id":"<id fixo>","lista":"enxoval ou id da lista","nome":"<produto>","ambiente":"<grupo>","valor":100.00,"link":"","status":"pendente","ordem":1}]},',
+' "categoriasExtras":{"saida":[],"entrada":[]}}',
+"Regras: valores como número com ponto decimal; ids fixos (repetir o bloco não duplica); não inclua CPF, agência ou número de conta. Categorias de saída que já uso: "+"{CATS_SAI}"+". De entrada: "+"{CATS_ENT}"+".",
+"Depois de gerar, me lembre de colar em Configurações › Integrações › Claude no Aurum."].join("\n");
+$("clCopia").addEventListener("click",function(){
+  var t=INSTR_CLAUDE.replace("{CATS_SAI}",CATS_SAI.join(", ")).replace("{CATS_ENT}",CATS_ENT.join(", "));
+  var ok=function(){$("clCopiaN").textContent="Instruções copiadas. Cole no começo da conversa com o Claude e diga o que quer adicionar.";toast("Instruções copiadas")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){$("clInstr").hidden=false;$("clInstr").value=t;$("clInstr").select();$("clCopiaN").textContent="Copie o texto selecionado acima."});
+  else{$("clInstr").hidden=false;$("clInstr").value=t;$("clInstr").select();$("clCopiaN").textContent="Copie o texto selecionado acima."}
 });

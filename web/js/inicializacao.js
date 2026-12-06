@@ -45,6 +45,8 @@ claude.use("db").then(function(d){
   db=d?rastreiaDb(d):d;syncUi();
   if(!db){syncPronto=true;syncUi();clearTimeout(timer);fechaSplash();aviso("Entre na sua conta para ver e salvar seus lançamentos.");return}
   db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
+  db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
+  db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
   db.collection("invest_hist").onSnapshot(function(sn){hist={};sn.docs.forEach(function(x){var d=x.data()||{};if(typeof d.saldo==="number")hist[x.id]=d.saldo});renderInv()},function(){});
   db.doc("config/invest").onSnapshot(function(sn){cinv=sn.exists?(sn.data()||{}):{};renderInv()},function(){});

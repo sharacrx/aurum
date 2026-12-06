@@ -28,7 +28,7 @@ const MANTER = Math.max(1, parseInt(opcao("manter", "30"), 10) || 30);
 const TESTE = process.env.AURUM_BACKUP_TESTE; // arquivo com dados simulados (só para os testes automáticos)
 const LOGIN = path.join(os.homedir(), ".aurum", "backup-login.json");
 
-const COLECOES = ["lancamentos", "carteira", "metas", "clientes", "demandas", "invest_hist", "ext_estado", "tags_cliente"];
+const COLECOES = ["lancamentos", "carteira", "metas", "clientes", "demandas", "invest_hist", "ext_estado", "tags_cliente", "desejos", "desejos_listas"];
 const CONFIGS = ["contrato", "invest", "conta", "perfil", "categorias", "textos", "notas", "clickup", "trello", "avisos"];
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -53,6 +53,8 @@ export async function montaBackup(leitor) {
     contrato: cfg.contrato,
     carteira: col.carteira,
     metas: col.metas,
+    desejos: col.desejos,
+    desejosListas: col.desejos_listas,
     saldosInvestimento: saldos,
     configInvest: cfg.invest,
     clientes: col.clientes,

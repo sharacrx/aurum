@@ -23,6 +23,7 @@
     </div>
     <div class="grp" id="grpOrg"><span class="gl">Organização</span>
       <button class="tab" id="tab-organizacao" type="button">Cronograma</button>
+      <button class="tab" id="tab-desejos" type="button">Lista de desejos</button>
     </div>
   </nav><div class="nav"><span class="sync" id="sync" role="status" aria-live="polite" title="Situação da sincronização"><i aria-hidden="true"></i><span id="syncT">Conectando…</span></span><button class="icb" id="iniBtn" type="button" aria-label="Voltar ao início" title="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button><button class="icb" id="buscaBtn" type="button" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></button><button class="icb" id="sincBtn" type="button" aria-label="Sincronizar agora" title="Sincronizar com os outros aparelhos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg></button><button class="icb" id="olhoBtn" type="button" aria-label="Esconder valores" title="Modo discreto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="olho-a"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-f"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button><button class="icb" id="avBtn" type="button" aria-label="Avisos de prazo" title="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="badge" id="avN" hidden></span></button><button class="icb" id="cfgBtn" type="button" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
   <div class="alerta" id="alerta" role="status" hidden></div>
@@ -96,7 +97,7 @@
   </section>
 
   <section class="two">
-    <div class="card"><h2>Saídas por categoria</h2><div id="cats"></div></div>
+    <div class="card"><div class="head"><h2>Saídas por categoria</h2><button type="button" class="btn ghost sm" id="catsBtn">Editar categorias</button></div><div id="cats"></div></div>
     <div class="card"><div class="head"><div><h2>Gastos x renda do mês</h2><span class="lbl" id="gRendaN"></span></div></div><div id="gRenda" class="gbars"></div><div id="gLeitura"></div></div>
     <div class="card"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
   </section>
@@ -280,9 +281,7 @@
       <label class="f" for="cfgArea">Área<select id="cfgArea"></select></label>
       <div id="cfgList" style="display:flex;flex-direction:column;gap:10px"></div>
       <h3 class="cfh">Categorias</h3>
-      <p class="note" style="margin:0">Renomear uma categoria atualiza os lançamentos que já a usam. Só dá para excluir categorias sem lançamentos. As marcadas com cadeado são usadas pelos cálculos do app.</p>
-      <div class="cf2"><div><b>Saídas</b><div id="catSai" class="catl"></div><div class="catadd"><input id="catSaiN" maxlength="30" placeholder="Nova categoria de saída" aria-label="Nova categoria de saída"><button type="button" class="btn ghost sm" id="catSaiA">Adicionar</button></div></div>
-      <div><b>Entradas</b><div id="catEnt" class="catl"></div><div class="catadd"><input id="catEntN" maxlength="30" placeholder="Nova categoria de entrada" aria-label="Nova categoria de entrada"><button type="button" class="btn ghost sm" id="catEntA">Adicionar</button></div></div></div>
+      <p class="note" style="margin:0">As categorias de entrada e saída agora ficam em Finanças. <button type="button" class="btn ghost sm" id="cfCatsIr">Abrir categorias</button></p>
       <div class="err" id="err8" role="alert"></div>
       <div class="acts"><button type="button" class="btn danger" id="cfgReset">Restaurar textos originais</button><div class="r"><button type="button" class="btn ghost" id="canc8">Cancelar</button><button type="submit" class="btn" id="salvar8">Salvar</button></div></div>
     </div>
@@ -298,6 +297,21 @@
         <label class="f" for="trQuadro">Quadro lido<select id="trQuadro"><option value="">Carregando quadros…</option></select></label>
         <label class="f" for="trCli">Cartões desse quadro vão para<select id="trCli"></select></label><div class="acts" style="margin-top:6px"><span class="note" id="trSt">Trello: conectando…</span><div class="r"><button type="button" class="btn ghost sm" id="trAtt">Atualizar agora</button></div></div>
         <label class="f" for="cfPausaTR" style="flex-direction:row;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" id="cfPausaTR" style="width:18px;height:18px"> Pausar o Trello (os cartões somem do app até reativar)</label></div>
+      <div class="intc" id="intClaude"><div class="inth"><b>Claude</b><span class="note">Adicionar dados conversando com o Claude</span></div>
+        <ol class="passos">
+          <li>Toque em <b>Copiar instruções</b> e cole no começo de uma conversa com o Claude.</li>
+          <li>Peça o que quer adicionar (lançamentos, investimentos, itens de uma lista) ou mande prints e planilhas.</li>
+          <li>O Claude devolve um bloco de dados: copie o bloco inteiro e cole abaixo.</li>
+          <li>O Aurum mostra o que vai entrar. Nada é gravado antes de você confirmar, e nada é apagado.</li>
+        </ol>
+        <div class="acts" style="margin-top:0"><button type="button" class="btn ghost sm" id="clCopia">Copiar instruções</button><span class="note" id="clCopiaN" role="status" aria-live="polite"></span></div>
+        <textarea id="clInstr" class="cltxt" hidden readonly aria-label="Instruções para o Claude"></textarea>
+        <label class="f" for="clTexto">Bloco gerado pelo Claude<textarea id="clTexto" class="cltxt" spellcheck="false" placeholder='{"app":"Aurum","tipo":"pacote", …}'></textarea></label>
+        <div class="acts" style="margin-top:0"><button type="button" class="btn sm" id="clLer">Conferir bloco</button></div>
+        <div id="clResumo" class="note" role="status" aria-live="polite"></div>
+        <label class="f chkl" for="clPula" id="lClPula" hidden><input type="checkbox" id="clPula" checked> <span id="clPulaT"></span></label>
+        <div class="acts" id="clActs" hidden><div class="r"><button type="button" class="btn ghost" id="clCanc">Cancelar</button><button type="button" class="btn" id="clOk">Adicionar ao app</button></div></div>
+      </div>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8c">Fechar</button></div></div>
     </div>
     <div id="cfApp" class="cfsec" hidden>
@@ -413,6 +427,29 @@
   </form>
 </div>
 
+<div class="view" id="v-desejos" hidden>
+  <div class="top">
+    <h2 class="vt sr">Lista de desejos</h2>
+    <div class="subtabs" id="dTabs" role="group" aria-label="Listas"></div>
+    <div class="nav"><button type="button" class="btn ghost" id="dEdLista">Editar lista</button><button type="button" class="btn" id="dNovoItem">+ Item</button></div>
+  </div>
+  <section class="hero eq4" aria-label="Resumo da lista">
+    <div class="card big"><div class="lbl">Total estimado</div><div class="val" id="dTot"></div><div class="note" id="dTotN"></div></div>
+    <div class="card"><div class="lbl">Já comprado</div><div class="val" id="dCom"></div><div class="note" id="dComN"></div></div>
+    <div class="card"><div class="lbl">Falta comprar</div><div class="val" id="dFal"></div><div class="note" id="dFalN"></div></div>
+    <div class="card"><div class="lbl" id="dPctL">Apartamento mobiliado</div><div class="pctbox"><div class="anel" id="dAnel" role="img"></div><div class="note" id="dPctN"></div></div></div>
+  </section>
+  <section class="two">
+    <div class="card"><div class="head"><h2 id="dGrT">Por ambiente</h2></div><div class="leg"><span class="m">Já comprado</span><span>Falta comprar</span></div><div id="dGr" class="dgr"></div></div>
+    <div class="card"><div class="head"><h2>Dá para comprar este mês?</h2></div><div id="dDiag"></div></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>Itens</h2><div class="dfil"><label class="f" for="dFStatus"><span class="sr">Status</span><select id="dFStatus"><option value="">Todos</option><option value="pendente">Falta comprar</option><option value="comprado">Já comprado</option></select></label><label class="f" for="dFAmb"><span class="sr" id="dFAmbL">Ambiente</span><select id="dFAmb"></select></label></div></div>
+    <p class="note" style="margin:0 0 8px">Toque no nome, no ambiente ou no valor para editar. O status abre a compra.</p>
+    <div class="dtab" id="dTab" role="table" aria-label="Itens da lista"></div>
+  </section>
+</div>
+
 <div class="view" id="v-financiamento" hidden>
   <div class="top">
     <div><h2 class="vt sr">Financiamento do apartamento</h2></div>
@@ -482,6 +519,63 @@
   </form>
 </div>
 
+<div class="ov" id="ovCat" hidden>
+  <form class="dlg" id="formCat" role="dialog" aria-modal="true" aria-labelledby="dtCat" autocomplete="off">
+    <h2 id="dtCat">Categorias</h2>
+      <p class="note" style="margin:0">Renomear uma categoria atualiza os lançamentos que já a usam. Só dá para excluir categorias sem lançamentos. As marcadas com cadeado são usadas pelos cálculos do app.</p>
+      <div class="cf2"><div><b>Saídas</b><div id="catSai" class="catl"></div><div class="catadd"><input id="catSaiN" maxlength="30" placeholder="Nova categoria de saída" aria-label="Nova categoria de saída"><button type="button" class="btn ghost sm" id="catSaiA">Adicionar</button></div></div>
+      <div><b>Entradas</b><div id="catEnt" class="catl"></div><div class="catadd"><input id="catEntN" maxlength="30" placeholder="Nova categoria de entrada" aria-label="Nova categoria de entrada"><button type="button" class="btn ghost sm" id="catEntA">Adicionar</button></div></div></div>
+    <div class="err" id="errCat" role="alert"></div>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancCat">Cancelar</button><button type="submit" class="btn" id="salvarCat">Salvar categorias</button></div></div>
+  </form>
+</div>
+<div class="ov" id="ovD1" hidden>
+  <form class="dlg" id="formD1" role="dialog" aria-modal="true" aria-labelledby="dtD1" autocomplete="off">
+    <h2 id="dtD1">Novo item</h2>
+    <label class="f" for="diNome">Produto<input id="diNome" required maxlength="80"></label>
+    <div class="f2">
+      <label class="f" for="diAmb"><span id="diAmbL">Ambiente</span><input id="diAmb" list="diAmbList" maxlength="40"></label>
+      <label class="f" for="diVal">Valor aproximado (R$)<input id="diVal" inputmode="decimal"></label>
+    </div>
+    <datalist id="diAmbList"></datalist>
+    <label class="f" for="diLink">Link de uma opção (opcional)<input id="diLink" type="url" maxlength="400" placeholder="https://"></label>
+    <div class="err" id="errD1" role="alert"></div>
+    <div class="acts"><button type="button" class="btn danger" id="delD1" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="cancD1">Cancelar</button><button type="submit" class="btn" id="salvarD1">Salvar</button></div></div>
+  </form>
+</div>
+<div class="ov" id="ovD2" hidden>
+  <form class="dlg" id="formD2" role="dialog" aria-modal="true" aria-labelledby="dtD2" autocomplete="off">
+    <h2 id="dtD2">Marcar como comprado</h2>
+    <p class="note" id="dcItem" style="margin:0"></p>
+    <div class="f2">
+      <label class="f" for="dcVal">Quanto custou (R$)<input id="dcVal" inputmode="decimal" required></label>
+      <label class="f" for="dcData">Data da compra<input id="dcData" type="date" required></label>
+    </div>
+    <fieldset class="f seg"><legend>Forma de pagamento</legend>
+      <label><input type="radio" name="dcForma" value="avista" checked> À vista (Pix, débito, dinheiro)</label>
+      <label><input type="radio" name="dcForma" value="cartao"> Cartão de crédito</label>
+    </fieldset>
+    <label class="f" for="dcParc" id="dcParcL" hidden>Em quantas vezes<select id="dcParc"></select></label>
+    <label class="f chkl" for="dcLanca" id="dcLancaL"><input type="checkbox" id="dcLanca" checked> <span>Lançar como saída paga em Receitas e despesas</span></label>
+    <p class="note" id="dcNota" style="margin:0"></p>
+    <div class="err" id="errD2" role="alert"></div>
+    <div class="acts"><button type="button" class="btn danger" id="desfazD2" hidden>Voltar para “falta comprar”</button><div class="r"><button type="button" class="btn ghost" id="cancD2">Cancelar</button><button type="submit" class="btn" id="salvarD2">Confirmar compra</button></div></div>
+  </form>
+</div>
+<div class="ov" id="ovD3" hidden>
+  <form class="dlg" id="formD3" role="dialog" aria-modal="true" aria-labelledby="dtD3" autocomplete="off">
+    <h2 id="dtD3">Nova lista</h2>
+    <label class="f" for="dlNome">Nome da lista<input id="dlNome" required maxlength="40" placeholder="Ex.: Viagem, Livros, Setup de trabalho"></label>
+    <div class="f2">
+      <label class="f" for="dlGrupo">Como agrupar os itens<input id="dlGrupo" maxlength="24" placeholder="Ex.: Ambiente, Categoria"></label>
+      <label class="f" for="dlCat">Categoria das compras à vista<input id="dlCat" maxlength="30" list="dlCatList"></label>
+    </div>
+    <datalist id="dlCatList"></datalist>
+    <label class="f" for="dlPct">Nome do indicador de progresso<input id="dlPct" maxlength="40" placeholder="Ex.: Lista concluída"></label>
+    <div class="err" id="errD3" role="alert"></div>
+    <div class="acts"><button type="button" class="btn danger" id="delD3" hidden>Excluir lista</button><div class="r"><button type="button" class="btn ghost" id="cancD3">Cancelar</button><button type="submit" class="btn" id="salvarD3">Salvar</button></div></div>
+  </form>
+</div>
 <div class="ov" id="ov3" hidden>
   <form class="dlg" id="form3" role="dialog" aria-modal="true" aria-labelledby="dt3" autocomplete="off">
     <h2 id="dt3">Investimento</h2>
@@ -553,6 +647,7 @@
 <script src="js/inicio.js"></script>
 <script src="js/previsao-busca.js"></script>
 <script src="js/clientes-recap.js"></script>
+<script src="js/desejos.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/inicializacao.js"></script>
 </body>

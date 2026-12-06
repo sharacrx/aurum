@@ -48,6 +48,7 @@ function row(d,full){
   if(d.parc)m.appendChild(el("span","chip cat","parcela "+d.parc+(typeof cfg.prazo==="number"?"/"+cfg.prazo:"")));
   if(d.pagoEm&&d.status==="pago")m.appendChild(el("span","chip cat","pago em "+d.pagoEm.split("-").reverse().join("/")));
   if(d.ativo)m.appendChild(el("span","chip cat",d.ativo));
+  if(d.desejoId&&typeof desListas!=="undefined"){var dl=listasDes().filter(function(x){return x.id===(d.lista||"enxoval")})[0];m.appendChild(el("span","chip inv","Lista: "+(dl?dl.nome:"desejos")))}
   if(d.ativoId&&typeof carteira!=="undefined"){var av=carteira.filter(function(x){return x.id===d.ativoId})[0];if(av)m.appendChild(el("span","chip inv","→ "+av.nome))}
   b.appendChild(m);b.addEventListener("click",function(){openDlg(d)});
   var a;
@@ -127,14 +128,15 @@ function year(){
 
 /* ---------- áreas, avisos e financiamento ---------- */
 var conta={},cfg={},finVis="ano",cxView="obra",finAno=new Date().getFullYear();
-var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao"];
+var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao","desejos"];
+var ultimaOrg="organizacao";
 var MES3=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 var ultimaFin="receitas";
 function marcaBnav(){var a=document.body.dataset.area;["bnIni","bnFin","bnOrg"].forEach(function(id){var b=$(id);if(b){var on=b.dataset.a===a;b.setAttribute("aria-current",on?"page":"false")}})}
 function route(){
   var h=(location.hash||"").replace("#","");if(VIEWS.indexOf(h)<0)h="inicio";
   VIEWS.forEach(function(v){$("v-"+v).hidden=(v!==h);var t=$("tab-"+v);if(t)t.setAttribute("aria-current",v===h?"page":"false")});
-  document.body.dataset.view=h;document.body.dataset.area=h==="inicio"?"ini":h==="organizacao"?"org":"fin";if(document.body.dataset.area==="fin")ultimaFin=h;marcaBnav();if(h==="inicio"){renderIni();if(typeof reinicia==="function")reinicia()}if(typeof renderAlert==="function")renderAlert();
+  document.body.dataset.view=h;document.body.dataset.area=h==="inicio"?"ini":(h==="organizacao"||h==="desejos")?"org":"fin";if(document.body.dataset.area==="fin")ultimaFin=h;if(document.body.dataset.area==="org")ultimaOrg=h;if(h==="desejos"&&typeof renderDesejos==="function")renderDesejos();marcaBnav();if(h==="inicio"){renderIni();if(typeof reinicia==="function")reinicia()}if(typeof renderAlert==="function")renderAlert();
 }
 VIEWS.forEach(function(v){if($("tab-"+v))$("tab-"+v).addEventListener("click",function(){location.hash=v;route()})});
 window.addEventListener("hashchange",route);
@@ -165,22 +167,12 @@ var APP_NATIVO=!!(window.AURUM_NATIVO);
 function horaAviso(){var h=perfil&&perfil.horaAviso;return typeof h==="string"&&/^\d{2}:\d{2}$/.test(h)?h:"08:00"}
 function notifLigada(){return !(perfil&&perfil.notifAparelho===false)}
 
-/* caixinha de status (confirmações rápidas): toast("Configurações salvas") · toast("Algo deu errado","erro") */
-var toastTm=null;
-function toast(texto,tipo){
-  var t=$("toast");
-  if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");document.body.appendChild(t)}
-  t.className="toast "+(tipo==="erro"?"erro":"ok");t.textContent="";
-  var ic=document.createElement("span");ic.className="ti";ic.setAttribute("aria-hidden","true");ic.textContent=tipo==="erro"?"!":"✓";t.appendChild(ic);
-  t.appendChild(document.createTextNode(texto));t.hidden=false;void t.offsetWidth;t.classList.add("on");
-  clearTimeout(toastTm);toastTm=setTimeout(function(){t.classList.remove("on");setTimeout(function(){t.hidden=true},260)},2600);
-}
 
 
 /* ===== Gastos x renda do mês: quanto cada categoria levou da renda e uma leitura com a regra 50/30/20 =====
    Regra 50/30/20 (Elizabeth Warren, "All Your Worth", 2005): até 50% da renda no essencial, até 30% no estilo de vida
    e pelo menos 20% para o futuro (investir, reserva, quitar dívidas). */
-var GRP_ESSENCIAL=/gasto fixo|alimenta|mercado|celular|internet|apartamento|moradia|aluguel|estud|educa|transporte|saude|saúde|farm|mei|conta/i;
+var GRP_ESSENCIAL=/enxoval|gasto fixo|alimenta|mercado|celular|internet|apartamento|moradia|aluguel|estud|educa|transporte|saude|saúde|farm|mei|conta/i;
 function grupoGasto(cat){if(cat==="Investimento")return "fut";return GRP_ESSENCIAL.test(cat||"")?"ess":"est"}
 function renderGastosRenda(s){
   var box=$("gRenda"),lt=$("gLeitura");if(!box)return;box.textContent="";lt.textContent="";
@@ -219,6 +211,10 @@ function renderGastosRenda(s){
   if(amb.length)fr.push((amb.length>1?"A fatura do cartão e as transferências contam":amb[0]==="Cartão"?"A fatura do cartão conta":"As transferências contam")+" como estilo de vida aqui. Se tiverem gastos essenciais (mercado, farmácia, contas da casa), o essencial real é maior e o estilo de vida, menor.");
   fr.push("Sugestão para os próximos meses com essa renda: até "+money(renda*0.5)+" no essencial, até "+money(renda*0.3)+" no estilo de vida e pelo menos "+money(renda*0.2)+" investido.");
   fr.forEach(function(t){dv.appendChild(el("p",null,t))});
+  if(mes===nowMes()){if(typeof diagDesejos==="function"&&desItens.some(function(x){return x.status!=="comprado"})){
+    var dd=diagDesejos(null),pl=el("p","dlinha");
+    pl.appendChild(document.createTextNode(dd.sem?"":dd.cabem.length?"Lista de desejos: com o lucro de agora dá para comprar à vista "+plural(dd.cabem.length,"item","itens")+" (até "+money(Math.max(0,dd.disp))+"). ":"Lista de desejos: este mês o melhor é aguardar para comprar. "));
+    var lk=el("button","btn ghost sm","Ver lista");lk.type="button";lk.addEventListener("click",function(){irPara("desejos")});pl.appendChild(lk);if(!dd.sem)dv.appendChild(pl)}}
   dv.appendChild(el("p","note","Base: regra 50/30/20 (Elizabeth Warren, All Your Worth, 2005). É um ponto de partida, não uma regra fixa: com renda variável de freela, vale montar primeiro a reserva de emergência."));
   lt.appendChild(dv);
 }

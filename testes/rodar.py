@@ -219,6 +219,16 @@ with sync_playwright() as p:
             ok(pg.evaluate("docs.length")==n0 and pg.evaluate("itensDe('enxoval')[0].compra.parcelas")==3,'pc: compra no cartão não vira saída e guarda as parcelas')
             pg.click('#dTab .dr:not(.dh) .dst');pg.wait_for_selector('#ovD2:not([hidden])');pg.click('#desfazD2');pg.click('#desfazD2');pg.wait_for_timeout(800)
             ok(pg.evaluate("itensDe('enxoval')[0].status")=='pendente','pc: desfazer compra volta para falta comprar')
+            # + no fim do ambiente já preenche o ambiente
+            pg.evaluate("[].filter.call(document.querySelectorAll('#dTab .dadd'),function(b){return b.textContent.indexOf('Quarto')>-1})[0].click()");pg.wait_for_timeout(200)
+            ok(pg.is_visible('#ovD1') and pg.evaluate("$('diAmb').value")=='Quarto','pc: + no fim do ambiente abre item novo já em Quarto')
+            pg.fill('#diNome','Abajur');pg.fill('#diVal','80');pg.click('#salvarD1');pg.wait_for_timeout(700)
+            ok(pg.evaluate("itensDe('enxoval').some(function(x){return x.nome==='Abajur'&&x.ambiente==='Quarto'})"),'pc: item novo entra no ambiente certo')
+            # voltar ao topo
+            pg.evaluate("window.scrollTo(0,2000)");pg.wait_for_timeout(400)
+            ok(pg.is_visible('#topoBtn'),'pc: botão de voltar ao topo aparece ao rolar')
+            pg.click('#topoBtn');pg.wait_for_timeout(900)
+            ok(pg.evaluate("window.scrollY")<5,'pc: voltar ao topo leva para o início da tela')
             # nova lista pelo +
             pg.click('#dTabs .tabmais');pg.wait_for_selector('#ovD3:not([hidden])');pg.fill('#dlNome','Setup de trabalho');pg.click('#salvarD3');pg.wait_for_timeout(800)
             ok(pg.evaluate("listaAtual().nome")=='Setup de trabalho' and 'Setup de trabalho' in pg.inner_text('#dTabs'),'pc: nova lista criada pelo +')
@@ -280,6 +290,8 @@ with sync_playwright() as p:
             pg.evaluate("irPara('desejos')");pg.wait_for_timeout(500)
             ok(pg.evaluate("document.documentElement.scrollWidth")<=360,'cel 360: lista de desejos cabe na tela')
             pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-desejos.png'),full_page=True)
+            pg.evaluate("irPara('inicio')");pg.wait_for_timeout(300);pg.evaluate("window.scrollTo(0,3000)");pg.wait_for_timeout(400)
+            ok(not pg.is_visible('#topoBtn'),'cel: sem botão de topo na tela de boas-vindas')
         ok(not erros,nome+': sem erros de código '+str(erros[:3]))
         ctx.close()
     b.close()

@@ -68,7 +68,9 @@ function demLinha(d,mostraCli){
   if(d.cu)m.appendChild(el("span","chip cat",(d.src||"ClickUp")+(d.manual?" · movida aqui":d.cuStatus?" · "+d.cuStatus:"")));
   if(d.cu){b.setAttribute("aria-label","Abrir no "+(d.src||"ClickUp")+": "+d.titulo);b.addEventListener("click",function(){if(/^https:\/\//.test(d.url||""))window.open(d.url,"_blank","noopener")})}
   else b.addEventListener("click",function(){openDem(d)});
-  b.appendChild(m);r.appendChild(b);return r;
+  b.appendChild(m);r.appendChild(b);
+  if(typeof ligaMenuCtx==="function")ligaMenuCtx(r,function(){return menuDem(d)});
+  return r;
 }
 /* cor de cada cliente: aba, quadro e calendário */
 var CORES_CLI=[["#c0563f","Terracota"],["#c98a14","Mostarda"],["#4f8a3c","Verde"],["#2a8c86","Petróleo"],["#3f6fb5","Azul"],["#7a58b8","Roxo"],["#c04f86","Rosa"],["#7d6b5d","Café"]];

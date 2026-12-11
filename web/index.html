@@ -240,7 +240,7 @@
 <div class="ov" id="ov8" hidden>
   <form class="dlg" id="form8" role="dialog" aria-modal="true" aria-labelledby="dt8" autocomplete="off" style="max-width:600px">
     <h2 id="dt8">Configurações</h2>
-    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button><button type="button" class="stab" id="cf-app" aria-pressed="false">Sobre o app</button></div>
+    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-orc" aria-pressed="false">Orçamento</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button><button type="button" class="stab" id="cf-atl" aria-pressed="false">Atalhos</button><button type="button" class="stab" id="cf-app" aria-pressed="false">Sobre o app</button></div>
     <div id="cfSobre" class="cfsec">
       <label class="f" for="smNome">Seu nome (a estrela te chama assim)<input id="smNome" maxlength="40" placeholder="ex.: Ana" autocomplete="given-name"></label>
       <label class="f" for="smNasc">Data de nascimento (pra estrela lembrar do seu aniversário)<input id="smNasc" type="date"></label>
@@ -309,6 +309,25 @@
       <div id="appInfo" class="appinfo"><div class="appstar" aria-hidden="true"><svg viewBox="0 0 40 40"><polygon points="20,6 25.6,13.3 34.3,16.4 29,23.9 28.8,33.1 20,30.5 11.2,33.1 11,23.9 5.7,16.4 14.4,13.3" fill="#f6c945" stroke="#f6c945" stroke-width="4.5" stroke-linejoin="round"/></svg></div><div><b>Aurum</b><div class="note">Finanças e organização de demandas</div></div></div>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8e">Fechar</button></div></div>
     </div>
+    <div id="cfOrc" class="cfsec" hidden>
+      <h3 class="cfh" style="margin-top:0">Divisão do orçamento</h3>
+      <p class="note" style="margin:0">O padrão é 50/30/20. Mude como fizer sentido para você: o gráfico de gastos x renda passa a usar a sua divisão.</p>
+      <div class="orc3">
+        <label class="f" for="orEss">Essencial (%)<input id="orEss" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+        <label class="f" for="orEst">Estilo de vida (%)<input id="orEst" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+        <label class="f" for="orFut">Futuro, investir (%)<input id="orFut" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+      </div>
+      <p class="note" id="orSoma" role="status" aria-live="polite" style="margin:0"></p>
+      <h3 class="cfh">Cada categoria conta como</h3>
+      <div id="orGrp" class="orgrp"></div>
+      <div class="acts"><button type="button" class="btn ghost" id="orPad">Voltar ao 50/30/20</button><div class="r"><button type="button" class="btn ghost" id="canc8f">Fechar</button></div></div>
+    </div>
+    <div id="cfAtl" class="cfsec" hidden>
+      <h3 class="cfh" style="margin-top:0">Atalhos no computador</h3>
+      <dl class="atl" id="atlL"></dl>
+      <p class="note" style="margin:0">Os atalhos não funcionam enquanto você digita num campo.</p>
+      <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8g">Fechar</button></div></div>
+    </div>
     <div id="cfAce" class="cfsec" hidden>
       <label class="f" for="cfSemAnim" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfSemAnim" style="width:18px;height:18px"> Pausar animações (estrela parada, sem transições)</label>
       <label class="f" for="cfBalao" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfBalao" style="width:18px;height:18px"> O balão da estrela só troca de recado quando eu tocar</label>
@@ -317,6 +336,10 @@
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8d">Fechar</button></div></div>
     </div>
     <div id="cfExp" class="cfsec" hidden>
+      <h3 class="cfh" style="margin-top:0">Lembrete de backup</h3>
+      <div class="bkrow"><label class="f chkl" for="bkOn"><input type="checkbox" id="bkOn"> Avisar todo mês, no dia</label><input id="bkDia" type="number" inputmode="numeric" min="1" max="28" step="1" aria-label="Dia do mês do lembrete de backup"></div>
+      <p class="note" id="bkN" style="margin:0"></p>
+      <h3 class="cfh">Baixar meus dados</h3>
       <p class="note" style="margin:0">Gere uma cópia dos seus dados. As planilhas (CSV) abrem no Excel e no Google Planilhas; o backup completo (JSON) guarda tudo, inclusive contrato, metas e textos personalizados.</p>
       <div class="explist">
         <div class="expi"><div><b>Lançamentos</b><div class="note" id="exN1"></div></div><button type="button" class="btn ghost sm" data-exp="lanc">Baixar CSV</button></div>
@@ -349,6 +372,7 @@
     <h3 class="cfh">Novas demandas</h3><div id="avNov" class="list"></div>
     <h3 class="cfh">Pagamentos</h3><div id="avPag" class="list"></div>
     <h3 class="cfh">Entregas</h3><div id="avDem" class="list"></div>
+    <div id="avBkpBox" hidden><h3 class="cfh">Backup</h3><div id="avBkp" class="list"></div></div>
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc9">Fechar</button></div></div>
   </div>
 </div>
@@ -662,6 +686,7 @@
 <script src="js/clientes-recap.js"></script>
 <script src="js/desejos.js"></script>
 <script src="js/preferencias.js"></script>
+<script src="js/orcamento-atalhos.js"></script>
 <script src="js/inicializacao.js"></script>
 </body>
 </html>

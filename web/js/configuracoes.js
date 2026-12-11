@@ -30,7 +30,7 @@ function cfgLista(){
   });
 }
 var perfil={},catDraft=null;
-function cfAba(w){var fm=$("form8");if(fm)fm.scrollTop=0;var M={sobre:"cfSobre",pers:"cfPers",int:"cfInt",exp:"cfExp",ace:"cfAce",app:"cfApp"};Object.keys(M).forEach(function(k){$(M[k]).hidden=k!==w;$("cf-"+k).setAttribute("aria-pressed",k===w)});if(w==="exp")expInfo();if(w==="int"||w==="ace")prefsNoForm()}
+function cfAba(w){var fm=$("form8");if(fm)fm.scrollTop=0;var M={sobre:"cfSobre",pers:"cfPers",orc:"cfOrc",int:"cfInt",exp:"cfExp",ace:"cfAce",atl:"cfAtl",app:"cfApp"};if(typeof CF_EXTRA!=="undefined")Object.assign(M,CF_EXTRA);Object.keys(M).forEach(function(k){$(M[k]).hidden=k!==w;$("cf-"+k).setAttribute("aria-pressed",k===w)});if(w==="exp"){expInfo();if(typeof bkForm==="function")bkForm()}if(w==="orc"&&typeof orcForm==="function")orcForm();if(w==="atl"&&typeof atlForm==="function")atlForm();if(w==="int"||w==="ace")prefsNoForm()}
 $("cf-int").addEventListener("click",function(){cfAba("int")});
 $("cf-ace").addEventListener("click",function(){cfAba("ace")});
 $("cf-app").addEventListener("click",function(){cfAba("app")});
@@ -135,9 +135,9 @@ function csv(cab,linhas){return "﻿"+[cab].concat(linhas).map(function(l){retur
 function sem(o){var c=Object.assign({},o);delete c.id;delete c.parc;return c}
 function baixar(nome,conteudo){
   var msg=$("expMsg");msg.textContent="Preparando "+nome+"…";
-  claude.use("downloads").then(function(dl){
-    if(!dl){msg.textContent="Esta visualização não permite baixar arquivos. Abra o app em claude.ai no navegador para exportar.";return}
-    return dl.save({filename:nome,data:conteudo}).then(function(){msg.textContent="Arquivo "+nome+" enviado para download."}).catch(function(e){var c=e&&e.code;
+  return claude.use("downloads").then(function(dl){
+    if(!dl){msg.textContent="Esta visualização não permite baixar arquivos. Abra o app em claude.ai no navegador para exportar.";return false}
+    return dl.save({filename:nome,data:conteudo}).then(function(){msg.textContent="Arquivo "+nome+" enviado para download.";return true}).catch(function(e){var c=e&&e.code;
       msg.textContent=c==="declined"?"Download cancelado.":c==="rate_limited"?"Já há um download aguardando confirmação. Tente em instantes.":c==="host_unavailable"?"Este app não salva arquivos. Abra em um navegador ou computador.":"Não foi possível baixar ("+(c||"erro")+")."});
   }).catch(function(){msg.textContent="Download indisponível nesta visualização."});
 }
@@ -147,7 +147,9 @@ var EXP={
   inv:function(){var L=[];carteira.forEach(function(c){L.push(["Investimento",c.nome,c.tipo||"",typeof c.saldo==="number"?c.saldo:"",c.data||""])});metas.forEach(function(m){L.push(["Meta",m.nome,"",m.alvo,m.prazo])});Object.keys(hist).sort().forEach(function(k){L.push(["Saldo do mês",k,"",hist[k],""])});return ["aurum-investimentos.csv",csv(["Registro","Nome","Tipo","Valor (R$)","Data ou prazo"],L)]},
   json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos),avisosVistos:avVistos,mural:muralNotas,ordemClientes:ordemCli};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
 };
-document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("click",function(){var r=EXP[b.dataset.exp]();baixar(r[0],r[1])})});
+/* o backup completo também registra a data (para o lembrete mensal) */
+function baixarBackup(){var r=EXP.json();return baixar(r[0],r[1]).then(function(ok){if(ok&&typeof backupFeito==="function")backupFeito();return ok})}
+document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("click",function(){if(b.dataset.exp==="json"){baixarBackup();return}var r=EXP[b.dataset.exp]();baixar(r[0],r[1])})});
 
 /* desfazer */
 var toastFn=null,toastTm=null;
@@ -172,7 +174,11 @@ function excluir(itens,rotulo,depois,aposDesfazer){
 function chegouEm(ms){var d=difDiasAv(new Date(ms),today());return d<=0?"chegou hoje":d===1?"chegou ontem":"chegou há "+d+" dias · some em breve"}
 function difDiasAv(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/86400000)}
 function renderAvisos(){
-  var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length;
+  var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),Lb=avBackupSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length+Lb.filter(novaNaoLida).length;
+  var bb=$("avBkp");bb.textContent="";$("avBkpBox").hidden=!Lb.length;
+  Lb.forEach(function(x){var lido=avLido(x.k),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,"Hora do backup do mês"));if(lido)t.appendChild(el("span","lt","lido"));
+    t.appendChild(el("span","q",perfil.ultimoBackup?"último: "+brD(perfil.ultimoBackup):"nenhum backup ainda"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
+    var b=el("button","btn ghost sm","Baixar backup agora");b.type="button";b.addEventListener("click",function(){baixarBackup().then(function(ok){if(ok)toast("Backup baixado")})});r.appendChild(b);bb.appendChild(r)});
   var bn=$("avNov");bn.textContent="";if(!Ln.length)bn.appendChild(el("div","vazio","Nenhuma demanda nova do ClickUp ou do Trello nos últimos 3 dias."));
   Ln.forEach(function(x){var lido=avLido(x.k),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+(x.d.clienteId?cliNome(x.d.clienteId):(x.d.src||"ClickUp"))));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q",x.d.prazo?"entrega "+brD(x.d.prazo)+" · "+quando(nDias(x.d.prazo)):"sem prazo"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
@@ -199,7 +205,7 @@ $("avBtn").addEventListener("click",function(){
 $("canc9").addEventListener("click",function(){$("ov9").hidden=true});
 $("avLer").addEventListener("click",function(){
   if(!db){aviso("O banco de dados não está disponível agora.");return}
-  var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")})).concat(avNovasSino().map(function(x){return x.k}));
+  var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")})).concat(avNovasSino().map(function(x){return x.k})).concat(avBackupSino().map(function(x){return x.k}));
   /* soma às marcações que já existiam (não substitui) e guarda o momento: o que chegou até agora conta como lido em todos os aparelhos,
      mesmo o que este aparelho ainda não tinha recebido */
   ks.forEach(function(k){avLidos[k]=1});avLidoAte=Date.now();avAbertoAte=Math.max(avAbertoAte,avLidoAte);renderAlert();renderAvisos();

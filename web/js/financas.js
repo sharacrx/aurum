@@ -133,7 +133,7 @@ function renderInv(){
     if(falta>0&&meses>0)txt+=" · faltam "+money(falta)+": cerca de "+money(precisa)+" por mês (ritmo recente: "+money(rit)+")";
     else if(falta>0)txt+=" · faltam "+money(falta);
     box.appendChild(el("div","note",txt));mb.appendChild(box);
-    if(typeof ligaMenuCtx==="function")ligaMenuCtx(box,function(){return [{t:"Editar meta",fn:function(){openMeta(g)}},av?{t:"Abrir "+av.nome,fn:function(){openAtivo(av)}}:{t:"Escolher o investimento",fn:function(){openMeta(g);$("mAtv").focus()}}]});
+    if(typeof ligaMenuCtx==="function")ligaMenuCtx(box,function(){return {titulo:g.nome,itens:[{t:"Editar meta",fn:function(){openMeta(g)}},av?{t:"Abrir "+av.nome,fn:function(){openAtivo(av)}}:{t:"Escolher o investimento",fn:function(){openMeta(g);$("mAtv").focus()}}]}});
     marcosMeta(g,pc0);
   });
   // aportes por tipo
@@ -172,10 +172,10 @@ $("aRende").addEventListener("change",function(){if($("aRende").value==="cdi"&&!
 $("aTaxa").addEventListener("input",rendeCampos);$("aSaldo").addEventListener("input",rendeCampos);$("aData").addEventListener("change",rendeCampos);
 /* menu de clique direito de um investimento */
 function menuAtivo(x){
-  return [{t:"Atualizar saldo do banco",fn:function(){openAtivo(x)}},
+  return {titulo:x.nome,itens:[{t:"Atualizar saldo do banco",fn:function(){openAtivo(x)}},
     {t:"Nova aplicação",fn:function(){openDlg(null,false,null,"saida");$("fCat").value="Investimento";$("fDesc").value=x.nome;camposLigados();$("fAtv").value=x.id}},
     {t:"Novo resgate ou provento",fn:function(){openDlg(null,false,null,"entrada");$("fCat").value="Investimentos";camposLigados();$("fAtv").value=x.id}},
-    {sep:true},{t:"Editar “Como rende”",fn:function(){openAtivo(x);$("aRende").focus()}}];
+    {sep:true},{t:"Editar “Como rende”",fn:function(){openAtivo(x);$("aRende").focus()}}]};
 }
 function guardarHist(lista,mesSaldo){
   var tot=lista.reduce(function(t,x){return t+saldoHoje(x)},0),m=mesSaldo||nowMes();
@@ -331,11 +331,19 @@ function avNovasSino(){
   return R.filter(function(x){return x.em>lim}).sort(function(a,b){return b.em-a.em});
 }
 function novaNaoLida(x){return !avLido(x.k)}
+/* lembrete mensal de backup (Configurações › Dados): chega no dia escolhido se ainda não houve backup desde então */
+function avBackupSino(){
+  if(!perfil||perfil.backupLembrete===false||!db)return [];
+  var t=today(),dia=Math.min(28,Math.max(1,+perfil.backupDia||1)),m=t.getFullYear()+"-"+pad(t.getMonth()+1),marco=m+"-"+pad(dia);
+  if(isoHoje()<marco||(perfil.ultimoBackup||"")>=marco)return [];
+  var k="b:"+m;if(!avVistos[k]){avVistos[k]=Date.now();clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
+  return avVistos[k]>Date.now()-AV_DIAS*86400000?[{k:k,em:avVistos[k]}]:[];
+}
 function avPagSino(){return avRecentes(avisosPag(),"p")}
 function avDemSino(){return avRecentes(avisosDem(),"d")}
 function renderAlert(){
   var box=$("alerta");box.textContent="";
-  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.filter(function(x){return avNovoNoSino(avKey(x,"p"))}).length+Ld.filter(function(x){return avNovoNoSino(avKey(x,"d"))}).length+avNovasSino().filter(function(x){return novaNaoLida(x)&&avNovoNoSino(x.k)}).length;
+  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.filter(function(x){return avNovoNoSino(avKey(x,"p"))}).length+Ld.filter(function(x){return avNovoNoSino(avKey(x,"d"))}).length+avNovasSino().concat(avBackupSino()).filter(function(x){return novaNaoLida(x)&&avNovoNoSino(x.k)}).length;
   $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos: "+tot+(tot===1?" não lido":" não lidos"):"Avisos");
   if(!$("ov9").hidden)renderAvisos();
   /* a faixa mostra só o que vence até amanhã (ou já venceu); o resto fica no sino */
@@ -718,13 +726,13 @@ function dataPrevista(d){
   var q=d.mes.split("-"),ult=new Date(+q[0],+q[1],0).getDate(),dd=d.dia!=null?Math.min(d.dia,ult):ult;
   var iso=d.mes+"-"+pad(dd),h=isoHoje();return iso>h?h:iso;
 }
-function abreFecharMes(){
-  var L=of(mes).filter(function(d){return !isPago(d)&&typeof d.valor==="number"}).sort(byDia);
+function abreFecharMes(so){
+  var L=Array.isArray(so)?so:of(mes).filter(function(d){return !isPago(d)&&typeof d.valor==="number"}).sort(byDia);
   var box=$("fmL");box.textContent="";$("errFm").textContent="";
-  $("dtFm").textContent="Fechar "+label(mes).toLowerCase();
+  $("dtFm").textContent=Array.isArray(so)?(L[0]&&L[0].tipo==="entrada"?"Marcar como recebido":"Marcar como pago"):"Fechar "+label(mes).toLowerCase();
   if(!L.length){$("fmN").textContent="Nada em aberto neste mês. Tudo já foi marcado como pago ou recebido.";$("salvarFm").hidden=true}
   else{
-    $("fmN").textContent=plural(L.length,"lançamento ainda em aberto","lançamentos ainda em aberto")+". A data prevista já vem preenchida: ajuste o que for preciso e marque de uma vez.";
+    $("fmN").textContent=Array.isArray(so)?"A data não precisa ser hoje: escolha quando foi.":plural(L.length,"lançamento ainda em aberto","lançamentos ainda em aberto")+". A data prevista já vem preenchida: ajuste o que for preciso e marque de uma vez.";
     $("salvarFm").hidden=false;
     L.forEach(function(d){
       var r=el("div","fmr");r.dataset.id=d.id;
@@ -739,7 +747,7 @@ function abreFecharMes(){
 }
 function fmConta(){var n=$("fmL").querySelectorAll(".fmk:checked").length;$("salvarFm").disabled=!n;$("salvarFm").textContent=n?"Marcar "+n+(n===1?" lançamento":" lançamentos"):"Nada marcado"}
 function fechaFm(){$("ovFm").hidden=true}
-$("fechaMes").addEventListener("click",abreFecharMes);
+$("fechaMes").addEventListener("click",function(){abreFecharMes()});
 $("cancFm").addEventListener("click",fechaFm);
 $("ovFm").addEventListener("click",function(e){if(e.target===$("ovFm"))fechaFm()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovFm").hidden)fechaFm()});

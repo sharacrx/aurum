@@ -1023,3 +1023,17 @@ details.sugd>#iSug{padding:12px;display:flex;flex-direction:column;gap:12px}
 .celebra[hidden]{display:none}
 .celebra .st{color:#e3b23c;font-size:20px;line-height:1}
 @media (max-width:700px){.celebra{bottom:calc(84px + var(--sa-bottom))}#fechaMes{margin-left:0}}
+
+/* ===== v1.3 · Orçamento, atalhos e lembrete de backup ===== */
+.orc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#orSoma.ok{color:var(--good)}#orSoma.erro{color:var(--bad)}
+.orgrp{display:flex;flex-direction:column;gap:6px}
+.orr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.orr select{max-width:190px}
+dl.atl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0}
+dl.atl dd{margin:0}
+dl.atl kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;font:600 13px/1.2 inherit;background:var(--card)}
+.bkrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bkrow .f{margin:0}
+#bkDia{width:72px}
+@media (max-width:420px){.orc3{grid-template-columns:1fr 1fr 1fr;gap:6px}.orc3 .f{font-size:12px}}

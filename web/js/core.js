@@ -64,7 +64,9 @@ function row(d,full){
   var a;
   if(d.valor==null){a=el("button","open","Informar valor");a.type="button";a.addEventListener("click",function(){openDlg(d,true)})}
   else{a=el("button","amt",money(d.valor));a.type="button";a.setAttribute("aria-label","Editar valor de "+d.descricao);a.addEventListener("click",function(){openDlg(d,true)})}
-  r.appendChild(c);r.appendChild(b);r.appendChild(a);return r;
+  r.appendChild(c);r.appendChild(b);r.appendChild(a);
+  if(typeof ligaMenuCtx==="function"&&d.id)ligaMenuCtx(r,function(){return menuLanc(d)});
+  return r;
 }
 function fill(box,list,vazio){
   box.textContent="";
@@ -190,7 +192,10 @@ function notifLigada(){return !(perfil&&perfil.notifAparelho===false)}
    Regra 50/30/20 (Elizabeth Warren, "All Your Worth", 2005): até 50% da renda no essencial, até 30% no estilo de vida
    e pelo menos 20% para o futuro (investir, reserva, quitar dívidas). */
 var GRP_ESSENCIAL=/enxoval|gasto fixo|alimenta|mercado|celular|internet|apartamento|moradia|aluguel|estud|educa|transporte|saude|saúde|farm|mei|conta/i;
-function grupoGasto(cat){if(cat==="Investimento")return "fut";return GRP_ESSENCIAL.test(cat||"")?"ess":"est"}
+/* divisão do orçamento (Configurações › Orçamento): padrão 50/30/20; vale só se somar 100 */
+function divisao(){var d=(typeof perfil!=="undefined"&&perfil&&perfil.divisao)||{},e=+d.ess,s=+d.est,f=+d.fut;
+  if(!(e>=0&&s>=0&&f>=0)||Math.round(e+s+f)!==100)return {ess:50,est:30,fut:20,padrao:true};return {ess:e,est:s,fut:f,padrao:e===50&&s===30&&f===20}}
+function grupoGasto(cat){if(cat==="Investimento")return "fut";var g=typeof perfil!=="undefined"&&perfil&&perfil.divisao&&perfil.divisao.grupos;if(g&&/^(ess|est|fut)$/.test(g[cat]))return g[cat];return GRP_ESSENCIAL.test(cat||"")?"ess":"est"}
 function renderGastosRenda(s){
   var box=$("gRenda"),lt=$("gLeitura");if(!box)return;box.textContent="";lt.textContent="";
   var renda=s.renda,por={};
@@ -209,10 +214,11 @@ function renderGastosRenda(s){
   });
   /* leitura: primeiro os números, depois a sugestão */
   var G={ess:0,est:0,fut:0};L.forEach(function(x){G[grupoGasto(x[0])]+=x[1]});
+  var D=divisao(),dE=D.ess/100,dS=D.est/100,dF=D.fut/100,nome=D.ess+"/"+D.est+"/"+D.fut;
   var pe=G.ess/renda,ps=G.est/renda,pf=G.fut/renda,top=L.filter(function(x){return x[0]!=="Investimento"})[0];
   var dv=el("div","leit");
   var tb=el("div","g3");
-  [["Essencial",pe,G.ess,"até 50%",0.5,true],["Estilo de vida",ps,G.est,"até 30%",0.3,true],["Futuro (investido)",pf,G.fut,"pelo menos 20%",0.2,false]].forEach(function(g){
+  [["Essencial",pe,G.ess,"até "+D.ess+"%",dE,true],["Estilo de vida",ps,G.est,"até "+D.est+"%",dS,true],["Futuro (investido)",pf,G.fut,"pelo menos "+D.fut+"%",dF,false]].forEach(function(g){
     var ok=g[5]?g[1]<=g[4]+0.0001:g[1]>=g[4]-0.0001,c=el("div","g3c "+(ok?"ok":"fora"));
     c.appendChild(el("div","lbl",g[0]));c.appendChild(el("b",null,PCT.format(g[1])));
     c.appendChild(el("div","note",money(g[2])+" · ideal "+g[3]+" ("+money(renda*g[4])+")"));
@@ -220,18 +226,18 @@ function renderGastosRenda(s){
   dv.appendChild(tb);
   var fr=[];
   if(top)fr.push("O que mais pesou foi "+top[0]+": "+money(top[1])+", "+PCT.format(top[1]/renda)+" da renda.");
-  if(pe>0.5)fr.push("O essencial passou "+money(G.ess-renda*0.5)+" do limite de 50%. Vale rever contratos fixos (planos, assinaturas, transporte) antes de cortar o resto.");
-  if(ps>0.3){var topE=L.filter(function(x){return grupoGasto(x[0])==="est"})[0];fr.push("O estilo de vida passou "+money(G.est-renda*0.3)+" do limite de 30%"+(topE?"; o maior peso foi "+topE[0]+" ("+money(topE[1])+")":"")+". Reduzir essa diferença já devolve o valor para investir.")}
-  if(pf<0.2)fr.push("Para chegar a 20% investido faltaram "+money(renda*0.2-G.fut)+". Uma saída: separar esse valor como investimento logo que a renda entra, antes dos outros gastos.");
-  if(pe<=0.5&&ps<=0.3&&pf>=0.2)fr.push("O mês está dentro da divisão 50/30/20. Se sobrar, mantenha o excedente investido ou na reserva.");
+  if(pe>dE+0.0001)fr.push("O essencial passou "+money(G.ess-renda*dE)+" do limite de "+D.ess+"%. Vale rever contratos fixos (planos, assinaturas, transporte) antes de cortar o resto.");
+  if(ps>dS+0.0001){var topE=L.filter(function(x){return grupoGasto(x[0])==="est"})[0];fr.push("O estilo de vida passou "+money(G.est-renda*dS)+" do limite de "+D.est+"%"+(topE?"; o maior peso foi "+topE[0]+" ("+money(topE[1])+")":"")+". Reduzir essa diferença já devolve o valor para investir.")}
+  if(pf<dF-0.0001)fr.push("Para chegar a "+D.fut+"% investido faltaram "+money(renda*dF-G.fut)+". Uma saída: separar esse valor como investimento logo que a renda entra, antes dos outros gastos.");
+  if(pe<=dE+0.0001&&ps<=dS+0.0001&&pf>=dF-0.0001)fr.push("O mês está dentro da divisão "+nome+". Se sobrar, mantenha o excedente investido ou na reserva.");
   var amb=["Cartão","Transferências"].filter(function(k){return por[k]});
   if(amb.length)fr.push((amb.length>1?"A fatura do cartão e as transferências contam":amb[0]==="Cartão"?"A fatura do cartão conta":"As transferências contam")+" como estilo de vida aqui. Se tiverem gastos essenciais (mercado, farmácia, contas da casa), o essencial real é maior e o estilo de vida, menor.");
-  fr.push("Sugestão para os próximos meses com essa renda: até "+money(renda*0.5)+" no essencial, até "+money(renda*0.3)+" no estilo de vida e pelo menos "+money(renda*0.2)+" investido.");
+  fr.push("Sugestão para os próximos meses com essa renda: até "+money(renda*dE)+" no essencial, até "+money(renda*dS)+" no estilo de vida e pelo menos "+money(renda*dF)+" investido.");
   fr.forEach(function(t){dv.appendChild(el("p",null,t))});
   if(mes===nowMes()){if(typeof diagDesejos==="function"&&desItens.some(function(x){return x.status!=="comprado"})){
     var dd=diagDesejos(null),pl=el("p","dlinha");
     pl.appendChild(document.createTextNode(dd.sem?"":dd.cabem.length?"Lista de desejos: com o lucro de agora dá para comprar à vista "+plural(dd.cabem.length,"item","itens")+" (até "+money(Math.max(0,dd.disp))+"). ":"Lista de desejos: este mês o melhor é aguardar para comprar. "));
     var lk=el("button","btn ghost sm","Ver lista");lk.type="button";lk.addEventListener("click",function(){irPara("desejos")});pl.appendChild(lk);if(!dd.sem)dv.appendChild(pl)}}
-  dv.appendChild(el("p","note","Base: regra 50/30/20 (Elizabeth Warren, All Your Worth, 2005). É um ponto de partida, não uma regra fixa: com renda variável de freela, vale montar primeiro a reserva de emergência."));
+  dv.appendChild(el("p","note",(D.padrao?"":"Sua divisão: "+nome+" (mude em Configurações › Orçamento). ")+"Base: regra 50/30/20 (Elizabeth Warren, All Your Worth, 2005). É um ponto de partida, não uma regra fixa: com renda variável de freela, vale montar primeiro a reserva de emergência."));
   lt.appendChild(dv);
 }

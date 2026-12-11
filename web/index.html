@@ -74,7 +74,7 @@
 <div class="view" id="v-receitas">
   <div class="top">
     <h2 class="vt sr">Receitas e despesas</h2>
-    <div class="subtabs" role="group" aria-label="Seções de receitas e despesas"><button type="button" class="stab" id="rv-mes" aria-pressed="true">Mês a mês</button><button type="button" class="stab" id="rv-prev" aria-pressed="false">Saldo previsto</button><button type="button" class="stab" id="rv-cli" aria-pressed="false">Por cliente</button></div>
+    <div class="subtabs" role="group" aria-label="Seções de receitas e despesas"><button type="button" class="stab" id="rv-mes" aria-pressed="true">Mês a mês</button><button type="button" class="stab" id="rv-cli" aria-pressed="false">Por cliente</button></div>
     <div class="nav" id="recNav">
       <button class="ic" id="prev" type="button" aria-label="Mês anterior">‹</button>
       <div class="mes" id="mes" aria-live="polite"></div>
@@ -101,23 +101,6 @@
     <div class="card"><div class="head"><div><h2>Gastos x renda do mês</h2><span class="lbl" id="gRendaN"></span></div></div><div id="gRenda" class="gbars"></div><div id="gLeitura"></div></div>
     <div class="card"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
   </section>
-  </div>
-  <div id="recPrev" class="view" hidden>
-    <section class="card">
-      <div class="head"><h2>Saldo em conta</h2></div>
-      <div class="f2" style="align-items:end">
-        <label class="f" for="ctSaldo">Quanto você tem hoje nas contas (R$)<input id="ctSaldo" inputmode="decimal" placeholder="ex.: 1.250,00"></label>
-        <label class="f" for="ctData">Conferido em<input id="ctData" type="date"></label>
-      </div>
-      <div class="acts" style="margin-top:8px"><span class="note" id="ctN"></span><div class="r"><button type="button" class="btn" id="ctSalvar">Salvar saldo</button></div></div>
-    </section>
-    <section class="card">
-      <div class="head"><h2>Saldo previsto nos próximos 12 meses</h2><span class="lbl" id="pvT"></span></div>
-      <div class="proj" id="pvG"></div>
-      <div class="pleg"><span><i style="background:var(--accent)"></i>Fecha positivo</span><span><i style="background:var(--orange)"></i>Previsto para fechar negativo</span></div>
-      <div id="pvAl" style="margin-top:10px"></div>
-      <div class="note" id="pvN" style="margin-top:8px"></div>
-    </section>
   </div>
   <div id="recCli" class="view" hidden>
     <section class="card">
@@ -494,16 +477,14 @@
     <label class="f" for="fDesc"><span id="lDesc">Descrição</span><input id="fDesc" required maxlength="120"></label>
     <div class="f2">
       <label class="f" for="fVal">Valor (R$)<input id="fVal" inputmode="decimal" placeholder="vazio = em aberto"></label>
-      <label class="f" for="fDia"><span id="lDia">Dia do mês</span><input id="fDia" type="number" min="1" max="31" placeholder="opcional"></label>
+      <label class="f" for="fData"><span id="lDia">Data do vencimento</span><input id="fData" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" aria-describedby="fDataN"></label>
     </div>
+    <p class="note" id="fDataN" style="margin:-4px 0 0">Só números, a barra entra sozinha. Sem dia certo? Digite só mês e ano (ex.: 12/2026).</p>
     <div class="f2">
       <label class="f" for="fCat">Categoria<select id="fCat"></select></label>
-      <label class="f" for="fMes">Mês<input id="fMes" type="month" required></label>
+      <div id="recBox"><label class="f" for="fRep">Repetir<select id="fRep"><option value="0">Não repete</option><option value="1">Todo mês</option><option value="12">Todo ano</option></select></label></div>
     </div>
-    <div class="f2" id="recBox">
-      <label class="f" for="fRep">Repetir<select id="fRep"><option value="0">Não repete</option><option value="1">Todo mês</option><option value="12">Todo ano</option></select></label>
-      <label class="f" for="fAte" id="lAte" hidden>Repetir até (mês)<input id="fAte" type="month"></label>
-    </div>
+    <label class="f" for="fAte" id="lAte" hidden>Repetir até (mês e ano)<input id="fAte" inputmode="numeric" maxlength="7" placeholder="MM/AAAA"></label>
     <label class="f" for="fEsc" id="lEsc" hidden>Aplicar a<select id="fEsc"><option value="um">Só este lançamento</option><option value="prox">Este e os próximos da série</option></select></label>
     <div class="note" id="recNote" hidden></div>
     <label class="f chkl" for="fJaPago" id="lPago"><input type="checkbox" id="fJaPago"> <span id="lPagoT">Já está pago</span></label>

@@ -162,6 +162,23 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(1500)
                 ok(abs(pg.evaluate("calc(mes).sobra")-(r0[2]+r0[1]))<0.01,'pc: ao clicar em Receber o lucro sobe o valor da entrada')
                 pg.evaluate("toggle(docs.filter(function(d){return d.id==='%s'})[0])"%r0[0]);pg.wait_for_timeout(1200)
+            # painel de lançamento: data num campo só, digitada em números
+            pg.click('#novoSai');pg.wait_for_timeout(200)
+            ok(pg.is_visible('#fData') and pg.locator('#fDia').count()==0 and pg.locator('#fMes').count()==0,'pc: dia e mês viraram um campo de data só')
+            pg.fill('#fDesc','Teste data');pg.fill('#fVal','10,00');pg.locator('#fData').press_sequentially('05032027');
+            ok(pg.input_value('#fData')=='05/03/2027','pc: barras da data entram sozinhas → '+pg.input_value('#fData'))
+            pg.click('#salvar');pg.wait_for_timeout(1200)
+            ok(pg.evaluate("docs.some(function(d){return d.descricao==='Teste data'&&d.mes==='2027-03'&&d.dia===5})"),'pc: data 05/03/2027 salva como dia 5 de março de 2027')
+            pg.evaluate("openDlg(docs.filter(function(d){return d.descricao==='Teste data'})[0])");pg.wait_for_timeout(200)
+            ok(pg.input_value('#fData')=='05/03/2027','pc: ao editar, a data aparece no mesmo campo')
+            pg.fill('#fData','31/02/2027');pg.click('#salvar');pg.wait_for_timeout(300)
+            ok('29' in pg.inner_text('#err') or '28' in pg.inner_text('#err'),'pc: data impossível é recusada → '+pg.inner_text('#err'))
+            pg.fill('#fData','');pg.locator('#fData').press_sequentially('042027');pg.locator('#fData').blur()
+            ok(pg.input_value('#fData')=='04/2027','pc: só mês e ano vira 04/2027')
+            pg.click('#salvar');pg.wait_for_timeout(1200)
+            ok(pg.evaluate("docs.some(function(d){return d.descricao==='Teste data'&&d.mes==='2027-04'&&d.dia==null})"),'pc: lançamento sem dia certo salvo em abril de 2027')
+            pg.evaluate("irPara('receitas');mes=initialMes();render()");pg.wait_for_timeout(200)
+            ok(pg.locator('#rv-prev').count()==0 and pg.locator('#recPrev').count()==0 and 'Saldo previsto' not in pg.inner_text('#v-receitas'),'pc: tela "Saldo previsto" removida')
             # sino de avisos: botão no topo, mais novos primeiro, somem depois de 3 dias
             pg.click('#avBtn');pg.wait_for_timeout(500)
             dem=pg.evaluate("avDemSino().map(function(x){return [avKey(x,'d'),x.em]})")

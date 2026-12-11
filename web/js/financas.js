@@ -210,11 +210,15 @@ function avisosPag(){return docs.filter(function(d){return d.tipo==="saida"&&!is
     .map(function(d){return {d:d,n:daysTo(dueDate(d))}}).filter(function(x){return x.n<=diasAviso("diasPag",7)}).sort(function(a,b){return a.n-b.n})}
 function avisosDem(){var lim=diasAviso("diasDem",2);return (typeof allDem==="function"?allDem():[]).filter(function(d){return comigo(d)&&d.prazo})
     .map(function(d){return {d:d,n:nDias(d.prazo)}}).filter(function(x){return x.n<=lim}).sort(function(a,b){return a.n-b.n})}
-var avLidos={},avVistos={};
+var avLidos={},avVistos={},avLidoAte=0,avAbertoAte=0;
 /* cada aviso tem uma chave por estado: "vai vencer" (p), "vence hoje" (h) e "venceu/atrasou" (v/a).
    Quando o estado muda, vira um aviso novo, que sobe para o topo da lista. */
 function avKey(x,t){return t==="p"?"p:"+x.d.id+":"+(x.n<0?"v":x.n===0?"h":"p"):"d:"+x.d.id+":"+(x.n<0?"a":x.n===0?"h":"p")}
-function naoLido(t){return function(x){return !avLidos[avKey(x,t)]}}
+/* lido = marcado um a um (lista sincronizada) ou chegou antes do último "Marcar todas como lidas" (vale para todos os aparelhos) */
+function avLido(k){return !!avLidos[k]||(avLidoAte>0&&(avVistos[k]||0)<=avLidoAte)}
+function naoLido(t){return function(x){return !avLido(avKey(x,t))}}
+/* o número do sino conta só o que chegou depois da última vez que o painel foi aberto */
+function avNovoNoSino(k){return (avVistos[k]||0)>avAbertoAte}
 /* avisos ficam no sino por até 3 dias depois que chegam; depois somem sozinhos (o lançamento ou a demanda continua no app) */
 var AV_DIAS=3,avSalvaTm=null;
 function avChegou(x,t){
@@ -253,12 +257,12 @@ function avNovasSino(){
   var lim=agora-AV_DIAS*86400000;
   return R.filter(function(x){return x.em>lim}).sort(function(a,b){return b.em-a.em});
 }
-function novaNaoLida(x){return !avLidos[x.k]}
+function novaNaoLida(x){return !avLido(x.k)}
 function avPagSino(){return avRecentes(avisosPag(),"p")}
 function avDemSino(){return avRecentes(avisosDem(),"d")}
 function renderAlert(){
   var box=$("alerta");box.textContent="";
-  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.length+Ld.length+avNovasSino().filter(novaNaoLida).length;
+  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.filter(function(x){return avNovoNoSino(avKey(x,"p"))}).length+Ld.filter(function(x){return avNovoNoSino(avKey(x,"d"))}).length+avNovasSino().filter(function(x){return novaNaoLida(x)&&avNovoNoSino(x.k)}).length;
   $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos: "+tot+(tot===1?" não lido":" não lidos"):"Avisos");
   if(!$("ov9").hidden)renderAvisos();
   /* a faixa mostra só o que vence até amanhã (ou já venceu); o resto fica no sino */

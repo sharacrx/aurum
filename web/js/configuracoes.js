@@ -174,28 +174,37 @@ function difDiasAv(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth()
 function renderAvisos(){
   var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length;
   var bn=$("avNov");bn.textContent="";if(!Ln.length)bn.appendChild(el("div","vazio","Nenhuma demanda nova do ClickUp ou do Trello nos últimos 3 dias."));
-  Ln.forEach(function(x){var lido=!!avLidos[x.k],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+(x.d.clienteId?cliNome(x.d.clienteId):(x.d.src||"ClickUp"))));if(lido)t.appendChild(el("span","lt","lido"));
+  Ln.forEach(function(x){var lido=avLido(x.k),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+(x.d.clienteId?cliNome(x.d.clienteId):(x.d.src||"ClickUp"))));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q",x.d.prazo?"entrega "+brD(x.d.prazo)+" · "+quando(nDias(x.d.prazo)):"sem prazo"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm","Abrir no "+(x.d.src||"ClickUp"));b.type="button";b.addEventListener("click",function(){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")});r.appendChild(b);bn.appendChild(r)});
   $("avLer").disabled=!nl;$("avLer").textContent=nl?"Marcar todas como lidas ("+nl+")":"Tudo lido";
   $("avSub").textContent="Os mais novos ficam no topo de cada grupo. Cada aviso some sozinho 3 dias depois de chegar (o lançamento ou a entrega continua no app). Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+". Ajuste em Configurações.";
   var bp=$("avPag");bp.textContent="";if(!Lp.length)bp.appendChild(el("div","vazio","Nenhum pagamento apertando. Tranquilo!"));
-  Lp.forEach(function(x){var lido=!!avLidos[avKey(x,"p")],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,curto(x.d)+(typeof x.d.valor==="number"?" · "+money(x.d.valor):" · valor a informar")));if(lido)t.appendChild(el("span","lt","lido"));
+  Lp.forEach(function(x){var lido=avLido(avKey(x,"p")),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,curto(x.d)+(typeof x.d.valor==="number"?" · "+money(x.d.valor):" · valor a informar")));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q"+(x.n<0?" late":""),fdate(x.d)+" · "+quandoVence(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm","Marcar como pago");b.type="button";b.addEventListener("click",function(){toggle(x.d)});r.appendChild(b);bp.appendChild(r)});
   var bd=$("avDem");bd.textContent="";if(!Ld.length)bd.appendChild(el("div","vazio","Nenhuma entrega apertando. Bom demais!"));
-  Ld.forEach(function(x){var lido=!!avLidos[avKey(x,"d")],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+cliNome(x.d.clienteId)));if(lido)t.appendChild(el("span","lt","lido"));
+  Ld.forEach(function(x){var lido=avLido(avKey(x,"d")),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+cliNome(x.d.clienteId)));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q"+(x.n<0?" late":""),brD(x.d.prazo)+" · "+quando(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm",x.d.cu?"Abrir no "+(x.d.src||"ClickUp"):"Abrir");b.type="button";
     b.addEventListener("click",function(){if(x.d.cu){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")}else{$("ov9").hidden=true;openDem(x.d)}});r.appendChild(b);bd.appendChild(r)});
 }
-$("avBtn").addEventListener("click",function(){renderAvisos();$("ov9").hidden=false;$("canc9").focus()});
+/* abrir o painel zera o número do sino (os avisos continuam marcados como novos até "Marcar todas como lidas");
+   o painel sempre abre no topo, com os mais novos à vista */
+$("avBtn").addEventListener("click",function(){
+  renderAvisos();$("ov9").hidden=false;var dl=$("ov9").querySelector(".dlg");dl.scrollTop=0;$("ov9").scrollTop=0;
+  var t=$("dt9");t.setAttribute("tabindex","-1");try{t.focus({preventScroll:true})}catch(e){t.focus()}
+  avAbertoAte=Date.now();renderAlert();if(db)db.doc("config/avisos").set({abertoAte:avAbertoAte},{merge:true}).catch(function(){});
+});
 $("canc9").addEventListener("click",function(){$("ov9").hidden=true});
 $("avLer").addEventListener("click",function(){
   if(!db){aviso("O banco de dados não está disponível agora.");return}
   var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")})).concat(avNovasSino().map(function(x){return x.k}));
-  ks.forEach(function(k){avLidos[k]=1});renderAlert();renderAvisos();
-  guard(db.doc("config/avisos").set({lidos:ks,vistos:avVistos},{merge:true})).then(function(){toast("Avisos marcados como lidos")}).catch(function(){});
+  /* soma às marcações que já existiam (não substitui) e guarda o momento: o que chegou até agora conta como lido em todos os aparelhos,
+     mesmo o que este aparelho ainda não tinha recebido */
+  ks.forEach(function(k){avLidos[k]=1});avLidoAte=Date.now();avAbertoAte=Math.max(avAbertoAte,avLidoAte);renderAlert();renderAvisos();
+  var todos=Object.keys(avLidos).filter(function(k){return avVistos[k]});
+  guard(db.doc("config/avisos").set({lidos:todos,lidoAte:avLidoAte,abertoAte:avAbertoAte,vistos:avVistos},{merge:true})).then(function(){toast("Avisos marcados como lidos")}).catch(function(){});
 });
 $("ov9").addEventListener("click",function(e){if(e.target===$("ov9"))$("ov9").hidden=true});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov9").hidden)$("ov9").hidden=true});

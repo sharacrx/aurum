@@ -212,6 +212,20 @@ with sync_playwright() as p:
                 pg.click('#avLer');pg.wait_for_timeout(800)
                 ok(pg.is_disabled('#avLer') and 'lidos' in pg.inner_text('#toast'),'pc: marcar todas como lidas confirma com aviso')
                 ok(pg.evaluate("!!avLidos['n:cu_t9']"),'pc: marcar todas como lidas inclui as demandas novas')
+                # v1.3: aviso que chegou em outro aparelho antes do "Marcar todas" também conta como lido
+                pg.evaluate("avVistos['p:outro:p']=avLidoAte-60000")
+                ok(pg.evaluate("avLido('p:outro:p')"),'pc: "Marcar todas" vale para avisos que este aparelho ainda não tinha')
+                ok(pg.evaluate("typeof (window.__fs['users/u1/config/avisos']||{}).lidoAte")=='number','pc: momento do "Marcar todas" sincroniza')
+                pg.evaluate("delete avVistos['p:outro:p']")
+            pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+            # v1.3: abrir o painel zera o número do sino e o painel abre no topo
+            pg.evaluate("cuDem.push(Object.assign({},cuDem[0],{id:'cu_t8',titulo:'Banner novo',prazo:'',prazoHora:null,url:'https://app.clickup.com/t/t8'}));renderAlert()")
+            ok((pg.evaluate("Number($('avN').textContent)||0")>0) and pg.is_visible('#avN'),'pc: aviso novo acende o número do sino')
+            pg.click('#avBtn');pg.wait_for_timeout(400)
+            ok(not pg.is_visible('#avN'),'pc: número do sino some ao abrir o painel')
+            ok('Banner novo' in pg.inner_text('#avNov') and pg.evaluate("document.querySelector('#avNov .avi:not(.lido)')!==null"),'pc: aviso continua marcado como novo dentro do painel')
+            ok(pg.evaluate("document.querySelector('#ov9 .dlg').scrollTop")==0,'pc: painel do sino abre no topo')
+            pg.evaluate("cuDem=cuDem.filter(function(d){return d.id!=='cu_t8'});renderOrg()")
             pg.evaluate("cuDem=cuDem.filter(function(d){return d.id!=='cu_t9'});renderOrg()")
             pg.keyboard.press('Escape');pg.wait_for_timeout(200)
             # saldo de 2025 com botão e confirmação

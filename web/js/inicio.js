@@ -4,6 +4,9 @@ $("logoBtn").addEventListener("click",function(){irPara("inicio")});
 $("iniBtn").addEventListener("click",function(){irPara("inicio")});
 $("pFin").addEventListener("click",function(){irPara("receitas")});
 $("pOrg").addEventListener("click",function(){irPara("organizacao")});
+$("mtIni").addEventListener("click",function(){irPara("inicio")});
+$("mtFin").addEventListener("click",function(){irPara(ultimaFin||"receitas")});
+$("mtOrg").addEventListener("click",function(){irPara(ultimaOrg||"organizacao")});
 function resumoDia(){
   var hoje=isoD(today()),mesA=initialMes();
   var boletos=docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null});

@@ -139,7 +139,9 @@ var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao","de
 var ultimaOrg="organizacao";
 var MES3=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 var ultimaFin="receitas";
-function marcaBnav(){var a=document.body.dataset.area;["bnIni","bnFin","bnOrg"].forEach(function(id){var b=$(id);if(b){var on=b.dataset.a===a;b.setAttribute("aria-current",on?"page":"false")}})}
+function marcaBnav(){var a=document.body.dataset.area;["bnIni","bnFin","bnOrg"].forEach(function(id){var b=$(id);if(b){var on=b.dataset.a===a;b.setAttribute("aria-current",on?"page":"false")}});
+  /* abas principais da barra de cima (v1.3) */
+  [["mtIni","ini"],["mtFin","fin"],["mtOrg","org"]].forEach(function(x){var b=$(x[0]);if(b)b.setAttribute("aria-current",x[1]===a?"page":"false")})}
 function route(){
   var h=(location.hash||"").replace("#","");if(VIEWS.indexOf(h)<0)h="inicio";
   VIEWS.forEach(function(v){$("v-"+v).hidden=(v!==h);var t=$("tab-"+v);if(t)t.setAttribute("aria-current",v===h?"page":"false")});

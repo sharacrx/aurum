@@ -224,7 +224,13 @@ function avChegou(x,t){
 }
 function avSalva(){
   if(!db)return;var lim=Date.now()-30*86400000;
-  Object.keys(avVistos).forEach(function(k){if(avVistos[k]<lim)delete avVistos[k]});
+  /* chaves de demandas novas ("n:") só saem quando a demanda já não existe mais no ClickUp/Trello,
+     senão uma demanda antiga voltaria a aparecer como nova */
+  var ext=typeof cuDem!=="undefined"?cuDem.concat(trDem):[],abertas={};ext.forEach(function(d){abertas["n:"+d.id]=1});
+  Object.keys(avVistos).forEach(function(k){
+    if(k.indexOf("n:_ini:")===0)return;
+    if(k.indexOf("n:")===0){if(ext.length&&!abertas[k]&&avVistos[k]<lim)delete avVistos[k];return}
+    if(avVistos[k]<lim)delete avVistos[k]});
   db.doc("config/avisos").set({vistos:avVistos},{merge:true}).catch(function(){});
 }
 /* lista do sino: só o que chegou há menos de 3 dias, mais novos primeiro */
@@ -233,12 +239,27 @@ function avRecentes(L,t){
   return L.map(function(x){x.em=avChegou(x,t);return x}).filter(function(x){return x.em>lim})
     .sort(function(a,b){return b.em-a.em||a.n-b.n});
 }
+/* demandas novas do ClickUp e do Trello: ficam no sino por 3 dias depois de chegarem.
+   Na primeira leitura de cada fonte, o que já existe conta como antigo (não enche o sino de uma vez). */
+function avNovasSino(){
+  if(typeof cuDem==="undefined")return [];
+  var agora=Date.now(),R=[],mudou=false,M={};allDem().forEach(function(d){M[d.id]=d});
+  [["cu",cuDem],["tr",trDem]].forEach(function(f){
+    var L=f[1].filter(function(d){return d.status!=="entregue"});if(!L.length)return;
+    var ini="n:_ini:"+f[0],prim=!avVistos[ini];if(prim){avVistos[ini]=agora;mudou=true}
+    L.forEach(function(d){var k="n:"+d.id;if(!avVistos[k]){avVistos[k]=prim?1:agora;mudou=true}R.push({d:M[d.id]||d,k:k,em:avVistos[k]})});
+  });
+  if(mudou){clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
+  var lim=agora-AV_DIAS*86400000;
+  return R.filter(function(x){return x.em>lim}).sort(function(a,b){return b.em-a.em});
+}
+function novaNaoLida(x){return !avLidos[x.k]}
 function avPagSino(){return avRecentes(avisosPag(),"p")}
 function avDemSino(){return avRecentes(avisosDem(),"d")}
 function renderAlert(){
   var box=$("alerta");box.textContent="";
-  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.length+Ld.length;
-  $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos de prazo: "+tot+(tot===1?" não lido":" não lidos"):"Avisos de prazo");
+  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.length+Ld.length+avNovasSino().filter(novaNaoLida).length;
+  $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos: "+tot+(tot===1?" não lido":" não lidos"):"Avisos");
   if(!$("ov9").hidden)renderAvisos();
   /* a faixa mostra só o que vence até amanhã (ou já venceu); o resto fica no sino */
   function abreSino(){var b=el("button","mini","Ver todos no sino");b.type="button";b.addEventListener("click",function(){$("avBtn").click()});return b}

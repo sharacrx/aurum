@@ -172,9 +172,13 @@ function excluir(itens,rotulo,depois,aposDesfazer){
 function chegouEm(ms){var d=difDiasAv(new Date(ms),today());return d<=0?"chegou hoje":d===1?"chegou ontem":"chegou há "+d+" dias · some em breve"}
 function difDiasAv(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/86400000)}
 function renderAvisos(){
-  var Lp=avPagSino(),Ld=avDemSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length;
+  var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length;
+  var bn=$("avNov");bn.textContent="";if(!Ln.length)bn.appendChild(el("div","vazio","Nenhuma demanda nova do ClickUp ou do Trello nos últimos 3 dias."));
+  Ln.forEach(function(x){var lido=!!avLidos[x.k],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+(x.d.clienteId?cliNome(x.d.clienteId):(x.d.src||"ClickUp"))));if(lido)t.appendChild(el("span","lt","lido"));
+    t.appendChild(el("span","q",x.d.prazo?"entrega "+brD(x.d.prazo)+" · "+quando(nDias(x.d.prazo)):"sem prazo"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
+    var b=el("button","btn ghost sm","Abrir no "+(x.d.src||"ClickUp"));b.type="button";b.addEventListener("click",function(){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")});r.appendChild(b);bn.appendChild(r)});
   $("avLer").disabled=!nl;$("avLer").textContent=nl?"Marcar todas como lidas ("+nl+")":"Tudo lido";
-  $("avSub").textContent="Os mais novos ficam no topo. Cada aviso some sozinho 3 dias depois de chegar (o lançamento ou a entrega continua no app). Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+". Ajuste em Configurações.";
+  $("avSub").textContent="Os mais novos ficam no topo de cada grupo. Cada aviso some sozinho 3 dias depois de chegar (o lançamento ou a entrega continua no app). Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+". Ajuste em Configurações.";
   var bp=$("avPag");bp.textContent="";if(!Lp.length)bp.appendChild(el("div","vazio","Nenhum pagamento apertando. Tranquilo!"));
   Lp.forEach(function(x){var lido=!!avLidos[avKey(x,"p")],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,curto(x.d)+(typeof x.d.valor==="number"?" · "+money(x.d.valor):" · valor a informar")));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q"+(x.n<0?" late":""),fdate(x.d)+" · "+quandoVence(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
@@ -189,7 +193,7 @@ $("avBtn").addEventListener("click",function(){renderAvisos();$("ov9").hidden=fa
 $("canc9").addEventListener("click",function(){$("ov9").hidden=true});
 $("avLer").addEventListener("click",function(){
   if(!db){aviso("O banco de dados não está disponível agora.");return}
-  var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")}));
+  var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")})).concat(avNovasSino().map(function(x){return x.k}));
   ks.forEach(function(k){avLidos[k]=1});renderAlert();renderAvisos();
   guard(db.doc("config/avisos").set({lidos:ks,vistos:avVistos},{merge:true})).then(function(){toast("Avisos marcados como lidos")}).catch(function(){});
 });

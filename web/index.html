@@ -183,20 +183,25 @@
   <div class="subtabs" id="oTabs" role="group" aria-label="Clientes"></div>
 
   <div id="oHome" class="view">
-    <div class="perio"><span class="lbl">Período</span><b id="oPerM"></b><span class="note" id="oPerS"></span></div>
+    <div class="perio"><div class="perseg" role="group" aria-label="Tamanho do período"><button type="button" id="oPerSem" aria-pressed="true">Semana</button><button type="button" id="oPerMes" aria-pressed="false">Mês</button><button type="button" id="oPerAno" aria-pressed="false">Ano</button></div>
+      <div class="pernav"><button type="button" class="ic sm" id="oPerP" aria-label="Período anterior">‹</button><b id="oPerM" aria-live="polite"></b><button type="button" class="ic sm" id="oPerN" aria-label="Próximo período">›</button><button type="button" class="btn ghost sm" id="oPerH" hidden>Hoje</button></div>
+      <span class="note" id="oPerS"></span></div>
     <div class="fontes" id="oFontes" role="status"><span class="note" id="oFontesT"></span><button type="button" class="btn ghost sm" id="oFontesAtt">Atualizar</button></div>
     <section class="hero eq4" aria-label="Resumo do cronograma">
-      <div class="card big"><div class="lbl">Para entregar nesta semana</div><div class="val" id="oK1"></div><div class="note" id="oK1n"></div></div>
+      <div class="card big"><div class="lbl" id="oK1L">Para entregar nesta semana</div><div class="val" id="oK1"></div><div class="note" id="oK1n"></div></div>
       <div class="card"><div class="lbl">Atrasadas</div><div class="val" id="oK2"></div><div class="note" id="oK2n"></div></div>
       <div class="card"><div class="lbl">Urgentes</div><div class="val" id="oK3"></div><div class="note" id="oK3n"></div></div>
       <div class="card"><div class="lbl">Aguardando retorno</div><div class="val" id="oK4"></div><div class="note" id="oK4n"></div></div>
     </section>
     <section class="two">
-      <div class="card"><div class="head"><h2>Resumo da semana</h2><span class="lbl" id="oSemT"></span></div><div id="oSem"></div></div>
+      <div class="card"><div class="head"><h2 id="oSemH">Resumo da semana</h2><span class="lbl" id="oSemT"></span></div><div id="oSem"></div></div>
       <div class="card"><div class="head"><h2>Demandas urgentes</h2></div><div id="oUrg"></div><div class="head sep"><h2>Aguardando retorno do cliente</h2><span class="lbl" id="oRevN"></span></div><p class="note" style="margin:-4px 0 6px">Em revisão: você já entregou e está esperando o feedback.</p><div id="oRev"></div></div>
     </section>
+    <section class="card mural" id="oMural" aria-labelledby="oMuralT">
+      <div class="head"><h2 id="oMuralT">Mural de notas</h2><button type="button" class="btn sm" id="oMuralAdd">+ Nota</button></div>
+      <div class="mquadro" id="oMuralQ" role="list" aria-label="Notas do mês"></div>
+    </section>
     <section class="two">
-      <div class="card"><div class="head"><h2>Notas</h2></div><label class="f" for="oNotas">Lembretes soltos, combinados com clientes, ideias<textarea id="oNotas" maxlength="4000"></textarea></label><p class="note" id="oNotasN" role="status" aria-live="polite" style="margin-top:6px">Salva sozinha enquanto você digita.</p></div>
       <div class="card"><div class="head"><h2>Clientes</h2><button type="button" class="btn ghost" id="oNovoCli2">+ Novo cliente</button></div><div id="oClis"></div><p class="note" style="margin-top:10px">ClickUp e Trello ficam em Configurações → Integrações.</p></div>
     </section>
     <section class="card">
@@ -621,10 +626,12 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/menu-contexto.js"></script>
 <script src="js/financas.js"></script>
 <script src="js/sugestoes.js"></script>
 <script src="js/feriados-estados.js"></script>
 <script src="js/cronograma.js"></script>
+<script src="js/mural.js"></script>
 <script src="js/quadro.js"></script>
 <script src="js/configuracoes.js"></script>
 <script src="js/integracoes.js"></script>

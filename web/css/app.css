@@ -934,3 +934,52 @@ body[data-area="fin"] #grpOrg,body[data-area="org"] #grpFin{display:none}
   .subnav .tab{white-space:normal;text-align:center;line-height:1.2;min-height:44px;padding:6px 6px;display:flex;align-items:center;justify-content:center;font-size:14px}
 }
 @media (max-width:400px){.wrap > .top .logo h1{display:none}}
+/* v1.3 · abas de clientes arrastáveis */
+#oTabs .tabcli{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#oTabs .tabcli.arrastando{position:fixed;z-index:50;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.18);transform:rotate(-2deg);pointer-events:none;background:var(--card)}
+#oTabs .tabph{display:inline-block;border:2px dashed var(--area-pop,var(--area));background:var(--area-soft);border-radius:999px;flex:none}
+/* v1.3 · período do Cronograma */
+.perio{align-items:center}
+.perseg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.perseg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;color:var(--ink);min-height:34px}
+.perseg button[aria-pressed="true"]{background:var(--area);color:#fff}
+.pernav{display:flex;align-items:center;gap:8px}
+.pernav b{min-width:0;text-align:center}
+.perio .note{flex-basis:100%}
+.perlin{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+@media (max-width:700px){.perio{flex-direction:column;align-items:stretch}.perseg{align-self:stretch;justify-content:space-between}.perseg button{flex:1}.pernav{justify-content:space-between}}
+/* v1.3 · menu de clique direito */
+.mctx-fundo{position:fixed;inset:0;z-index:80}
+.mctx{position:fixed;min-width:210px;max-width:280px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;animation:mctxEntra var(--dur-rapida,140ms) var(--ease-saida,ease-out)}
+@keyframes mctxEntra{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.mctx-i{background:none;border:0;text-align:left;padding:9px 12px;border-radius:9px;font-size:14px;color:var(--ink);min-height:40px}
+.mctx-i:hover,.mctx-i:focus-visible{background:var(--area-tint,var(--area-soft));outline:none}
+.mctx-i.perigo{color:var(--bad)}
+.mctx-i[disabled]{opacity:.45;cursor:default}
+.mctx-sep{height:1px;background:var(--line);margin:4px 6px}
+.mctx-cores{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px}
+.mctx-lbl{font-size:14px}
+.mctx-sw{display:flex;gap:6px}
+.mctx-sw .sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15);padding:0}
+.mctx-sw .sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--area)}
+.mctx-fundo.folha{background:rgba(47,44,42,.35);display:flex;align-items:flex-end}
+.mctx.folha{position:static;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:10px 12px calc(14px + var(--sa-bottom,0px));animation:mctxSobe var(--dur-media,220ms) var(--ease-saida,ease-out)}
+.mctx.folha .mctx-i{min-height:48px;font-size:16px}
+.mctx-tit{font:600 14px var(--display);color:var(--muted);padding:4px 12px 8px}
+@keyframes mctxSobe{from{transform:translateY(100%)}to{transform:none}}
+/* v1.3 · mural de notas (post-its) */
+.mquadro{position:relative;min-height:120px}
+.mquadro.livre{background:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--line) 55%,transparent) 27px 28px);border-radius:12px}
+.mquadro.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mquadro .vazio{padding:16px}
+.nota{color:#2f2c2a;border-radius:4px 4px 14px 4px;padding:14px 14px 16px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 8px 18px rgba(47,44,42,.12);font-size:14px;line-height:1.4;min-height:110px;position:relative;cursor:grab;outline-offset:3px}
+.mquadro.livre .nota{position:absolute;width:200px;transform:rotate(-1deg)}
+.mquadro.livre .nota:nth-child(even){transform:rotate(1.2deg)}
+.mquadro.livre .nota.movendo{cursor:grabbing;z-index:20!important;box-shadow:0 18px 34px rgba(47,44,42,.25);transform:rotate(0) scale(1.03)}
+.mquadro.grade .nota{cursor:pointer;min-height:96px}
+.nota-t{white-space:pre-wrap;word-break:break-word}
+.nota .pino{position:absolute;top:-8px;right:8px;font-size:16px}
+.nota-tx{width:100%;min-height:90px;border:0;background:transparent;font:inherit;color:inherit;resize:vertical;padding:0}
+.nota-tx:focus{outline:none}
+.nota.editando{cursor:text;box-shadow:0 0 0 2px var(--area),0 8px 18px rgba(47,44,42,.12)}
+#oMuralAdd{white-space:nowrap;flex:none}

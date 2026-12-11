@@ -59,11 +59,13 @@ claude.use("db").then(function(d){
   db.doc("config/conta").onSnapshot(function(sn){conta=sn.exists?(sn.data()||{}):{};render()},function(){});
   db.doc("config/trello").onSnapshot(function(sn){var antes=trCfg.boardId;trCfg=sn.exists?(sn.data()||{}):{};if(MCP&&antes!==trCfg.boardId)trStart();renderOrg()},function(){});
   db.doc("config/clickup").onSnapshot(function(sn){cuCfg=sn.exists?(sn.data()||{}):{};renderOrg()},function(){});
+  db.doc("config/ordemClientes").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};ordemCli=Array.isArray(d.ids)?d.ids.filter(function(x){return typeof x==="string"}):[];renderOrg()},function(){});
   db.collection("clientes").onSnapshot(function(sn){clientes=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
   db.collection("ext_estado").onSnapshot(function(sn){extEst={};sn.docs.forEach(function(x){extEst[x.id]=x.data()||{}});renderOrg()},function(){});
   db.collection("tags_cliente").onSnapshot(function(sn){tagsCli={};sn.docs.forEach(function(x){tagsCli[x.id]=((x.data()||{}).tags)||[]});renderOrg()},function(){});
   db.collection("demandas").onSnapshot(function(sn){demandas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
-  db.doc("config/notas").onSnapshot(function(sn){var t=sn.exists?((sn.data()||{}).texto||""):"";notasSalvas=t;if(document.activeElement!==$("oNotas"))$("oNotas").value=t},function(){});
+  db.doc("config/notas").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};notasSalvas=d.texto||"";notasMigradas=!!d.migrado;notasCarregadas=true;migraNotas()},function(){});
+  db.collection("mural").onSnapshot(function(sn){muralNotas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});muralCarregado=true;migraNotas();renderMural()},function(){});
   db.doc("config/contrato").onSnapshot(function(s){cfg=s.exists?(s.data()||{}):{};renderFin()},function(){});
   db.collection("lancamentos").onSnapshot(function(snap){
     ready=true;clearTimeout(timer);fechaSplash();

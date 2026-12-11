@@ -210,7 +210,8 @@ function refDoc(caminho) {
   const r = doc(fs, base() + "/" + caminho);
   return {
     id: r.id,
-    set: (d) => escrita(setDoc(r, limpa(d))),
+    /* {merge:true} junta com o que já existe (antes era ignorado e o documento inteiro era trocado) */
+    set: (d, op) => escrita(op && op.mergeFields ? setDoc(r, limpa(d), { mergeFields: op.mergeFields }) : op && op.merge ? setDoc(r, limpa(d), { merge: true }) : setDoc(r, limpa(d))),
     update: (d) => escrita(updateDoc(r, limpa(d))),
     delete: () => escrita(deleteDoc(r)),
     onSnapshot: (cb, falha) => ouvir(r, (s) => JSON.stringify([s.exists(), s.data()]), (s) => cb(fotoDoc(s)), falha)

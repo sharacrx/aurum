@@ -235,7 +235,7 @@ function avSalva(){
     if(k.indexOf("n:_ini:")===0)return;
     if(k.indexOf("n:")===0){if(ext.length&&!abertas[k]&&avVistos[k]<lim)delete avVistos[k];return}
     if(avVistos[k]<lim)delete avVistos[k]});
-  db.doc("config/avisos").set({vistos:avVistos},{merge:true}).catch(function(){});
+  db.doc("config/avisos").set({vistos:avVistos},{mergeFields:["vistos"]}).catch(function(){});
 }
 /* lista do sino: só o que chegou há menos de 3 dias, mais novos primeiro */
 function avRecentes(L,t){

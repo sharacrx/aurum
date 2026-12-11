@@ -75,6 +75,7 @@ $("rsOk").addEventListener("click",function(){
   colecao("lancamentos",docs,o.lancamentos);colecao("carteira",carteira,o.carteira);colecao("metas",metas,o.metas);
   if(o.desejos)colecao("desejos",desItens,o.desejos);if(o.desejosListas)colecao("desejos_listas",desListas,o.desejosListas);
   colecao("clientes",clientes,o.clientes);colecao("demandas",demandas,o.demandas);
+  if(Array.isArray(o.mural))colecao("mural",muralNotas,o.mural);
   function mapa(nome,atual,novo,conv){var ks={};Object.keys(novo||{}).forEach(function(k){ks[k]=1;jobs.push(function(){return db.doc(nome+"/"+k).set(conv(k,novo[k]))})});Object.keys(atual||{}).forEach(function(k){if(!ks[k])jobs.push(function(){return db.doc(nome+"/"+k).delete()})})}
   mapa("invest_hist",hist,o.saldosInvestimento,function(k,v){return {mes:k,saldo:v}});
   if(o.extEstado)mapa("ext_estado",extEst,o.extEstado,function(k,v){return v});
@@ -84,6 +85,7 @@ $("rsOk").addEventListener("click",function(){
   if(o.categorias&&Array.isArray(o.categorias.saida))cfgDoc("config/categorias",o.categorias);
   if(o.textos)cfgDoc("config/textos",{lista:Object.keys(o.textos).map(function(k){return {k:k,v:o.textos[k]}})});
   if(typeof o.notas==="string")cfgDoc("config/notas",{texto:o.notas});
+  if(Array.isArray(o.ordemClientes))cfgDoc("config/ordemClientes",{ids:o.ordemClientes});
   cfgDoc("config/clickup",o.cfgClickup);cfgDoc("config/trello",o.cfgTrello);
   if(Array.isArray(o.avisosLidos))cfgDoc("config/avisos",{lidos:o.avisosLidos,vistos:o.avisosVistos&&typeof o.avisosVistos==="object"?o.avisosVistos:{}});
   var feito=0,tot=jobs.length;b.disabled=true;$("rsCanc").disabled=true;

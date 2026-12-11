@@ -73,7 +73,7 @@ function renderRec(){
   $("sobra").style.color=s.n&&s.sobra<0?"var(--bad)":"var(--ink)";
   var sn=$("sobraNote");sn.textContent="";
   if(s.n){
-    var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Lucro negativo":"Lucro positivo");sn.appendChild(ch);
+    var zero=Math.abs(s.sobra)<0.005,ch=el("span","chip "+(zero?"cat":s.sobra<0?"bad":"good"),zero?"Nada recebido ou pago ainda":s.sobra<0?"Lucro negativo":"Lucro positivo");sn.appendChild(ch);
     if(Math.abs(s.sobraPrev-s.sobra)>0.004){sn.appendChild(document.createTextNode("  "));sn.appendChild(el("span","areceber","Fechando tudo o que falta: "+money(s.sobraPrev)))}
     else if(s.recebido)sn.appendChild(document.createTextNode("  "+PCT.format(s.sobra/s.recebido)+" do que entrou"));
     sn.appendChild(el("span","lucroComo","Conta só o que já está marcado como Recebido e Pago."));

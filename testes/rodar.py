@@ -153,6 +153,8 @@ with sync_playwright() as p:
             ok(abs((l1-100)-l2)<0.01,'pc: ao clicar em Pagar o lucro cai 100 (%s → %s)'%(l1,l2))
             ok(money_ok(pg.inner_text('#sobra').replace('\u2212','-'),abs(l2)),'pc: valor em destaque atualiza na hora → '+pg.inner_text('#sobra'))
             ok('Conta só o que já está marcado' in pg.inner_text('#sobraNote'),'pc: lucro do mês explica a conta')
+            pg.evaluate("(function(){var m=mes;mes='2031-01';docs.push({id:'tz',mes:'2031-01',tipo:'saida',descricao:'Z',valor:10,categoria:'Outros',status:'pendente',dia:5});renderRec();window.__z=$('sobraNote').innerText;docs.pop();mes=m;renderRec()})()")
+            ok('Lucro positivo' not in pg.evaluate("window.__z"),'pc: lucro zerado não aparece como "Lucro positivo"')
             pg.click('#listSai .row:has-text("Teste lucro") .chk');pg.wait_for_timeout(1500)
             ok(abs(pg.evaluate("calc(mes).sobra")-l1)<0.01,'pc: desmarcar o pagamento devolve o lucro')
             r0=pg.evaluate("(function(){var e=docs.filter(function(d){return d.mes===mes&&d.tipo==='entrada'&&d.status!=='pago'&&typeof d.valor==='number'&&d.valor>0&&d.categoria!=='Investimentos'})[0];if(!e)return null;var a=calc(mes).sobra;toggle(e);return [e.id,e.valor,a]})()")

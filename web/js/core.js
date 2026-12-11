@@ -24,10 +24,13 @@ function calc(m){
   var rec=ent.filter(function(d){return d.categoria!=="Investimentos"}),ret=ent.filter(function(d){return d.categoria==="Investimentos"});
   var pg=function(d){return d.status==="pago"};
   /* investimento líquido só conta o que já foi pago (aplicado) e recebido (resgatado/provento) */
-  var renda=sum(rec),gastos=sum(gas),investPrev=sum(inv)-sum(ret),invest=sum(inv.filter(pg))-sum(ret.filter(pg)),recebido=sum(rec.filter(pg));
-  /* sobra = só o que já entrou de fato, menos tudo que sai no mês (pago ou ainda a pagar).
-     sobraPrev = a mesma conta se tudo que está previsto entrar entrar. */
-  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,invest:invest,sobra:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
+  var renda=sum(rec),gastos=sum(gas),investPrev=sum(inv)-sum(ret),invest=sum(inv.filter(pg))-sum(ret.filter(pg)),recebido=sum(rec.filter(pg)),gastosPagos=sum(gas.filter(pg));
+  /* sobra (Lucro do mês) = só o que já foi marcado como Recebido, menos só o que já foi marcado como Pago.
+     Cada clique em "Receber" ou "Pagar" muda o valor na hora.
+     sobraComprometida = o que já entrou menos tudo que sai no mês (pago ou ainda a pagar): conta mais cautelosa,
+     usada para dizer se dá para comprar algo da lista de desejos.
+     sobraPrev = como o mês fecha se tudo que está previsto entrar e sair acontecer. */
+  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,gastosPagos:gastosPagos,invest:invest,sobra:recebido-gastosPagos-invest,sobraComprometida:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
     recebido:recebido,pago:sum(sai.filter(function(d){return d.status==="pago"})),
     abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
 }
@@ -71,17 +74,21 @@ function renderRec(){
   var sn=$("sobraNote");sn.textContent="";
   if(s.n){
     var ch=el("span","chip "+(s.sobra<0?"bad":"good"),s.sobra<0?"Lucro negativo":"Lucro positivo");sn.appendChild(ch);
-    var falt=s.sobraPrev-s.sobra;
-    if(falt>0.004){sn.appendChild(document.createTextNode("  "));sn.appendChild(el("span","areceber","Se entrar o que falta: "+money(s.sobraPrev)))}
+    if(Math.abs(s.sobraPrev-s.sobra)>0.004){sn.appendChild(document.createTextNode("  "));sn.appendChild(el("span","areceber","Fechando tudo o que falta: "+money(s.sobraPrev)))}
     else if(s.recebido)sn.appendChild(document.createTextNode("  "+PCT.format(s.sobra/s.recebido)+" do que entrou"));
+    sn.appendChild(el("span","lucroComo","Conta só o que já está marcado como Recebido e Pago."));
   } else sn.textContent="Sem lançamentos neste mês.";
   // em destaque o que já entrou; o que falta receber fica em segundo plano
   $("renda").textContent=money(s.recebido);
   var falta=Math.max(0,s.renda-s.recebido),rn=$("rendaNote");rn.textContent="";
   if(falta>0){rn.appendChild(el("span","areceber","+ "+money(falta)+" a receber"));rn.appendChild(document.createTextNode(" · previsto "+money(s.renda)))}
   else rn.textContent=s.renda?"Tudo recebido":"Nada previsto para entrar";
-  $("gastos").textContent=money(s.gastos);
-  $("gastosNote").textContent=s.renda?PCT.format(s.gastos/s.renda)+" da renda":"";
+  // em destaque o que já foi pago; o que falta pagar fica em segundo plano (mesma lógica do Recebido)
+  $("gastos").textContent=money(s.gastosPagos);
+  var faltaPg=Math.max(0,s.gastos-s.gastosPagos),gn=$("gastosNote");gn.textContent="";
+  if(faltaPg>0.004){gn.appendChild(el("span","areceber","+ "+money(faltaPg)+" a pagar"));gn.appendChild(document.createTextNode(" · previsto "+money(s.gastos)))}
+  else gn.textContent=s.gastos?"Tudo pago":"Nenhum gasto no mês";
+  if(s.renda)gn.appendChild(document.createTextNode(" · "+PCT.format(s.gastos/s.renda)+" da renda"));
   $("invest").textContent=money(s.invest);
   var invAberto=s.investPrev-s.invest;
   $("investNote").textContent="Só o que já foi aplicado (pago), menos resgates e proventos recebidos"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"")+(Math.abs(invAberto)>0.004?" · "+money(Math.abs(invAberto))+(invAberto>0?" ainda a aplicar":" ainda a receber"):"");

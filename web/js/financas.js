@@ -203,20 +203,63 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov3"
 $("iAnoP").addEventListener("click",function(){invAno--;renderInv()});
 $("iAnoN").addEventListener("click",function(){invAno++;renderInv()});
 
-function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="prev")renderPrev();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg();if(typeof renderDesejos==="function")renderDesejos()}
+function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg();if(typeof renderDesejos==="function")renderDesejos()}
 
 function diasAviso(k,pad){var v=perfil&&perfil[k];return typeof v==="number"&&v>=0?v:pad}
 function avisosPag(){return docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null})
     .map(function(d){return {d:d,n:daysTo(dueDate(d))}}).filter(function(x){return x.n<=diasAviso("diasPag",7)}).sort(function(a,b){return a.n-b.n})}
 function avisosDem(){var lim=diasAviso("diasDem",2);return (typeof allDem==="function"?allDem():[]).filter(function(d){return comigo(d)&&d.prazo})
     .map(function(d){return {d:d,n:nDias(d.prazo)}}).filter(function(x){return x.n<=lim}).sort(function(a,b){return a.n-b.n})}
-var avLidos={};
-function avKey(x,t){return t==="p"?"p:"+x.d.id+":"+(x.n<0?"v":"p"):"d:"+x.d.id+":"+(x.n<0?"a":x.n===0?"h":"p")}
+var avLidos={},avVistos={};
+/* cada aviso tem uma chave por estado: "vai vencer" (p), "vence hoje" (h) e "venceu/atrasou" (v/a).
+   Quando o estado muda, vira um aviso novo, que sobe para o topo da lista. */
+function avKey(x,t){return t==="p"?"p:"+x.d.id+":"+(x.n<0?"v":x.n===0?"h":"p"):"d:"+x.d.id+":"+(x.n<0?"a":x.n===0?"h":"p")}
 function naoLido(t){return function(x){return !avLidos[avKey(x,t)]}}
+/* avisos ficam no sino por até 3 dias depois que chegam; depois somem sozinhos (o lançamento ou a demanda continua no app) */
+var AV_DIAS=3,avSalvaTm=null;
+function avChegou(x,t){
+  var k=avKey(x,t);
+  if(!avVistos[k]){avVistos[k]=Date.now();clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
+  return avVistos[k];
+}
+function avSalva(){
+  if(!db)return;var lim=Date.now()-30*86400000;
+  /* chaves de demandas novas ("n:") só saem quando a demanda já não existe mais no ClickUp/Trello,
+     senão uma demanda antiga voltaria a aparecer como nova */
+  var ext=typeof cuDem!=="undefined"?cuDem.concat(trDem):[],abertas={};ext.forEach(function(d){abertas["n:"+d.id]=1});
+  Object.keys(avVistos).forEach(function(k){
+    if(k.indexOf("n:_ini:")===0)return;
+    if(k.indexOf("n:")===0){if(ext.length&&!abertas[k]&&avVistos[k]<lim)delete avVistos[k];return}
+    if(avVistos[k]<lim)delete avVistos[k]});
+  db.doc("config/avisos").set({vistos:avVistos},{merge:true}).catch(function(){});
+}
+/* lista do sino: só o que chegou há menos de 3 dias, mais novos primeiro */
+function avRecentes(L,t){
+  var lim=Date.now()-AV_DIAS*86400000;
+  return L.map(function(x){x.em=avChegou(x,t);return x}).filter(function(x){return x.em>lim})
+    .sort(function(a,b){return b.em-a.em||a.n-b.n});
+}
+/* demandas novas do ClickUp e do Trello: ficam no sino por 3 dias depois de chegarem.
+   Na primeira leitura de cada fonte, o que já existe conta como antigo (não enche o sino de uma vez). */
+function avNovasSino(){
+  if(typeof cuDem==="undefined")return [];
+  var agora=Date.now(),R=[],mudou=false,M={};allDem().forEach(function(d){M[d.id]=d});
+  [["cu",cuDem],["tr",trDem]].forEach(function(f){
+    var L=f[1].filter(function(d){return d.status!=="entregue"});if(!L.length)return;
+    var ini="n:_ini:"+f[0],prim=!avVistos[ini];if(prim){avVistos[ini]=agora;mudou=true}
+    L.forEach(function(d){var k="n:"+d.id;if(!avVistos[k]){avVistos[k]=prim?1:agora;mudou=true}R.push({d:M[d.id]||d,k:k,em:avVistos[k]})});
+  });
+  if(mudou){clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
+  var lim=agora-AV_DIAS*86400000;
+  return R.filter(function(x){return x.em>lim}).sort(function(a,b){return b.em-a.em});
+}
+function novaNaoLida(x){return !avLidos[x.k]}
+function avPagSino(){return avRecentes(avisosPag(),"p")}
+function avDemSino(){return avRecentes(avisosDem(),"d")}
 function renderAlert(){
   var box=$("alerta");box.textContent="";
-  var Lp=avisosPag().filter(naoLido("p")),Ld=avisosDem().filter(naoLido("d")),tot=Lp.length+Ld.length;
-  $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos de prazo: "+tot+(tot===1?" não lido":" não lidos"):"Avisos de prazo");
+  var Lp=avPagSino().filter(naoLido("p")).sort(function(a,b){return a.n-b.n}),Ld=avDemSino().filter(naoLido("d")).sort(function(a,b){return a.n-b.n}),tot=Lp.length+Ld.length+avNovasSino().filter(novaNaoLida).length;
+  $("avN").hidden=!tot;$("avN").textContent=String(tot);$("avBtn").setAttribute("aria-label",tot?"Avisos: "+tot+(tot===1?" não lido":" não lidos"):"Avisos");
   if(!$("ov9").hidden)renderAvisos();
   /* a faixa mostra só o que vence até amanhã (ou já venceu); o resto fica no sino */
   function abreSino(){var b=el("button","mini","Ver todos no sino");b.type="button";b.addEventListener("click",function(){$("avBtn").click()});return b}
@@ -387,7 +430,7 @@ function setTipo(t){
   var e=t==="entrada";
   $("lDesc").textContent=e?"De onde vem (cliente, serviço…)":"Com o que é o gasto";
   $("fDesc").placeholder=e?"ex.: cliente fixo, freela de identidade visual":"ex.: Internet, fatura do cartão";
-  $("lDia").textContent=e?"Dia do recebimento":"Dia do vencimento";
+  $("lDia").textContent=e?"Data do recebimento":"Data do vencimento";
   $("salvar").textContent=e?"Salvar entrada":"Salvar saída";
   $("salvar").className="btn "+(e?"ent":"sai");
   $("dt").textContent=(editing?"Editar ":"Nova ")+(e?"entrada":"saída");
@@ -432,10 +475,10 @@ function openDlg(d,focusVal,preset,tipoNovo){
   setTipo(d?d.tipo:(tipoNovo||"saida"));
   $("fDesc").value=d?d.descricao:"";
   $("fVal").value=d&&d.valor!=null?String(d.valor).replace(".",","):"";
-  $("fDia").value=d&&d.dia!=null?d.dia:"";
+  $("fData").value=d?dataTxt(d.mes,d.dia):"";
   if(d)$("fCat").value=d.categoria;
   $("fCli").value=d&&d.clienteId&&[].some.call($("fCli").options,function(x){return x.value===d.clienteId})?d.clienteId:"";
-  $("fMes").value=d?d.mes:mes;
+  $("fData").placeholder="DD/MM/AAAA";$("fDataN").textContent="Digite só números. Sem dia certo? Use mês e ano. Vazio = "+label(d?d.mes:mes).toLowerCase()+".";
   $("lGrp").hidden=tipo==="entrada";$("fGrp").value=d?(GRUPOS_APT.indexOf(d.grupo)>-1?d.grupo:""):(preset||"");
   $("fAtv").value="";
   var forcaSai=!!(d&&GRUPOS_APT.indexOf(d.grupo)>-1);$("tSai").parentNode.hidden=!d||forcaSai;
@@ -456,8 +499,8 @@ $("form").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err").textContent="O banco de dados não está disponível agora.";return}
   if(editing&&!editing.id){$("err").textContent="Não foi possível identificar este lançamento. Recarregue a página.";return}
   var v=parseVal($("fVal").value);if(v!==null&&isNaN(v)){$("err").textContent="Valor inválido. Use o formato 1.234,56.";return}
-  var dia=$("fDia").value?Number($("fDia").value):null;if(dia!=null&&(dia<1||dia>31)){$("err").textContent="Dia deve ficar entre 1 e 31.";return}
-  var m=$("fMes").value;if(!/^\d{4}-\d{2}$/.test(m)){$("err").textContent="Escolha o mês.";return}
+  var dt=lerData($("fData").value,editing?editing.mes:mes);if(dt.erro){$("err").textContent=dt.erro;$("fData").focus();return}
+  var dia=dt.dia,m=dt.mes;
   var o={tipo:tipo,descricao:$("fDesc").value.trim(),valor:v,dia:dia,categoria:$("fCat").value,mes:m};
   if(tipo==="entrada")o.clienteId=$("fCli").value||"";
   if(!$("lGrp").hidden){if($("fGrp").value)o.grupo=$("fGrp").value;else if(editing&&GRUPOS_APT.indexOf(editing.grupo)>-1)o.grupo=""}
@@ -483,8 +526,8 @@ $("form").addEventListener("submit",function(ev){
   } else {
     var rep=Number($("fRep").value)||0;
     if(rep>0){
-      var ate=$("fAte").value;
-      if(!/^\d{4}-\d{2}$/.test(ate)||ate<m){$("err").textContent="Escolha o mês final da repetição (igual ou depois do mês inicial).";$("salvar").disabled=false;return}
+      var ate=lerData($("fAte").value,"").mes;
+      if(!ate||lerData($("fAte").value,"").dia!=null||ate<m){$("err").textContent="Escolha o mês final da repetição (igual ou depois do mês inicial).";$("salvar").disabled=false;return}
       var lista=[],cur=m;while(cur<=ate&&lista.length<121){lista.push(cur);cur=addM(cur,rep)}
       if(lista.length>120){$("err").textContent="A série pode ter no máximo 120 lançamentos.";$("salvar").disabled=false;return}
       var sid="s"+Date.now().toString(36);
@@ -496,7 +539,33 @@ $("form").addEventListener("submit",function(ev){
   var eraNovo=!editing,pagoJa=$("fJaPago").checked;
   guard(p).then(function(){mes=m;closeDlg();render();toast(eraNovo?(o.tipo==="entrada"?"Entrada adicionada":"Saída adicionada")+(pagoJa?(o.tipo==="entrada"?" como recebida":" como paga"):""):"Lançamento atualizado")}).catch(function(){}).then(function(){$("salvar").disabled=false});
 });
-$("fRep").addEventListener("change",function(){var on=$("fRep").value!=="0";$("lAte").hidden=!on;if(on&&!$("fAte").value){$("fAte").value=$("fMes").value}});
+$("fRep").addEventListener("change",function(){var on=$("fRep").value!=="0";$("lAte").hidden=!on;if(on&&!$("fAte").value){var q=lerData($("fData").value,editing?editing.mes:mes);if(q.mes)$("fAte").value=dataTxt(q.mes,null)}});
+/* data num campo só: DD/MM/AAAA (com dia) ou MM/AAAA (sem dia certo). A barra entra sozinha. */
+function dataTxt(m,d){var q=m.split("-");return (d!=null?pad(d)+"/":"")+q[1]+"/"+q[0]}
+function mascaraData(inp,soMes){
+  inp.addEventListener("input",function(){
+    var dg=inp.value.replace(/\D/g,"").slice(0,soMes?6:8);
+    inp.value=soMes?(dg.length>2?dg.slice(0,2)+"/"+dg.slice(2):dg):(dg.length>4?dg.slice(0,2)+"/"+dg.slice(2,4)+"/"+dg.slice(4):dg.length>2?dg.slice(0,2)+"/"+dg.slice(2):dg);
+  });
+  /* 6 números num campo de data completa = mês e ano (122026 → 12/2026) */
+  inp.addEventListener("blur",function(){var dg=inp.value.replace(/\D/g,"");if(!soMes&&dg.length===6)inp.value=dg.slice(0,2)+"/"+dg.slice(2)});
+}
+mascaraData($("fData"),false);mascaraData($("fAte"),true);
+function lerData(txt,padrao){
+  var p=String(txt||"").trim().split(/\D+/).filter(Boolean),dg=String(txt||"").replace(/\D/g,"");
+  if(!dg)return padrao?{mes:padrao,dia:null}:{erro:"Digite mês e ano, ex.: 12/2026."};
+  var d=null,mm,aa;
+  if(p.length===3){d=+p[0];mm=+p[1];aa=+p[2]}
+  else if(p.length===2){mm=+p[0];aa=+p[1]}
+  else if(dg.length===8){d=+dg.slice(0,2);mm=+dg.slice(2,4);aa=+dg.slice(4)}
+  else if(dg.length===6){mm=+dg.slice(0,2);aa=+dg.slice(2)}
+  else return {erro:"Data incompleta. Use DD/MM/AAAA ou só MM/AAAA."};
+  if(aa<100)aa+=2000;
+  if(!(mm>=1&&mm<=12))return {erro:"O mês vai de 01 a 12."};
+  if(!(aa>=2000&&aa<=2100))return {erro:"Confira o ano (4 números, ex.: 2026)."};
+  if(d!=null){var ult=new Date(aa,mm,0).getDate();if(!(d>=1&&d<=ult))return {erro:"Esse mês vai só até o dia "+ult+"."}}
+  return {mes:aa+"-"+pad(mm),dia:d};
+}
 $("del").addEventListener("click",function(){
   if(!editing||!db)return;var b=$("del");
   if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Confirmar exclusão";return}

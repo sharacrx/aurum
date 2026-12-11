@@ -52,7 +52,9 @@ claude.use("db").then(function(d){
   db.doc("config/invest").onSnapshot(function(sn){cinv=sn.exists?(sn.data()||{}):{};renderInv()},function(){});
   db.doc("config/textos").onSnapshot(function(sn){textos={};var L=sn.exists?((sn.data()||{}).lista||[]):[];L.forEach(function(x){if(x&&x.k&&x.v)textos[x.k]=String(x.v)});applyTextos();renderOrg()},function(){});
   db.doc("config/categorias").onSnapshot(function(sn){var c=sn.exists?(sn.data()||{}):{};if(Array.isArray(c.saida)&&c.saida.length)CATS_SAI=c.saida.slice();if(Array.isArray(c.entrada)&&c.entrada.length)CATS_ENT=c.entrada.slice();setTipo(tipo);render()},function(){});
-  db.doc("config/avisos").onSnapshot(function(sn){avLidos={};var L=sn.exists?((sn.data()||{}).lidos||[]):[];L.forEach(function(k){avLidos[k]=1});renderAlert()},function(){});
+  db.doc("config/avisos").onSnapshot(function(sn){avLidos={};var a=sn.exists?(sn.data()||{}):{},L=a.lidos||[];L.forEach(function(k){avLidos[k]=1});
+    /* junta com o que este aparelho já viu: vale a chegada mais antiga, para o prazo de 3 dias ser o mesmo nos dois aparelhos */
+    var V=a.vistos&&typeof a.vistos==="object"?a.vistos:{};Object.keys(V).forEach(function(k){if(typeof V[k]==="number"&&(!avVistos[k]||V[k]<avVistos[k]))avVistos[k]=V[k]});renderAlert()},function(){});
   db.doc("config/perfil").onSnapshot(function(sn){perfil=sn.exists?(sn.data()||{}):{};aplicaTema(perfil.tema);aplicaPrefs();render()},function(){});
   db.doc("config/conta").onSnapshot(function(sn){conta=sn.exists?(sn.data()||{}):{};render()},function(){});
   db.doc("config/trello").onSnapshot(function(sn){var antes=trCfg.boardId;trCfg=sn.exists?(sn.data()||{}):{};if(MCP&&antes!==trCfg.boardId)trStart();renderOrg()},function(){});

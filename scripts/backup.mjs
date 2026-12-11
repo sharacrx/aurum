@@ -68,7 +68,8 @@ export async function montaBackup(leitor) {
     notas: typeof cfg.notas.texto === "string" ? cfg.notas.texto : "",
     cfgClickup: cfg.clickup,
     cfgTrello: cfg.trello,
-    avisosLidos: Array.isArray(cfg.avisos.lidos) ? cfg.avisos.lidos : []
+    avisosLidos: Array.isArray(cfg.avisos.lidos) ? cfg.avisos.lidos : [],
+    avisosVistos: cfg.avisos.vistos && typeof cfg.avisos.vistos === "object" ? cfg.avisos.vistos : {}
   };
 }
 

@@ -28,26 +28,26 @@ function gruposDe(itens){var o=[],v={};itens.forEach(function(x){var g=x.ambient
 
 /* ---------- diagnóstico: dá para comprar agora? ----------
    Conta (primeiro os números, depois a conclusão):
-   disponível = lucro do mês (o que já entrou − gastos − investido pago)
+   disponível = lucro do mês já separando as contas a pagar (o que já entrou − todos os gastos do mês − investido pago)
               − o que falta para investir 20% da renda (regra 50/30/20)
               − 10% da renda como folga para imprevistos */
 function diagDesejos(listaId){
   var m=nowMes(),s=calc(m),renda=s.renda;
   if(!renda)return {sem:true};
   var faltaInv=Math.max(0,renda*0.2-s.invest),folga=renda*0.1;
-  var disp=s.sobra-faltaInv-folga,dispPrev=s.sobraPrev-faltaInv-folga;
+  var disp=s.sobraComprometida-faltaInv-folga,dispPrev=s.sobraPrev-faltaInv-folga;
   var pend=(listaId?itensDe(listaId):desItens).filter(function(x){return !comprado(x)&&num(x.valor)>0}).sort(function(a,b){return num(a.valor)-num(b.valor)});
   var cabem=[],acc=0;pend.forEach(function(x){if(acc+num(x.valor)<=disp+0.004){cabem.push(x);acc+=num(x.valor)}});
   var med=0,nm=0;for(var i=1;i<=3;i++){var c=calc(shift(m,-i));if(c.n){med+=c.sobra;nm++}}med=nm?med/nm:0;
   var prox=pend.filter(function(x){return cabem.indexOf(x)<0})[0]||null;
-  return {renda:renda,lucro:s.sobra,lucroPrev:s.sobraPrev,faltaInv:faltaInv,folga:folga,disp:disp,dispPrev:dispPrev,cabem:cabem,soma:acc,prox:prox,media:med,nMeses:nm,pend:pend.length};
+  return {renda:renda,lucro:s.sobraComprometida,lucroPrev:s.sobraPrev,faltaInv:faltaInv,folga:folga,disp:disp,dispPrev:dispPrev,cabem:cabem,soma:acc,prox:prox,media:med,nMeses:nm,pend:pend.length};
 }
 function renderDiag(L){
   var b=$("dDiag");b.textContent="";var d=diagDesejos(L.id);
   if(d.sem){b.appendChild(el("p","vazio","Lance a renda deste mês em Receitas e despesas para ver se dá para comprar algo."));return}
   if(!d.pend){b.appendChild(el("p","vazio","Nada pendente com valor nesta lista."));return}
   var t=el("div","dconta");
-  [["Lucro do mês até agora",d.lucro,""],["Reservar para investir 20% da renda",-d.faltaInv,d.faltaInv?"":"já investido"],["Folga para imprevistos (10% da renda)",-d.folga,""]].forEach(function(r){
+  [["Lucro do mês, já separando as contas a pagar",d.lucro,""],["Reservar para investir 20% da renda",-d.faltaInv,d.faltaInv?"":"já investido"],["Folga para imprevistos (10% da renda)",-d.folga,""]].forEach(function(r){
     var l=el("div","dl");l.appendChild(el("span",null,r[0]+(r[2]?" ("+r[2]+")":"")));l.appendChild(el("b",null,money(r[1])));t.appendChild(l)});
   var tl=el("div","dl tot");tl.appendChild(el("span",null,"Disponível para compras à vista"));tl.appendChild(el("b",null,money(Math.max(0,d.disp))));t.appendChild(tl);
   b.appendChild(t);

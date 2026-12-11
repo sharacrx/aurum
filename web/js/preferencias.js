@@ -85,7 +85,7 @@ $("rsOk").addEventListener("click",function(){
   if(o.textos)cfgDoc("config/textos",{lista:Object.keys(o.textos).map(function(k){return {k:k,v:o.textos[k]}})});
   if(typeof o.notas==="string")cfgDoc("config/notas",{texto:o.notas});
   cfgDoc("config/clickup",o.cfgClickup);cfgDoc("config/trello",o.cfgTrello);
-  if(Array.isArray(o.avisosLidos))cfgDoc("config/avisos",{lidos:o.avisosLidos});
+  if(Array.isArray(o.avisosLidos))cfgDoc("config/avisos",{lidos:o.avisosLidos,vistos:o.avisosVistos&&typeof o.avisosVistos==="object"?o.avisosVistos:{}});
   var feito=0,tot=jobs.length;b.disabled=true;$("rsCanc").disabled=true;
   var emb=jobs.map(function(f){return function(){return f().then(function(){feito++;if(feito%10===0||feito===tot)$("rsResumo").textContent="Restaurando… "+feito+" de "+tot}).catch(function(e){throw e})}});
   emSerie(emb,4).then(function(){$("rsResumo").textContent="Pronto! Backup restaurado ("+tot+" gravações).";$("rsActs").hidden=true;rsDados=null;$("rsArq").value=""})

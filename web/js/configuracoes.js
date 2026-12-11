@@ -145,7 +145,7 @@ var EXP={
   lanc:function(){var L=docs.slice().sort(byMes);return ["aurum-lancamentos.csv",csv(["Mês","Dia","Tipo","Descrição","Categoria","Valor (R$)","Status","Pago em","Vínculo","Série"],L.map(function(d){return [d.mes,d.dia,d.tipo==="entrada"?"Entrada":"Saída",d.descricao,d.categoria,typeof d.valor==="number"?d.valor:"",d.status,d.pagoEm||"",d.grupo||"",d.serie?d.numero+"/"+d.total:""]}))]},
   dem:function(){var et={a_fazer:"A fazer",andamento:"Em andamento",revisao:"Em revisão",entregue:"Entregue"};return ["aurum-demandas.csv",csv(["Cliente","Demanda","Detalhes","Entrega","Prioridade","Etapa","Origem"],allDem().slice().sort(porPrazo).map(function(d){return [cliNome(d.clienteId),d.titulo,d.detalhes||"",d.prazo||"",d.prioridade||"normal",et[d.status]||d.status,d.cu?(d.src||"ClickUp"):"Aurum"]}))]},
   inv:function(){var L=[];carteira.forEach(function(c){L.push(["Investimento",c.nome,c.tipo||"",typeof c.saldo==="number"?c.saldo:"",c.data||""])});metas.forEach(function(m){L.push(["Meta",m.nome,"",m.alvo,m.prazo])});Object.keys(hist).sort().forEach(function(k){L.push(["Saldo do mês",k,"",hist[k],""])});return ["aurum-investimentos.csv",csv(["Registro","Nome","Tipo","Valor (R$)","Data ou prazo"],L)]},
-  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos)};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
+  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos),avisosVistos:avVistos};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
 };
 document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("click",function(){var r=EXP[b.dataset.exp]();baixar(r[0],r[1])})});
 
@@ -169,17 +169,23 @@ function excluir(itens,rotulo,depois,aposDesfazer){
 }
 
 /* painel de avisos de prazo */
+function chegouEm(ms){var d=difDiasAv(new Date(ms),today());return d<=0?"chegou hoje":d===1?"chegou ontem":"chegou há "+d+" dias · some em breve"}
+function difDiasAv(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/86400000)}
 function renderAvisos(){
-  var Lp=avisosPag(),Ld=avisosDem(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length;
+  var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length;
+  var bn=$("avNov");bn.textContent="";if(!Ln.length)bn.appendChild(el("div","vazio","Nenhuma demanda nova do ClickUp ou do Trello nos últimos 3 dias."));
+  Ln.forEach(function(x){var lido=!!avLidos[x.k],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+(x.d.clienteId?cliNome(x.d.clienteId):(x.d.src||"ClickUp"))));if(lido)t.appendChild(el("span","lt","lido"));
+    t.appendChild(el("span","q",x.d.prazo?"entrega "+brD(x.d.prazo)+" · "+quando(nDias(x.d.prazo)):"sem prazo"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
+    var b=el("button","btn ghost sm","Abrir no "+(x.d.src||"ClickUp"));b.type="button";b.addEventListener("click",function(){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")});r.appendChild(b);bn.appendChild(r)});
   $("avLer").disabled=!nl;$("avLer").textContent=nl?"Marcar todas como lidas ("+nl+")":"Tudo lido";
-  $("avSub").textContent="Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+", incluindo os atrasados. Ajuste em Configurações.";
+  $("avSub").textContent="Os mais novos ficam no topo de cada grupo. Cada aviso some sozinho 3 dias depois de chegar (o lançamento ou a entrega continua no app). Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+". Ajuste em Configurações.";
   var bp=$("avPag");bp.textContent="";if(!Lp.length)bp.appendChild(el("div","vazio","Nenhum pagamento apertando. Tranquilo!"));
   Lp.forEach(function(x){var lido=!!avLidos[avKey(x,"p")],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,curto(x.d)+(typeof x.d.valor==="number"?" · "+money(x.d.valor):" · valor a informar")));if(lido)t.appendChild(el("span","lt","lido"));
-    t.appendChild(el("span","q"+(x.n<0?" late":""),fdate(x.d)+" · "+quandoVence(x.n)));r.appendChild(t);
+    t.appendChild(el("span","q"+(x.n<0?" late":""),fdate(x.d)+" · "+quandoVence(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm","Marcar como pago");b.type="button";b.addEventListener("click",function(){toggle(x.d)});r.appendChild(b);bp.appendChild(r)});
   var bd=$("avDem");bd.textContent="";if(!Ld.length)bd.appendChild(el("div","vazio","Nenhuma entrega apertando. Bom demais!"));
   Ld.forEach(function(x){var lido=!!avLidos[avKey(x,"d")],r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,x.d.titulo+" · "+cliNome(x.d.clienteId)));if(lido)t.appendChild(el("span","lt","lido"));
-    t.appendChild(el("span","q"+(x.n<0?" late":""),brD(x.d.prazo)+" · "+quando(x.n)));r.appendChild(t);
+    t.appendChild(el("span","q"+(x.n<0?" late":""),brD(x.d.prazo)+" · "+quando(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm",x.d.cu?"Abrir no "+(x.d.src||"ClickUp"):"Abrir");b.type="button";
     b.addEventListener("click",function(){if(x.d.cu){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")}else{$("ov9").hidden=true;openDem(x.d)}});r.appendChild(b);bd.appendChild(r)});
 }
@@ -187,9 +193,9 @@ $("avBtn").addEventListener("click",function(){renderAvisos();$("ov9").hidden=fa
 $("canc9").addEventListener("click",function(){$("ov9").hidden=true});
 $("avLer").addEventListener("click",function(){
   if(!db){aviso("O banco de dados não está disponível agora.");return}
-  var ks=avisosPag().map(function(x){return avKey(x,"p")}).concat(avisosDem().map(function(x){return avKey(x,"d")}));
+  var ks=avPagSino().map(function(x){return avKey(x,"p")}).concat(avDemSino().map(function(x){return avKey(x,"d")})).concat(avNovasSino().map(function(x){return x.k}));
   ks.forEach(function(k){avLidos[k]=1});renderAlert();renderAvisos();
-  guard(db.doc("config/avisos").set({lidos:ks})).catch(function(){});
+  guard(db.doc("config/avisos").set({lidos:ks,vistos:avVistos},{merge:true})).then(function(){toast("Avisos marcados como lidos")}).catch(function(){});
 });
 $("ov9").addEventListener("click",function(e){if(e.target===$("ov9"))$("ov9").hidden=true});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov9").hidden)$("ov9").hidden=true});

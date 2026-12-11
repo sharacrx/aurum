@@ -20,7 +20,11 @@ CU_TEAM={'teams':[{'id':'9','name':'Agência Cambuí'}]}
 CU_TASKS={'tasks':[{'id':'t1','name':'Post Natal','due_date':'1765065600000','status':{'status':'em andamento'},'priority':{'priority':'urgent'},'tags':[],'url':'https://app.clickup.com/t/t1'},
                    {'id':'t2','name':'Carrossel Medclin','due_date':'1765238400000','status':{'status':'em revisão'},'priority':None,'tags':[{'name':'reels'}],'url':'https://app.clickup.com/t/t2'}],'last_page':True}
 TR_BOARDS=[{'id':'b1','name':"St. Mary's School",'url':'https://trello.com/b/b1'},{'id':'b2','name':'Arquivo','url':'https://trello.com/b/b2'}]
-TR_LISTS=[{'name':'A fazer','cards':[{'id':'c1','name':'Apostila 6º ano','due':'2026-12-07T12:00:00Z','dueComplete':False,'labels':[],'shortUrl':'https://trello.com/c/c1'}]},
+import datetime
+# prazo do cartão sempre 2 dias à frente, ao meio-dia UTC (o teste não "vence" com o passar do tempo)
+C1_DUE=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(days=2)).replace(hour=12,minute=0,second=0,microsecond=0)
+C1_MS=int(C1_DUE.timestamp()*1000)
+TR_LISTS=[{'name':'A fazer','cards':[{'id':'c1','name':'Apostila 6º ano','due':C1_DUE.strftime('%Y-%m-%dT%H:%M:%SZ'),'dueComplete':False,'labels':[],'shortUrl':'https://trello.com/c/c1'}]},
           {'name':'Em revisão','cards':[{'id':'c2','name':'Apostila 7º ano','due':'2026-11-30T12:00:00Z','dueComplete':False,'labels':[{'name':'pt_BR'}],'shortUrl':'https://trello.com/c/c2'}]}]
 chamadas=[]
 def rota(route):
@@ -85,7 +89,7 @@ with sync_playwright() as p:
             ok(len(res)>0 and all(h=='07:30' for h in res),'pc: notificações agendadas às 07:30 (%d dias)'%len(res))
             if ag: print('   exemplo:',ag[0]['titulo'],'|',ag[0]['corpo'][:120])
             at=[x for x in ag if x['id'].startswith('atraso-d-tr_c1')]
-            ok(len(at)==1 and at[0]['quando']==1796644800000,'pc: atraso agendado no horário exato do prazo do Trello')
+            ok(len(at)==1 and at[0]['quando']==C1_MS,'pc: atraso agendado no horário exato do prazo do Trello')
             ok(any(x['id'].startswith('atraso-b-') for x in ag),'pc: atraso de boleto agendado para quando o vencimento passa')
             # nova demanda chega → "Nova notificação!" na hora
             pg.keyboard.press('Escape');pg.wait_for_timeout(300)
@@ -134,9 +138,82 @@ with sync_playwright() as p:
             ok(pg.is_hidden('#ov8'),'pc: botão Fechar da aba Sobre o app fecha')
             # sobra do mês conta só o que já entrou
             pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
-            sc=pg.evaluate("(function(){var c=calc(mes);return [c.sobra,c.recebido,c.gastos,c.sobraPrev,c.renda]})()")
+            sc=pg.evaluate("(function(){var c=calc(mes);return [c.sobra,c.recebido,c.gastosPagos,c.sobraPrev,c.renda]})()")
             ip=pg.evaluate("(function(){var c=calc(mes);var pg=function(d){return d.status==='pago'};return c.sai.filter(function(d){return d.categoria==='Investimento'&&pg(d)}).reduce(function(t,d){return t+(d.valor||0)},0)-c.ent.filter(function(d){return d.categoria==='Investimentos'&&pg(d)}).reduce(function(t,d){return t+(d.valor||0)},0)})()")
-            ok(abs(sc[0]-(sc[1]-sc[2]-ip))<0.01,'pc: lucro do mês = recebido − gastos − investimento pago '+str(sc))
+            ok(abs(sc[0]-(sc[1]-sc[2]-ip))<0.01,'pc: lucro do mês = recebido − gastos pagos − investimento pago '+str(sc))
+            # lucro só muda quando clica em Pagar / Receber
+            l0=pg.evaluate("calc(mes).sobra")
+            pg.click('#novoSai');pg.fill('#fDesc','Teste lucro');pg.fill('#fVal','100,00');pg.wait_for_timeout(100)
+            if pg.is_checked('#fJaPago'):pg.uncheck('#fJaPago')
+            pg.click('#salvar');pg.wait_for_timeout(1500)
+            l1=pg.evaluate("calc(mes).sobra")
+            ok(abs(l1-l0)<0.01,'pc: saída ainda não paga NÃO muda o lucro do mês (%s → %s)'%(l0,l1))
+            pg.click('#listSai .row:has-text("Teste lucro") .chk');pg.wait_for_timeout(1500)
+            l2=pg.evaluate("calc(mes).sobra")
+            ok(abs((l1-100)-l2)<0.01,'pc: ao clicar em Pagar o lucro cai 100 (%s → %s)'%(l1,l2))
+            ok(money_ok(pg.inner_text('#sobra').replace('\u2212','-'),abs(l2)),'pc: valor em destaque atualiza na hora → '+pg.inner_text('#sobra'))
+            ok('Conta só o que já está marcado' in pg.inner_text('#sobraNote'),'pc: lucro do mês explica a conta')
+            pg.evaluate("(function(){var m=mes;mes='2031-01';docs.push({id:'tz',mes:'2031-01',tipo:'saida',descricao:'Z',valor:10,categoria:'Outros',status:'pendente',dia:5});renderRec();window.__z=$('sobraNote').innerText;docs.pop();mes=m;renderRec()})()")
+            ok('Lucro positivo' not in pg.evaluate("window.__z"),'pc: lucro zerado não aparece como "Lucro positivo"')
+            pg.click('#listSai .row:has-text("Teste lucro") .chk');pg.wait_for_timeout(1500)
+            ok(abs(pg.evaluate("calc(mes).sobra")-l1)<0.01,'pc: desmarcar o pagamento devolve o lucro')
+            r0=pg.evaluate("(function(){var e=docs.filter(function(d){return d.mes===mes&&d.tipo==='entrada'&&d.status!=='pago'&&typeof d.valor==='number'&&d.valor>0&&d.categoria!=='Investimentos'})[0];if(!e)return null;var a=calc(mes).sobra;toggle(e);return [e.id,e.valor,a]})()")
+            if r0:
+                pg.wait_for_timeout(1500)
+                ok(abs(pg.evaluate("calc(mes).sobra")-(r0[2]+r0[1]))<0.01,'pc: ao clicar em Receber o lucro sobe o valor da entrada')
+                pg.evaluate("toggle(docs.filter(function(d){return d.id==='%s'})[0])"%r0[0]);pg.wait_for_timeout(1200)
+            # painel de lançamento: data num campo só, digitada em números
+            pg.click('#novoSai');pg.wait_for_timeout(200)
+            ok(pg.is_visible('#fData') and pg.locator('#fDia').count()==0 and pg.locator('#fMes').count()==0,'pc: dia e mês viraram um campo de data só')
+            pg.fill('#fDesc','Teste data');pg.fill('#fVal','10,00');pg.locator('#fData').press_sequentially('05032027');
+            ok(pg.input_value('#fData')=='05/03/2027','pc: barras da data entram sozinhas → '+pg.input_value('#fData'))
+            pg.click('#salvar');pg.wait_for_timeout(1200)
+            ok(pg.evaluate("docs.some(function(d){return d.descricao==='Teste data'&&d.mes==='2027-03'&&d.dia===5})"),'pc: data 05/03/2027 salva como dia 5 de março de 2027')
+            pg.evaluate("openDlg(docs.filter(function(d){return d.descricao==='Teste data'})[0])");pg.wait_for_timeout(200)
+            ok(pg.input_value('#fData')=='05/03/2027','pc: ao editar, a data aparece no mesmo campo')
+            pg.fill('#fData','31/02/2027');pg.click('#salvar');pg.wait_for_timeout(300)
+            ok('29' in pg.inner_text('#err') or '28' in pg.inner_text('#err'),'pc: data impossível é recusada → '+pg.inner_text('#err'))
+            pg.fill('#fData','');pg.locator('#fData').press_sequentially('042027');pg.locator('#fData').blur()
+            ok(pg.input_value('#fData')=='04/2027','pc: só mês e ano vira 04/2027')
+            pg.click('#salvar');pg.wait_for_timeout(1200)
+            ok(pg.evaluate("docs.some(function(d){return d.descricao==='Teste data'&&d.mes==='2027-04'&&d.dia==null})"),'pc: lançamento sem dia certo salvo em abril de 2027')
+            pg.evaluate("irPara('receitas');mes=initialMes();render()");pg.wait_for_timeout(200)
+            ok(pg.locator('#rv-prev').count()==0 and pg.locator('#recPrev').count()==0 and 'Saldo previsto' not in pg.inner_text('#v-receitas'),'pc: tela "Saldo previsto" removida')
+            # sino de avisos: botão no topo, mais novos primeiro, somem depois de 3 dias
+            pg.click('#avBtn');pg.wait_for_timeout(500)
+            dem=pg.evaluate("avDemSino().map(function(x){return [avKey(x,'d'),x.em]})")
+            ok(len(dem)>=2,'pc: sino tem entregas para testar (%d)'%len(dem))
+            ks=[k for k,_ in dem]
+            pg.evaluate("(function(k){var t=Date.now();avVistos[k[0]]=t-2*3600000;avVistos[k[1]]=t-60000;renderAvisos()})",ks)
+            ordem=pg.evaluate("avDemSino().map(function(x){return avKey(x,'d')})")
+            ok(ordem.index(ks[1])<ordem.index(ks[0]),'pc: aviso mais novo aparece em cima')
+            pos=pg.evaluate("(function(){var b=$('avLer').getBoundingClientRect(),i=document.querySelector('#avDem .avi').getBoundingClientRect();return [b.top,i.top]})()")
+            ok(pos[0]<pos[1],'pc: "Marcar todas como lidas" fica acima da lista '+str(pos))
+            pg.evaluate("document.querySelector('#ov9 .dlg').scrollTop=5000");pg.wait_for_timeout(200)
+            vis=pg.evaluate("(function(){var d=document.querySelector('#ov9 .dlg').getBoundingClientRect(),b=$('avLer').getBoundingClientRect();return b.top>=d.top-1&&b.bottom<=d.bottom})()")
+            ok(vis,'pc: botão de marcar como lidas continua no topo ao rolar a lista')
+            pg.evaluate("(function(k){avVistos[k]=Date.now()-4*86400000;renderAlert();renderAvisos()})",ks[0])
+            ok(ks[0] not in pg.evaluate("avDemSino().map(function(x){return avKey(x,'d')})"),'pc: aviso com mais de 3 dias some sozinho do sino')
+            ok('chegou' in pg.inner_text('#avDem'),'pc: cada aviso mostra quando chegou')
+            pg.wait_for_timeout(1800)
+            ok(isinstance(pg.evaluate("(window.__fs['users/u1/config/avisos']||{}).vistos"),dict),'pc: data de chegada dos avisos sincroniza entre aparelhos')
+            # novas demandas do ClickUp/Trello entram no sino (as que já existiam na primeira leitura, não)
+            nv=pg.evaluate("avNovasSino().map(function(x){return x.k})")
+            ok(not any(k in nv for k in ['n:cu_t1','n:cu_t2','n:tr_c1','n:tr_c2']) and 'n:cu_t3' in nv,'pc: só a tarefa que chegou depois (Stories Dezembro) entra como nova '+str(nv))
+            n0=pg.evaluate("Number($('avN').textContent)||0")
+            pg.evaluate("cuDem.push(Object.assign({},cuDem[0],{id:'cu_t9',titulo:'Logo nova',prazo:'',prazoHora:null,url:'https://app.clickup.com/t/t9'}));renderAlert();renderAvisos()")
+            ok('Logo nova' in pg.inner_text('#avNov') and 'chegou hoje' in pg.inner_text('#avNov'),'pc: demanda nova do ClickUp aparece no sino')
+            n1=pg.evaluate("Number($('avN').textContent)||0")
+            ok(n1==n0+1,'pc: contador do sino soma a demanda nova')
+            pg.evaluate("avVistos['n:cu_t9']=Date.now()-4*86400000;renderAvisos()")
+            ok('Logo nova' not in pg.inner_text('#avNov'),'pc: demanda nova some do sino depois de 3 dias')
+            pg.evaluate("avVistos['n:cu_t9']=Date.now();renderAlert();renderAvisos()")
+            if not pg.is_disabled('#avLer'):
+                pg.click('#avLer');pg.wait_for_timeout(800)
+                ok(pg.is_disabled('#avLer') and 'lidos' in pg.inner_text('#toast'),'pc: marcar todas como lidas confirma com aviso')
+                ok(pg.evaluate("!!avLidos['n:cu_t9']"),'pc: marcar todas como lidas inclui as demandas novas')
+            pg.evaluate("cuDem=cuDem.filter(function(d){return d.id!=='cu_t9'});renderOrg()")
+            pg.keyboard.press('Escape');pg.wait_for_timeout(200)
             # saldo de 2025 com botão e confirmação
             pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(300)
             pg.fill('#iS0','12.345,67');pg.wait_for_timeout(100)
@@ -279,11 +356,11 @@ with sync_playwright() as p:
             ok(pg.evaluate("document.documentElement.scrollWidth")<=390,'cel: nada vaza para o lado')
             pg.screenshot(path=os.path.join(RAIZ,'testes','tela-celular.png'))
             pg.set_viewport_size({'width':360,'height':740})
-            for nome_dlg,abre,ov in [('configurações',"$('cfgBtn').click()",'#ov8'),('cliente',"openCli(null)",'#ov5'),('lançamento',"openDlg(null,false,null,'saida')",'#ov'),('investimento',"openAtivo(null)",'#ov3'),('demanda',"openDem(null,null,'')",'#ov6')]:
+            for nome_dlg,abre,ov in [('configurações',"$('cfgBtn').click()",'#ov8'),('cliente',"openCli(null)",'#ov5'),('lançamento',"openDlg(null,false,null,'saida')",'#ov'),('investimento',"openAtivo(null)",'#ov3'),('demanda',"openDem(null,null,'')",'#ov6'),('avisos',"$('avBtn').click()",'#ov9')]:
                 pg.evaluate(abre);pg.wait_for_timeout(400)
                 larg=pg.evaluate("(function(o){var d=document.querySelector(o+' .dlg');var r=d.getBoundingClientRect();var fora=[].filter.call(d.querySelectorAll('*'),function(e){var q=e.getBoundingClientRect();return q.width&&q.right>window.innerWidth+1}).length;return [Math.round(r.left),Math.round(r.right),fora]})('"+ov+"')")
                 ok(larg[0]>=0 and larg[1]<=360 and larg[2]==0,'cel 360: '+nome_dlg+' cabe na tela '+str(larg))
-                if nome_dlg in ('configurações','cliente'):pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-'+('config' if nome_dlg=='configurações' else 'cliente')+'.png'))
+                if nome_dlg in ('configurações','cliente','avisos'):pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-'+{'configurações':'config','cliente':'cliente','avisos':'avisos'}[nome_dlg]+'.png'))
                 pg.keyboard.press('Escape');pg.wait_for_timeout(250)
                 pg.evaluate("[].forEach.call(document.querySelectorAll('.ov'),function(o){o.hidden=true})")
             ok(pg.evaluate("document.documentElement.scrollWidth")<=360,'cel 360: nada vaza para o lado')

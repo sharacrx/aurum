@@ -44,7 +44,9 @@ var timer=setTimeout(function(){if(!ready)aviso("Ainda carregando os dados. Se d
 claude.use("db").then(function(d){
   db=d?rastreiaDb(d):d;syncUi();
   if(!db){syncPronto=true;syncUi();clearTimeout(timer);fechaSplash();aviso("Entre na sua conta para ver e salvar seus lançamentos.");return}
-  db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
+  db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv();if(idxLido)atualizaIndices(false)},function(){});
+  var idxLido=false;
+  db.doc("config/indices").onSnapshot(function(sn){preparaIndices(sn.exists?(sn.data()||{}):{});var p=$("iIdx");if(p)delete p.dataset.erro;var pri=!idxLido;idxLido=true;renderInv();if(pri)atualizaIndices(false)},function(){});
   db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});

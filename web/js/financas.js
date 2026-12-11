@@ -15,7 +15,7 @@ function invCalc(){
   var pag=docs.filter(isPago);
   var ap=pag.filter(function(d){return d.tipo==="saida"&&d.categoria==="Investimento"});
   var rt=pag.filter(function(d){return d.tipo==="entrada"&&d.categoria==="Investimentos"});
-  var isRes=function(d){return /resgate|venda|devolu/i.test(d.descricao)};
+  var isRes=function(d){return !ehProvento(d)};
   var res=rt.filter(isRes),prov=rt.filter(function(d){return !isRes(d)});
   return {ap:ap,res:res,prov:prov,A:sum(ap),R:sum(res),P:sum(prov)};
 }
@@ -27,7 +27,7 @@ var RE_PROV=/provento|rendiment|jcp|dividend|juros sobre/i;
 function ehAporte(d){return d.tipo==="saida"&&d.categoria==="Investimento"}
 function ehRetornoInv(d){return d.tipo==="entrada"&&d.categoria==="Investimentos"}
 function dataMov(d){if(d.pagoEm&&/^\d{4}-\d{2}-\d{2}$/.test(d.pagoEm))return d.pagoEm;return d.mes+"-"+String(d.dia||1).padStart(2,"0")}
-function sinalMov(d){if(ehAporte(d))return 1;if(ehRetornoInv(d)&&!RE_PROV.test(d.descricao||""))return -1;return 0}
+function sinalMov(d){if(ehAporte(d))return 1;if(ehRetornoInv(d)&&!ehProvento(d))return -1;return 0}
 function movsDe(x){return docs.filter(function(d){return d.ativoId===x.id&&isPago(d)&&sinalMov(d)!==0&&typeof d.valor==="number"&&(!x.data||dataMov(d)>x.data)})}
 function saldoAtivo(x){return Math.max(0,num(x.saldo)+movsDe(x).reduce(function(t,d){return t+sinalMov(d)*d.valor},0))}
 function ativoPorNome(txt){var n=norm(txt);if(!n)return null;return carteira.filter(function(x){var k=norm(x.nome);return k&&(n.indexOf(k)>-1||k.indexOf(n)>-1)})[0]||null}
@@ -38,7 +38,8 @@ function tipoPorNome(txt){var t=norm(txt);
 function svgEl(t,a){var e=document.createElementNS("http://www.w3.org/2000/svg",t);for(var k in a)e.setAttribute(k,a[k]);return e}
 function renderInv(){
   if(!$("iSaldo"))return;
-  var c=invCalc(),S=carteira.reduce(function(t,x){return t+saldoAtivo(x)},0),S0=num(cinv.saldoInicial),base=S0+c.A-c.R,temS=carteira.length>0;
+  renderIdxStatus();
+  var c=invCalc(),S=carteira.reduce(function(t,x){return t+saldoHoje(x)},0),S0=num(cinv.saldoInicial),base=S0+c.A-c.R,temS=carteira.length>0;
   $("iSaldo").textContent=temS?money(S):"—";
   $("iSaldoN").textContent=temS?carteira.length+(carteira.length===1?" investimento informado":" investimentos informados"):"Toque em + Investimento para informar os saldos";
   $("iBase").textContent=money(base);
@@ -95,12 +96,17 @@ function renderInv(){
   // carteira
   var cb=$("iCart");cb.textContent="";
   if(!carteira.length)cb.appendChild(el("div","vazio","Nenhum investimento cadastrado. Cadastre onde seu dinheiro está (Nubank, CDB, FIIs…) e informe o saldo."));
-  carteira.slice().sort(function(a,b){return saldoAtivo(b)-saldoAtivo(a)}).forEach(function(x){
+  carteira.slice().sort(function(a,b){return saldoHoje(b)-saldoHoje(a)}).forEach(function(x){
     var r=el("div","cr"),b=el("button","n");b.type="button";b.setAttribute("aria-label","Editar "+x.nome);
-    b.appendChild(el("b",null,x.nome));var m=el("span","m");m.appendChild(el("span","chip cat",x.tipo));if(x.data)m.appendChild(el("span",null,"saldo informado em "+x.data.split("-").reverse().join("/")));
+    b.appendChild(el("b",null,x.nome));var m=el("span","m");m.appendChild(el("span","chip cat",x.tipo));
+    var est=estimaAtivo(x);if(x.rende&&x.rende.tipo)m.appendChild(el("span","chip inv",rendeTxt(x.rende)));
+    if(x.data)m.appendChild(el("span",null,(est!=null?"banco: "+money(num(x.saldo))+" em ":"saldo informado em ")+x.data.split("-").reverse().join("/")));
+    var mg=metas.filter(function(g){return g.ativoId===x.id})[0];if(mg)m.appendChild(el("span","chip good","Meta: "+mg.nome));
     var mv=movsDe(x);if(mv.length){var liq=mv.reduce(function(t,d){return t+sinalMov(d)*d.valor},0);m.appendChild(el("span","chip "+(liq<0?"bad":"good"),(liq<0?"− ":"+ ")+money(Math.abs(liq))+" em "+plural(mv.length,"lançamento","lançamentos")))}
     b.appendChild(m);
-    b.addEventListener("click",function(){openAtivo(x)});r.appendChild(b);r.appendChild(el("span","amt",money(saldoAtivo(x))));cb.appendChild(r);
+    b.addEventListener("click",function(){openAtivo(x)});r.appendChild(b);
+    var am=el("span","amt",money(saldoHoje(x)));if(est!=null){am.appendChild(el("small","est","estimado hoje"))}r.appendChild(am);cb.appendChild(r);
+    if(typeof ligaMenuCtx==="function")ligaMenuCtx(r,function(){return menuAtivo(x)});
   });
   var ii=$("iS0");if(document.activeElement!==ii&&!ii.dataset.editando){ii.value=typeof cinv.saldoInicial==="number"?String(cinv.saldoInicial).replace(".",","):"";$("iS0b").disabled=true;
     $("iS0n").textContent=typeof cinv.saldoInicial==="number"?"Salvo: "+money(cinv.saldoInicial):"Ainda não informado."}
@@ -109,17 +115,26 @@ function renderInv(){
   if(!metas.length)mb.appendChild(el("div","vazio","Nenhuma meta ainda. Que tal criar uma?"));
   var ritmo=0,q=nowMes(),mm=[];for(i=0;i<3;i++){mm.push(q);var pp=q.split("-"),tt2=(+pp[0])*12+(+pp[1]-1)-1;q=Math.floor(tt2/12)+"-"+String(tt2%12+1).padStart(2,"0")}
   mm.forEach(function(m){ritmo+=(net[m]||0)});ritmo=ritmo/3;
-  var atual=temS?S:Math.max(0,base);
+  var total=temS?S:Math.max(0,base);
   metas.slice().sort(function(a,b){return String(a.prazo).localeCompare(String(b.prazo))}).forEach(function(g){
+    var av=metaAtivo(g),atual=av?saldoHoje(av):total,pc0=g.alvo>0?atual/g.alvo:0;
     var box=el("div","meta"),mt=el("div","mt"),nb=el("button",null,g.nome);nb.type="button";nb.addEventListener("click",function(){openMeta(g)});
-    mt.appendChild(nb);mt.appendChild(el("span",null,PCT.format(Math.min(1,atual/g.alvo))));box.appendChild(mt);
-    var pr=el("div","prog"),fl=el("div","fl");fl.style.width=Math.min(100,atual/g.alvo*100)+"%";pr.appendChild(fl);box.appendChild(pr);
     var falta=Math.max(0,g.alvo-atual),pc=g.prazo.split("-"),cc=nowMes().split("-"),meses=(+pc[0]-+cc[0])*12+(+pc[1]-+cc[1]);
+    /* no ritmo: o que entra por mês (aportes líquidos do investimento ligado, ou da carteira toda) cobre o que falta até o prazo */
+    var rit=av?ritmoAtivo(av):ritmo,precisa=meses>0?falta/meses:falta,st=falta<=0?["good","meta atingida"]:meses<=0?["bad","prazo vencido"]:rit>=precisa*0.98?["good","no ritmo"]:rit>=precisa*0.7?["warn","um pouco atrás"]:["bad","atrás do ritmo"];
+    var nt=el("span","mtn");nt.appendChild(nb);nt.appendChild(el("span","chip "+st[0],st[1]));
+    mt.appendChild(nt);mt.appendChild(el("span",null,PCT.format(Math.min(1,pc0))));box.appendChild(mt);
+    box.appendChild(el("div","mde",av?"De onde vem: "+av.nome:"De onde vem: toda a carteira"));
+    var pr=el("div","prog marcos"),fl=el("div","fl");fl.style.width=Math.min(100,pc0*100)+"%";pr.appendChild(fl);
+    [25,50,75].forEach(function(k){var mk=el("i","mk"+(pc0*100>=k?" ok":""));mk.style.left=k+"%";mk.title=k+"%";pr.appendChild(mk)});
+    box.appendChild(pr);
+    var ml=el("div","mlab");[25,50,75,100].forEach(function(k){ml.appendChild(el("span",pc0*100>=k?"ok":null,(pc0*100>=k?"★ ":"")+k+"%"))});box.appendChild(ml);
     var txt=money(atual)+" de "+money(g.alvo)+" · prazo "+label(g.prazo);
-    if(falta<=0)txt+=" · meta atingida";
-    else if(meses>0)txt+=" · faltam "+money(falta)+": cerca de "+money(falta/meses)+" por mês (seu ritmo líquido recente: "+money(ritmo)+")";
-    else txt+=" · prazo vencido, faltam "+money(falta);
+    if(falta>0&&meses>0)txt+=" · faltam "+money(falta)+": cerca de "+money(precisa)+" por mês (ritmo recente: "+money(rit)+")";
+    else if(falta>0)txt+=" · faltam "+money(falta);
     box.appendChild(el("div","note",txt));mb.appendChild(box);
+    if(typeof ligaMenuCtx==="function")ligaMenuCtx(box,function(){return [{t:"Editar meta",fn:function(){openMeta(g)}},av?{t:"Abrir "+av.nome,fn:function(){openAtivo(av)}}:{t:"Escolher o investimento",fn:function(){openMeta(g);$("mAtv").focus()}}]});
+    marcosMeta(g,pc0);
   });
   // aportes por tipo
   var tp={},tt=0;c.ap.forEach(function(d){var k=tipoDe(d.descricao);tp[k]=(tp[k]||0)+num(d.valor);tt+=num(d.valor)});
@@ -134,12 +149,36 @@ function openAtivo(x){
   ativoEd=x||null;$("err3").textContent="";$("dt3").textContent=x?"Editar investimento":"Novo investimento";
   $("aTipo").textContent="";var LT=TIPOS_ATIVO.slice();if(x&&x.tipo&&LT.indexOf(x.tipo)<0)LT.unshift(x.tipo);
   LT.forEach(function(t){var o=el("option",null,t);o.value=t;$("aTipo").appendChild(o)});
-  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Caixinha Nubank";$("aData").value=x&&movsDe(x).length?isoHoje():((x&&x.data)||isoHoje());$("aSaldo").value=x&&x.saldo!=null?String(Math.round(saldoAtivo(x)*100)/100).replace(".",","):"";
+  $("aNome").value=x?x.nome:"";$("aTipo").value=x?x.tipo:"Caixinha Nubank";$("aData").value=x&&movsDe(x).length?isoHoje():((x&&x.data)||isoHoje());$("aSaldo").value=x&&x.saldo!=null?String(Math.round(saldoHoje(x)*100)/100).replace(".",","):"";
+  if(x&&estimaAtivo(x)!=null)$("aData").value=isoHoje();
+  var sr=$("aRende");if(!sr.options.length)RENDE_TIPOS.forEach(function(t){var o=el("option",null,t[1]);o.value=t[0];sr.appendChild(o)});
+  var rd=x&&x.rende?x.rende:(!x?{tipo:"cdi",taxa:100}:null);sr.value=rd&&rd.tipo?rd.tipo:"";$("aTaxa").value=rd&&rd.taxa!=null?String(rd.taxa).replace(".",","):"";rendeCampos();
   $("del3").hidden=!x;$("del3").textContent="Excluir";$("del3").dataset.sure="";$("ov3").hidden=false;(x?$("aSaldo"):$("aNome")).focus();
 }
 function closeAtivo(){$("ov3").hidden=true;ativoEd=null}
+/* campos do "Como rende": a taxa muda de nome conforme o índice, e a nota explica a conta */
+function rendeCampos(){
+  var t=$("aRende").value,n=$("aRendeN");$("lTaxa").hidden=!t||t==="poupanca";
+  $("lTaxaT").textContent=t==="cdi"?"Porcentagem do CDI":t==="fixa"?"Taxa ao ano (%)":"Taxa além do índice (% ao ano)";
+  $("aTaxa").placeholder=t==="cdi"?"ex.: 100":"ex.: 6,5";
+  n.hidden=!t;if(!t)return;
+  var r={tipo:t,taxa:t==="poupanca"?0:(parseVal($("aTaxa").value)||0)},v=parseVal($("aSaldo").value),d=$("aData").value;
+  var base="Rendendo "+rendeTxt(r)+(t==="cdi"||t==="selic"?" em dias úteis":"")+" desde a data do saldo, o app estima quanto tem hoje (valor bruto, antes do IR). Quando você informar o saldo do banco de novo, ele vira a nova base.";
+  if(v&&!isNaN(v)&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<isoHoje()){var f=fatorRende(r,d,isoHoje());if(f!=null)base="Rendendo "+rendeTxt(r)+" desde "+brData(d)+", o app estima "+money(v*f)+" hoje (valor bruto, antes do IR). Quando você informar o saldo do banco de novo, ele vira a nova base."}
+  var ik=t==="poupanca"?"poup":t;if(t!=="fixa"&&!(idxArr[ik]||[]).length)base+=" Os índices do Banco Central são buscados quando você salvar.";
+  n.textContent=base;
+}
+$("aRende").addEventListener("change",function(){if($("aRende").value==="cdi"&&!$("aTaxa").value)$("aTaxa").value="100";rendeCampos()});
+$("aTaxa").addEventListener("input",rendeCampos);$("aSaldo").addEventListener("input",rendeCampos);$("aData").addEventListener("change",rendeCampos);
+/* menu de clique direito de um investimento */
+function menuAtivo(x){
+  return [{t:"Atualizar saldo do banco",fn:function(){openAtivo(x)}},
+    {t:"Nova aplicação",fn:function(){openDlg(null,false,null,"saida");$("fCat").value="Investimento";$("fDesc").value=x.nome;camposLigados();$("fAtv").value=x.id}},
+    {t:"Novo resgate ou provento",fn:function(){openDlg(null,false,null,"entrada");$("fCat").value="Investimentos";camposLigados();$("fAtv").value=x.id}},
+    {sep:true},{t:"Editar “Como rende”",fn:function(){openAtivo(x);$("aRende").focus()}}];
+}
 function guardarHist(lista,mesSaldo){
-  var tot=lista.reduce(function(t,x){return t+saldoAtivo(x)},0),m=mesSaldo||nowMes();
+  var tot=lista.reduce(function(t,x){return t+saldoHoje(x)},0),m=mesSaldo||nowMes();
   return db.doc("invest_hist/"+m).set({mes:m,saldo:tot});
 }
 $("form3").addEventListener("submit",function(ev){
@@ -148,7 +187,8 @@ $("form3").addEventListener("submit",function(ev){
   var nome=$("aNome").value.trim();if(!nome){$("err3").textContent="Escreva o nome.";return}
   var dia=$("aData").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>isoHoje()){$("err3").textContent="Escolha a data do saldo (hoje ou antes).";return}
   var id=ativoEd?ativoEd.id:"a"+Date.now().toString(36);
-  var o={nome:nome,tipo:$("aTipo").value,saldo:v,data:dia};
+  var o={nome:nome,tipo:$("aTipo").value,saldo:v,data:dia},rt=$("aRende").value;
+  if(rt){var tx=rt==="poupanca"?0:parseVal($("aTaxa").value);if(tx===null)tx=rt==="cdi"?100:0;if(isNaN(tx)||tx<0||tx>(rt==="cdi"?300:100)){$("err3").textContent="Confira a taxa (só números, ex.: 100 ou 6,5).";return}o.rende={tipo:rt,taxa:tx}}
   var nova=carteira.filter(function(x){return x.id!==id}).concat([Object.assign({id:id},o)]);
   $("salvar3").disabled=true;
   guard(Promise.all([db.doc("carteira/"+id).set(o),guardarHist(nova,dia.slice(0,7))])).then(function(){var ed=!!ativoEd;closeAtivo();toast(ed?"Investimento atualizado":"Investimento adicionado")}).catch(function(){}).then(function(){$("salvar3").disabled=false});
@@ -159,9 +199,39 @@ $("del3").addEventListener("click",function(){
   var a0=ativoEd,resto=carteira.filter(function(x){return x.id!==a0.id});
   excluir([{path:"carteira/"+a0.id,data:sem(a0)}],"Investimento “"+a0.nome+"” excluído",function(){closeAtivo();guardarHist(resto).catch(function(){})},function(){guardarHist(resto.concat([a0])).catch(function(){})}).catch(function(){});
 });
+/* metas: cada meta pode ter 1 investimento de onde vem o dinheiro (e cada investimento serve a 1 meta) */
+function metaAtivo(g){return g&&g.ativoId?carteira.filter(function(x){return x.id===g.ativoId})[0]||null:null}
+function ritmoAtivo(x){
+  var q=nowMes(),L=[];for(var i=0;i<3;i++){L.push(q);q=shift(q,-1)}
+  return docs.filter(function(d){return d.ativoId===x.id&&isPago(d)&&L.indexOf(d.mes)>-1}).reduce(function(t,d){return t+sinalMov(d)*num(d.valor)},0)/3;
+}
+var MARCOS={25:"Um quarto do caminho.",50:"Metade do caminho.",75:"Falta pouco!",100:"Meta completa!"};
+/* comemora uma vez cada marco (25, 50, 75 e 100%). Marcos que já tinham passado antes desta versão entram sem festa. */
+function marcosMeta(g,pc){
+  if(!db||!g.id)return;var feitos=Array.isArray(g.marcos)?g.marcos:null,ating=[25,50,75,100].filter(function(k){return pc*100>=k-1e-9});
+  if(!feitos){db.doc("metas/"+g.id).update({marcos:ating}).catch(function(){});g.marcos=ating;return}
+  var novos=ating.filter(function(k){return feitos.indexOf(k)<0});if(!novos.length)return;
+  g.marcos=feitos.concat(novos);db.doc("metas/"+g.id).update({marcos:g.marcos}).catch(function(){});
+  var k=novos[novos.length-1];celebra(g.nome+" chegou a "+k+"%! "+MARCOS[k]);
+}
+var celebraTm=null;
+function celebra(txt){
+  var c=$("celebra");if(!c)return;c.textContent="";c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
+  clearTimeout(celebraTm);c.hidden=false;void c.offsetWidth;c.classList.add("on");
+  celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},3800);
+}
+function metaOpcoes(g){
+  var s=$("mAtv");s.textContent="";var o0=el("option",null,"Toda a carteira");o0.value="";s.appendChild(o0);
+  carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){
+    var dono=metas.filter(function(m){return m.ativoId===x.id&&(!g||m.id!==g.id)})[0];
+    var o=el("option",null,x.nome+" · "+money(saldoHoje(x))+(dono?" (já é da meta "+dono.nome+")":""));o.value=x.id;o.disabled=!!dono;s.appendChild(o)});
+  s.value=g&&g.ativoId&&metaAtivo(g)?g.ativoId:"";mAtvNota();
+}
+function mAtvNota(){var x=carteira.filter(function(c){return c.id===$("mAtv").value})[0];$("mAtvN").textContent=x?"O progresso usa o saldo de "+x.nome+(x.rende&&x.rende.tipo?", com o rendimento calculado até hoje.":"."):"O progresso usa a soma de todos os investimentos.";}
+$("mAtv").addEventListener("change",mAtvNota);
 function openMeta(g){
   metaEd=g||null;$("err4").textContent="";$("dt4").textContent=g?"Editar meta":"Nova meta de investimento";
-  $("mNome").value=g?g.nome:"";$("mAlvo").value=g?String(g.alvo).replace(".",","):"";$("mPrazo").value=g?g.prazo:"";
+  $("mNome").value=g?g.nome:"";$("mAlvo").value=g?String(g.alvo).replace(".",","):"";$("mPrazo").value=g?g.prazo:"";metaOpcoes(g);
   $("del4").hidden=!g;$("del4").textContent="Excluir";$("del4").dataset.sure="";$("ov4").hidden=false;$("mNome").focus();
 }
 function closeMeta(){$("ov4").hidden=true;metaEd=null}
@@ -170,7 +240,10 @@ $("form4").addEventListener("submit",function(ev){
   var v=parseVal($("mAlvo").value);if(v===null||isNaN(v)||v<=0){$("err4").textContent="Informe o valor alvo, ex.: 10.000,00.";return}
   var pz=$("mPrazo").value;if(!/^\d{4}-\d{2}$/.test(pz)){$("err4").textContent="Escolha o mês do prazo.";return}
   var nome=$("mNome").value.trim();if(!nome){$("err4").textContent="Escreva o nome da meta.";return}
-  var o={nome:nome,alvo:v,prazo:pz};$("salvar4").disabled=true;
+  var o={nome:nome,alvo:v,prazo:pz,ativoId:$("mAtv").value||""};$("salvar4").disabled=true;
+  /* marcos já comemorados continuam valendo; meta nova começa sem nenhum */
+  var av0=carteira.filter(function(x){return x.id===o.ativoId})[0],at0=av0?saldoHoje(av0):carteira.reduce(function(t,x){return t+saldoHoje(x)},0),pc1=at0/v*100;
+  o.marcos=metaEd&&Array.isArray(metaEd.marcos)?metaEd.marcos.filter(function(k){return pc1>=k}):[25,50,75,100].filter(function(k){return pc1>=k});
   var p=metaEd?db.doc("metas/"+metaEd.id).set(o):db.collection("metas").add(o);
   guard(p).then(function(){var ed=!!metaEd;closeMeta();toast(ed?"Meta atualizada":"Meta criada")}).catch(function(){}).then(function(){$("salvar4").disabled=false});
 });
@@ -424,6 +497,14 @@ function toggle(d){
   guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
 }
 
+var natSel=null;
+function lerNat(){return tipo==="entrada"&&$("fCat").value==="Investimentos"?(natSel||(RE_PROV.test($("fDesc").value)?"provento":"resgate")):null}
+/* data em que foi pago/recebido: editável (não precisa ser hoje) */
+function campoPagoEm(){
+  var vis=!!(editing&&editing.status==="pago")||(!editing&&$("fJaPago").checked);
+  $("lPagoEm").hidden=!vis;$("lPagoEmT").textContent=tipo==="entrada"?"Recebido em":"Pago em";
+  if(vis&&!$("fPagoEm").value)$("fPagoEm").value=(editing&&editing.pagoEm)||isoHoje();
+}
 var GRUPOS_APT=["entrada_mensal","entrada_anual","sinal","obra","financiamento","amortizacao"];
 function setTipo(t){
   tipo=t;if($("lPagoT"))$("lPagoT").textContent=t==="entrada"?"Já foi recebido":"Já está pago";$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
@@ -440,7 +521,7 @@ function setTipo(t){
   $("dt").textContent=(editing?"Editar ":"Nova ")+(e?"entrada":"saída");
   $("lGrp").hidden=e||!!(editing&&/^(entrada_|sinal)/.test(editing.grupo||""));
   $("lCli").hidden=!e;if(e)cliOpcoes();
-  camposLigados();
+  camposLigados();campoPagoEm();
 }
 /* mostra "Em qual investimento?" para aportes/resgates e destaca "Parte do apartamento" para gastos do apartamento */
 var RE_APT=/apart|financ|obra|caixa|construt|imovel|imóvel/i;
@@ -448,15 +529,17 @@ function grupoPorTexto(t){t=norm(t);if(/amortiza/.test(t))return "amortizacao";i
 function camposLigados(){
   var cat=$("fCat").value,inv=(tipo==="saida"&&cat==="Investimento")||(tipo==="entrada"&&cat==="Investimentos");
   $("lAtv").hidden=!inv;$("fAtvN").hidden=!inv;
+  var ent=tipo==="entrada"&&inv;$("lNat").hidden=!ent;
+  if(ent){var nat=natSel||(RE_PROV.test($("fDesc").value)?"provento":"resgate");$("nProv").setAttribute("aria-pressed",nat==="provento");$("nRes").setAttribute("aria-pressed",nat==="resgate")}
   if(inv){
     var s=$("fAtv"),v=s.value||(editing&&editing.ativoId)||"";s.textContent="";
     var o0=el("option",null,"Não ligar a um investimento");o0.value="";s.appendChild(o0);
-    carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){var o=el("option",null,x.nome+" · "+money(saldoAtivo(x)));o.value=x.id;s.appendChild(o)});
+    carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){var o=el("option",null,x.nome+" · "+money(saldoHoje(x)));o.value=x.id;s.appendChild(o)});
     if(tipo==="saida"){var on=el("option",null,"+ Novo investimento com este nome");on.value="__novo";s.appendChild(on)}
     if(!v&&!editing){var g=ativoPorNome($("fDesc").value);if(g)v=g.id}
     s.value=[].some.call(s.options,function(x){return x.value===v})?v:"";
-    var prov=tipo==="entrada"&&RE_PROV.test($("fDesc").value);
-    $("fAtvN").textContent=prov?"Proventos e rendimentos não mudam o saldo do investimento: entram como renda.":tipo==="saida"?"Quando estiver pago, o valor soma no saldo desse investimento.":"Quando estiver recebido, o valor sai do saldo desse investimento (resgate ou venda).";
+    var prov=ent&&nat==="provento";
+    $("fAtvN").textContent=prov?"Entra como renda e soma no Lucro do mês. Não muda o saldo do investimento.":tipo==="saida"?"Quando estiver pago, o valor soma no saldo desse investimento.":"Quando estiver recebido, o valor sai do saldo desse investimento (resgate ou venda).";
   }
   var apt=tipo==="saida"&&(RE_APT.test(cat)||!!$("fGrp").value);
   $("lGrp").classList.toggle("destaque",apt&&!$("lGrp").hidden);
@@ -494,7 +577,9 @@ function openDlg(d,focusVal,preset,tipoNovo){
   $("lEsc").hidden=!ser;$("fEsc").value="um";
   $("recNote").hidden=!ser;if(ser)$("recNote").textContent="Este lançamento faz parte de uma série ("+d.numero+" de "+d.total+"). Escolha acima se a mudança vale só para ele ou também para os próximos meses.";
   $("lPago").hidden=!!d;$("fJaPago").checked=false;
-  camposLigados();
+  natSel=d&&d.natureza?d.natureza:(d&&d.categoria==="Investimentos"&&d.tipo==="entrada"?(ehProvento(d)?"provento":"resgate"):null);
+  $("fPagoEm").value=d&&d.status==="pago"&&d.pagoEm?d.pagoEm:"";
+  camposLigados();campoPagoEm();
   $("ov").hidden=false;(focusVal?$("fVal"):$("fDesc")).focus();
 }
 function closeDlg(){$("ov").hidden=true;editing=null}
@@ -509,6 +594,8 @@ $("form").addEventListener("submit",function(ev){
   if(tipo==="entrada")o.clienteId=$("fCli").value||"";
   if(!$("lGrp").hidden){if($("fGrp").value)o.grupo=$("fGrp").value;else if(editing&&GRUPOS_APT.indexOf(editing.grupo)>-1)o.grupo=""}
   if(!o.descricao){$("err").textContent="Escreva uma descrição.";return}
+  var nt=lerNat();if(nt)o.natureza=nt;else if(editing&&editing.natureza)o.natureza="";
+  var pgEm=null;if(!$("lPagoEm").hidden){pgEm=$("fPagoEm").value||isoHoje();if(!/^\d{4}-\d{2}-\d{2}$/.test(pgEm)){$("err").textContent="Confira a data de pagamento.";return}if(editing)o.pagoEm=pgEm}
   var novoAtv=null;
   if(!$("lAtv").hidden){var av=$("fAtv").value;
     if(av==="__novo"){novoAtv={id:"a"+Date.now().toString(36),nome:o.descricao,tipo:tipoPorNome(o.descricao),saldo:0,data:""};o.ativoId=novoAtv.id}
@@ -524,7 +611,7 @@ $("form").addEventListener("submit",function(ev){
     p=db.doc("lancamentos/"+editing.id).update(base);
     if(editing.serie&&$("fEsc").value==="prox"){
       var outros=docs.filter(function(x){return x.serie===editing.serie&&x.id!==editing.id&&x.mes>editing.mes});
-      var ps=[p].concat(outros.map(function(x){return db.doc("lancamentos/"+x.id).update(Object.assign({tipo:o.tipo,descricao:o.descricao,valor:o.valor,dia:dim(x.mes,o.dia),categoria:o.categoria},o.clienteId!=null?{clienteId:o.clienteId}:{},o.ativoId!=null?{ativoId:o.ativoId}:{},o.grupo!=null?{grupo:o.grupo}:{}))}));
+      var ps=[p].concat(outros.map(function(x){return db.doc("lancamentos/"+x.id).update(Object.assign({tipo:o.tipo,descricao:o.descricao,valor:o.valor,dia:dim(x.mes,o.dia),categoria:o.categoria},o.clienteId!=null?{clienteId:o.clienteId}:{},o.ativoId!=null?{ativoId:o.ativoId}:{},o.grupo!=null?{grupo:o.grupo}:{},o.natureza!=null?{natureza:o.natureza}:{}))}));
       p=Promise.all(ps);
     }
   } else {
@@ -535,9 +622,9 @@ $("form").addEventListener("submit",function(ev){
       var lista=[],cur=m;while(cur<=ate&&lista.length<121){lista.push(cur);cur=addM(cur,rep)}
       if(lista.length>120){$("err").textContent="A série pode ter no máximo 120 lançamentos.";$("salvar").disabled=false;return}
       var sid="s"+Date.now().toString(36);
-      var jobs=lista.map(function(mm,i){return function(){return db.doc("lancamentos/"+sid+"-"+mm).set(Object.assign({status:"pendente",fixo:true,serie:sid,numero:i+1,total:lista.length},o,{mes:mm,dia:dim(mm,o.dia)},i===0&&$("fJaPago").checked?{status:"pago",pagoEm:isoHoje()}:{}))}});
+      var jobs=lista.map(function(mm,i){return function(){return db.doc("lancamentos/"+sid+"-"+mm).set(Object.assign({status:"pendente",fixo:true,serie:sid,numero:i+1,total:lista.length},o,{mes:mm,dia:dim(mm,o.dia)},i===0&&$("fJaPago").checked?{status:"pago",pagoEm:pgEm||isoHoje()}:{}))}});
       p=(function run(i){if(i>=jobs.length)return Promise.resolve();return Promise.all(jobs.slice(i,i+20).map(function(f){return f()})).then(function(){return run(i+20)})})(0);
-    } else p=db.collection("lancamentos").add(Object.assign({status:"pendente",fixo:false},o,$("fJaPago").checked?{status:"pago",pagoEm:isoHoje()}:{}));
+    } else p=db.collection("lancamentos").add(Object.assign({status:"pendente",fixo:false},o,$("fJaPago").checked?{status:"pago",pagoEm:pgEm||isoHoje()}:{}));
   }
   if(novoAtv){var na=novoAtv,p0=p;p=db.doc("carteira/"+na.id).set({nome:na.nome,tipo:na.tipo,saldo:0,data:""}).then(function(){return p0})}
   var eraNovo=!editing,pagoJa=$("fJaPago").checked;
@@ -581,6 +668,9 @@ $("del2").addEventListener("click",function(){
   if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Confirmar: excluir "+lista.length+(lista.length===1?" lançamento":" lançamentos")+" (até "+label(lista[lista.length-1].mes)+")";return}
   excluir(lista.map(function(x){return {path:"lancamentos/"+x.id,data:sem(x)}}),(lista.length===1?"1 lançamento da série excluído":lista.length+" lançamentos da série excluídos"),closeDlg).catch(function(){});
 });
+$("nProv").addEventListener("click",function(){natSel="provento";camposLigados()});
+$("nRes").addEventListener("click",function(){natSel="resgate";camposLigados()});
+$("fJaPago").addEventListener("change",campoPagoEm);
 $("tSai").addEventListener("click",function(){setTipo("saida")});
 $("tEnt").addEventListener("click",function(){setTipo("entrada")});
 $("canc").addEventListener("click",closeDlg);
@@ -623,3 +713,40 @@ $("cx-obra").addEventListener("click",function(){cxView="obra";renderFin()});
 $("cx-fin").addEventListener("click",function(){cxView="fin";renderFin()});
 $("prev").addEventListener("click",function(){mes=shift(mes,-1);render()});
 $("next").addEventListener("click",function(){mes=shift(mes,1);render()});
+/* ===== Fechar o mês: marca de uma vez o que ficou em aberto, cada um com a sua data ===== */
+function dataPrevista(d){
+  var q=d.mes.split("-"),ult=new Date(+q[0],+q[1],0).getDate(),dd=d.dia!=null?Math.min(d.dia,ult):ult;
+  var iso=d.mes+"-"+pad(dd),h=isoHoje();return iso>h?h:iso;
+}
+function abreFecharMes(){
+  var L=of(mes).filter(function(d){return !isPago(d)&&typeof d.valor==="number"}).sort(byDia);
+  var box=$("fmL");box.textContent="";$("errFm").textContent="";
+  $("dtFm").textContent="Fechar "+label(mes).toLowerCase();
+  if(!L.length){$("fmN").textContent="Nada em aberto neste mês. Tudo já foi marcado como pago ou recebido.";$("salvarFm").hidden=true}
+  else{
+    $("fmN").textContent=plural(L.length,"lançamento ainda em aberto","lançamentos ainda em aberto")+". A data prevista já vem preenchida: ajuste o que for preciso e marque de uma vez.";
+    $("salvarFm").hidden=false;
+    L.forEach(function(d){
+      var r=el("div","fmr");r.dataset.id=d.id;
+      var lb=el("label","fmc"),ck=document.createElement("input");ck.type="checkbox";ck.checked=true;ck.className="fmk";
+      ck.setAttribute("aria-label","Marcar "+d.descricao);ck.addEventListener("change",fmConta);
+      lb.appendChild(ck);var tx=el("span",null);tx.appendChild(el("b",null,d.descricao));tx.appendChild(el("span","m",(d.tipo==="entrada"?"Entrada":"Saída")+" · "+money(d.valor)));lb.appendChild(tx);r.appendChild(lb);
+      var dl=el("label","fmd");dl.appendChild(el("span",null,d.tipo==="entrada"?"Recebido em":"Pago em"));var di=document.createElement("input");di.type="date";di.value=dataPrevista(d);di.className="fmdt";dl.appendChild(di);r.appendChild(dl);
+      box.appendChild(r);
+    });
+  }
+  fmConta();$("ovFm").hidden=false;($("fmL").querySelector("input")||$("cancFm")).focus();
+}
+function fmConta(){var n=$("fmL").querySelectorAll(".fmk:checked").length;$("salvarFm").disabled=!n;$("salvarFm").textContent=n?"Marcar "+n+(n===1?" lançamento":" lançamentos"):"Nada marcado"}
+function fechaFm(){$("ovFm").hidden=true}
+$("fechaMes").addEventListener("click",abreFecharMes);
+$("cancFm").addEventListener("click",fechaFm);
+$("ovFm").addEventListener("click",function(e){if(e.target===$("ovFm"))fechaFm()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovFm").hidden)fechaFm()});
+$("formFm").addEventListener("submit",function(ev){
+  ev.preventDefault();if(!db)return;
+  var J=[].filter.call($("fmL").querySelectorAll(".fmr"),function(r){return r.querySelector(".fmk").checked}).map(function(r){return {id:r.dataset.id,em:r.querySelector(".fmdt").value}});
+  if(J.some(function(j){return !/^\d{4}-\d{2}-\d{2}$/.test(j.em)})){$("errFm").textContent="Confira as datas.";return}
+  $("salvarFm").disabled=true;
+  guard(Promise.all(J.map(function(j){return db.doc("lancamentos/"+j.id).update({status:"pago",pagoEm:j.em})}))).then(function(){fechaFm();toast(plural(J.length,"lançamento marcado","lançamentos marcados"))}).catch(function(){}).then(function(){$("salvarFm").disabled=false});
+});

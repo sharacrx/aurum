@@ -306,7 +306,7 @@ var claudeUi=pcUi({resumo:"clResumo",acts:"clActs",ok:"clOk",canc:"clCanc",pulaL
 $("clLer").addEventListener("click",function(){var t=$("clTexto").value;if(!t.trim()){$("clResumo").textContent="Cole primeiro o bloco que o Claude gerou.";return}claudeUi.mostra(t)});
 var INSTR_CLAUDE=["Quero adicionar dados ao meu app Aurum. Gere um único bloco JSON (sem comentários) neste formato, e só com as partes que eu pedir:",
 '{"app":"Aurum","tipo":"pacote","titulo":"<resumo curto do que é>",',
-' "lancamentos":[{"id":"<id único e fixo, ex.: cl-2026-12-s01>","tipo":"saida|entrada","descricao":"<texto>","valor":123.45,"categoria":"<categoria>","mes":"AAAA-MM","dia":10,"status":"pago|pendente","pagoEm":"AAAA-MM-DD (só se pago)"}],',
+' "lancamentos":[{"id":"<id único e fixo, ex.: cl-2026-12-s01>","tipo":"saida|entrada","descricao":"<texto>","valor":123.45,"categoria":"<categoria>","mes":"AAAA-MM","dia":10,"status":"pago|pendente","pagoEm":"AAAA-MM-DD (só se pago)","natureza":"provento|resgate (só em entradas da categoria Investimentos)"}],',
 ' "carteira":{"substituir":false,"data":"AAAA-MM-DD","itens":[{"id":"<id fixo>","nome":"<investimento>","tipo":"Caixinha Nubank|CDB prefixado|CDB pós-fixado|LCI|LCA|Tesouro Direto|Ações (Bolsa de Valores)|FIIs|ETFs|Criptomoedas|Outro","saldo":100.00}]},',
 ' "desejos":{"listas":[{"id":"<id fixo>","nome":"<nome>","grupo":"Ambiente|Categoria","categoria":"<categoria da saída à vista>","rotuloPct":"<nome do indicador>"}],"itens":[{"id":"<id fixo>","lista":"enxoval ou id da lista","nome":"<produto>","ambiente":"<grupo>","valor":100.00,"link":"","status":"pendente","ordem":1}]},',
 ' "categoriasExtras":{"saida":[],"entrada":[]}}',

@@ -1,8 +1,10 @@
 /* Aurum · Sugestões de investimento */
 /* ===== Sub-abas de Investimentos ===== */
-function subInv(w){var sug=w==="sug";$("iGeral").hidden=sug;$("iSug").hidden=!sug;$("st-geral").setAttribute("aria-pressed",!sug);$("st-sug").setAttribute("aria-pressed",sug)}
-$("st-geral").addEventListener("click",function(){subInv("geral")});
-$("st-sug").addEventListener("click",function(){subInv("sug")});
+/* Sugestões fica numa área retrátil dentro de Investimentos, fechada por padrão */
+function sugAtvOpcoes(){var s=$("sAtv");if(!s)return;var v=s.value;s.textContent="";var o=el("option",null,"Ainda não");o.value="";s.appendChild(o);
+  carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){var q=el("option",null,"Sim, em "+x.nome+" · "+money(saldoHoje(x)));q.value=x.id;s.appendChild(q)});
+  if([].some.call(s.options,function(x){return x.value===v}))s.value=v}
+$("iSugD").addEventListener("toggle",function(){if($("iSugD").open)sugAtvOpcoes()});
 
 /* ===== Sugestões de investimento ===== */
 var OBJS={reserva:"Reserva de emergência",curto:"Compra ou viagem planejada",apto:"Entrada ou quitação do apartamento",patrimonio:"Crescer meu patrimônio",renda:"Renda passiva mensal",aposent:"Aposentadoria / longo prazo"};
@@ -14,7 +16,7 @@ function sugHist(){
       var L=docs.filter(function(d){return d.mes===m&&isPago(d)});if(!L.length)return;n++;
       L.forEach(function(d){var v=num(d.valor);
         if(d.tipo==="saida"){if(d.categoria==="Investimento")ap+=v;else gs+=v}
-        else if(d.categoria==="Investimentos"){if(/resgate|venda|devolu/i.test(d.descricao))rg+=v;else pv+=v}
+        else if(d.categoria==="Investimentos"){if(!ehProvento(d))rg+=v;else pv+=v}
         else rd+=v;
       });
     });
@@ -79,6 +81,8 @@ $("sForm").addEventListener("submit",function(ev){
   // capacidade e projeção
   var c3=el("div","card");c3.appendChild(el("h2",null,"Cabe no seu bolso?"));var kv=el("dl","kv");c3.appendChild(kv);
   var aporte=ap!==null?ap:h.aporte,fonte=ap!==null?"informado por você":"média dos seus aportes";
+  var atv=carteira.filter(function(x){return x.id===$("sAtv").value})[0],ja=atv?saldoHoje(atv):0;
+  if(atv)kvRow(kv,"Já guardado em "+atv.nome,money(ja),false);
   if(obj==="reserva"&&h.gastos>0)kvRow(kv,"Reserva de 3 a 6 meses de gastos",money(h.gastos*3)+" a "+money(h.gastos*6),false);
   if(h.n)kvRow(kv,"Lucro médio antes de investir",money(h.sobra),false);
   kvRow(kv,"Aporte mensal considerado ("+fonte+")",money(aporte),false);
@@ -86,16 +90,21 @@ $("sForm").addEventListener("submit",function(ev){
   var fv=aporte*(r>0?(Math.pow(1+r,n)-1)/r:n);
   kvRow(kv,tx!==null?"Acumulado em "+plural(n,"mês","meses")+" a "+pctTxt(tx)+" ao ano":"Acumulado em "+plural(n,"mês","meses")+", sem rendimento",money(fv),false);
   if(alvo!==null&&alvo>0){
-    var pmt=r>0?alvo*r/(Math.pow(1+r,n)-1):alvo/n;
+    var resto=Math.max(0,alvo-ja*(r>0?Math.pow(1+r,n):1)),pmt=r>0?resto*r/(Math.pow(1+r,n)-1):resto/n;
     kvRow(kv,"Aporte mensal necessário para "+money(alvo),money(pmt),false);
     var ok=aporte>=pmt;kvRow(kv,"Situação",ok?"Seu aporte considerado cobre a meta":"Faltam "+money(pmt-aporte)+" por mês",!ok);
     if(h.n&&pmt>h.sobra&&h.sobra>0)kvRow(kv,"Alerta","O aporte necessário passa do seu lucro médio",true);
   }
-  c3.appendChild(el("div","note","A projeção usa só a taxa que você digitou; nenhuma taxa é presumida pelo app. Não conta o saldo que você já tem investido."));
+  c3.appendChild(el("div","note","A projeção usa só a taxa que você digitou; nenhuma taxa é presumida pelo app."+(atv?" O que já está em "+atv.nome+" entra na conta.":"")));
   var ac=el("div","acts");ac.style.marginTop="10px";var rr=el("div","r");
-  if(alvo!==null&&alvo>0){var bm=el("button","btn","Salvar como meta");bm.type="button";bm.addEventListener("click",function(){
+  if(alvo!==null&&alvo>0){
+    /* cria a meta, ou atualiza a que já tem o mesmo nome; o investimento escolhido vira "de onde vem o dinheiro" */
+    var ex=metas.filter(function(m){return norm(m.nome)===norm(nome)})[0],livre=atv&&!metas.some(function(m){return m.ativoId===atv.id&&(!ex||m.id!==ex.id)});
+    var bm=el("button","btn",ex?"Atualizar a meta "+ex.nome:"Criar meta com este plano");bm.type="button";bm.addEventListener("click",function(){
     if(!db){aviso("O banco de dados não está disponível agora.");return}bm.disabled=true;
-    guard(db.collection("metas").add({nome:nome,alvo:alvo,prazo:shift(initialMes(),meses)})).then(function(){bm.textContent="Meta salva ✓"}).catch(function(){bm.disabled=false})});rr.appendChild(bm)}
+    var o={nome:ex?ex.nome:nome,alvo:alvo,prazo:shift(initialMes(),meses),ativoId:livre?atv.id:(ex&&ex.ativoId)||""};
+    var pc=(o.ativoId?ja:0)/alvo*100;o.marcos=ex&&Array.isArray(ex.marcos)?ex.marcos.filter(function(k){return pc>=k}):[25,50,75,100].filter(function(k){return pc>=k});
+    guard(ex?db.doc("metas/"+ex.id).set(o):db.collection("metas").add(o)).then(function(){bm.textContent=ex?"Meta atualizada ✓":"Meta criada ✓";toast(ex?"Meta atualizada":"Meta criada")}).catch(function(){bm.disabled=false})});rr.appendChild(bm)}
   ac.appendChild(rr);c3.appendChild(ac);box.appendChild(c3);
   var c4=el("div","note","Conteúdo educativo, calculado por regras simples. Não é recomendação individual nem substitui um assessor ou consultor de investimentos registrado. Taxas, liquidez, garantias e tributação mudam: confirme na corretora ou no banco antes de aplicar.");box.appendChild(c4);
   box.scrollIntoView({behavior:"smooth",block:"start"});

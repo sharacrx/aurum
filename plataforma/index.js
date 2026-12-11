@@ -579,7 +579,16 @@ function estadoSincronizacao() {
   return { servidorEm: estadoSinc.servidorEm, erro: estadoSinc.erro, online: navigator.onLine, conta: usuario && usuario.email, id: usuario && usuario.uid ? usuario.uid.slice(0, 6) : "" };
 }
 
+/* ---------- Índices do Banco Central (SGS): CDI, Selic, IPCA e poupança. Só leitura, sem chave. ---------- */
+async function bcb(serie, ini, fim) {
+  const url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs." + Number(serie) + "/dados?formato=json&dataInicial=" + encodeURIComponent(ini) + "&dataFinal=" + encodeURIComponent(fim);
+  const r = await http(url, { headers: { Accept: "application/json" } });
+  if (r.status !== 200 || !Array.isArray(r.json)) throw erro("bcb/" + r.status);
+  return r.json;
+}
+
 window.AurumNativo = {
+  bcb,
   sincronizar, estadoSincronizacao,
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,

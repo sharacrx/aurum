@@ -983,3 +983,43 @@ body[data-area="fin"] #grpOrg,body[data-area="org"] #grpFin{display:none}
 .nota-tx:focus{outline:none}
 .nota.editando{cursor:text;box-shadow:0 0 0 2px var(--area),0 8px 18px rgba(47,44,42,.12)}
 #oMuralAdd{white-space:nowrap;flex:none}
+
+/* ===== v1.3 · Finanças: provento/resgate, Fechar o mês, Como rende, metas e Sugestões ===== */
+.seg.nat{margin-top:4px}
+#lNat>span{font-size:13px;font-weight:600}
+#fechaMes{margin-left:6px;white-space:nowrap}
+.fmlista{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin:10px 0}
+.fmr{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;flex-wrap:wrap}
+.fmc{display:flex;align-items:center;gap:10px;flex:1;min-width:160px}
+.fmc input{width:20px;height:20px;accent-color:var(--area)}
+.fmc span{display:flex;flex-direction:column}
+.fmc .m{font-size:12px;color:var(--muted)}
+.fmd{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}
+.fmd input{font:inherit;font-size:14px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.idxst{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cr .amt small.est{display:block;font-size:11px;font-weight:500;color:var(--muted);text-align:right}
+.meta .mtn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.meta .mde{font-size:12px;color:var(--muted);margin-top:2px}
+.prog.marcos{position:relative;overflow:visible}
+.prog.marcos .fl{border-radius:10px}
+.prog.marcos .mk{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--line);border-radius:2px}
+.prog.marcos .mk.ok{background:var(--card)}
+.mlab{position:relative;height:16px;font-size:11px;color:var(--muted);margin:-2px 0 4px}
+.mlab span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.mlab span:nth-child(1){left:25%}.mlab span:nth-child(2){left:50%}.mlab span:nth-child(3){left:75%}.mlab span:nth-child(4){right:0;transform:none}
+.mlab .ok{color:var(--area-deep,var(--accent));font-weight:700}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--ink)}
+details.sugd{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+details.sugd>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:10px;background:var(--area-tint,var(--area-soft));color:var(--area-deep,var(--ink));font-weight:700}
+details.sugd>summary::-webkit-details-marker{display:none}
+details.sugd>summary::after{content:"▾";margin-left:auto;transition:transform var(--dur-media,.2s)}
+details.sugd[open]>summary::after{transform:rotate(180deg)}
+details.sugd>summary:focus-visible{outline:2px solid var(--area);outline-offset:-2px}
+details.sugd .sumt{font-size:16px}
+details.sugd>#iSug{padding:12px;display:flex;flex-direction:column;gap:12px}
+/* comemoração de marco: canto inferior esquerdo, rápida, some sozinha */
+.celebra{position:fixed;left:calc(16px + var(--sa-left,0px));bottom:calc(20px + var(--sa-bottom));z-index:61;display:flex;align-items:center;gap:10px;max-width:min(86vw,340px);padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.2);font-weight:600;font-size:14px;opacity:0;transform:translateY(10px) scale(.98);transition:opacity var(--dur-media,.2s) ease,transform var(--dur-lenta,.35s) var(--ease-mola,ease);pointer-events:none}
+.celebra.on{opacity:1;transform:none}
+.celebra[hidden]{display:none}
+.celebra .st{color:#e3b23c;font-size:20px;line-height:1}
+@media (max-width:700px){.celebra{bottom:calc(84px + var(--sa-bottom))}#fechaMes{margin-left:0}}

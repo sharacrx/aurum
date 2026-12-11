@@ -17,6 +17,7 @@
       "allow": [
         { "url": "https://api.clickup.com/*" },
         { "url": "https://api.trello.com/*" },
+        { "url": "https://api.bcb.gov.br/*" },
         { "url": "https://oauth2.googleapis.com/*" },
         { "url": "https://github.com/*" },
         { "url": "https://objects.githubusercontent.com/*" }

@@ -80,6 +80,7 @@
       <button class="ic" id="prev" type="button" aria-label="Mês anterior">‹</button>
       <div class="mes" id="mes" aria-live="polite"></div>
       <button class="ic" id="next" type="button" aria-label="Próximo mês">›</button>
+      <button class="btn ghost sm" id="fechaMes" type="button">Fechar o mês</button>
     </div>
   </div>
   
@@ -135,7 +136,7 @@
     <div><h2 class="vt sr">Investimentos</h2></div>
     <button class="btn" id="addAtivo" type="button">+ Investimento</button>
   </div>
-  <div class="subtabs" role="group" aria-label="Seções de investimentos"><button type="button" class="stab" id="st-geral" aria-pressed="true">Visão geral</button><button type="button" class="stab" id="st-sug" aria-pressed="false">Sugestões</button></div>
+  <p class="note idxst" id="iIdx" hidden></p>
   <div id="iGeral" class="view">
   <section class="hero eq4" aria-label="Resumo dos investimentos">
     <div class="card big"><div class="lbl">Saldo atual</div><div class="val" id="iSaldo"></div><div class="note" id="iSaldoN"></div></div>
@@ -155,9 +156,8 @@
     <div class="card"><div class="head"><h2>Metas</h2><button type="button" class="btn ghost" id="addMeta">+ Meta</button></div><div id="iMetas"></div></div>
   </section>
   <section class="card"><h2>Aportes por tipo (agrupados pelo nome do lançamento)</h2><div id="iTipos"></div><div class="note" style="margin-top:8px">Soma de todos os aportes pagos. Lançamentos que só dizem "Investimento" entram em "Sem tipo".</div></section>
-  </div>
-  <section id="iSug" class="view" hidden>
-    <div class="card"><h2>Sugestões de aplicação</h2>
+  <details class="sugd" id="iSugD"><summary><span class="sumt">Sugestões</span></summary><div id="iSug">
+    <div class="card"><h2>Monte um plano</h2>
       <p class="note" style="margin:4px 0 12px">Diga o que quer fazer e em quanto tempo. O app cruza isso com o seu histórico de lançamentos e mostra opções de renda fixa e FIIs coerentes com o objetivo. É material educativo, não recomendação individual.</p>
       <form id="sForm" autocomplete="off">
         <div class="sgrid">
@@ -168,6 +168,7 @@
           <label class="f" for="sAlvo">Quanto quero juntar, R$ (opcional)<input id="sAlvo" inputmode="decimal" placeholder="ex.: 20.000,00"></label>
           <label class="f" for="sAporte">Quanto posso aportar por mês, R$ (opcional)<input id="sAporte" inputmode="decimal" placeholder="vazio = usar minha média"></label>
           <label class="f" for="sRisco">Quanto aceito oscilar<select id="sRisco"><option value="baixa">Pouco: prefiro previsibilidade</option><option value="media" selected>Moderado</option><option value="alta">Bastante: foco no longo prazo</option></select></label>
+          <label class="f" for="sAtv">Já tem algo guardado para isso?<select id="sAtv"></select></label>
           <label class="f" for="sTax">Rentabilidade líquida esperada, % ao ano (opcional)<input id="sTax" inputmode="decimal" placeholder="para a projeção"></label>
         </div>
         <div class="acts" style="margin-top:12px"><div class="note" id="sErr" style="color:var(--bad)"></div><div class="r"><button type="submit" class="btn" id="sGo">Ver sugestões</button></div></div>
@@ -175,7 +176,8 @@
     </div>
     <div class="card"><h2>O que o seu histórico mostra</h2><dl class="kv" id="sHist"></dl><div class="note" id="sHistN" style="margin-top:8px"></div></div>
     <div id="sRes" class="view"></div>
-  </section>
+  </div></details>
+  </div>
 </div>
 
 <div class="view" id="v-organizacao" hidden>
@@ -338,6 +340,7 @@
     </div>
   </form>
 </div>
+<div class="celebra" id="celebra" role="status" aria-live="polite" hidden></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button type="button" class="btn sm" id="toastU">Desfazer</button></div>
 <div class="ov" id="ov9" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt9" style="max-width:560px">
@@ -495,8 +498,10 @@
     <label class="f" for="fEsc" id="lEsc" hidden>Aplicar a<select id="fEsc"><option value="um">Só este lançamento</option><option value="prox">Este e os próximos da série</option></select></label>
     <div class="note" id="recNote" hidden></div>
     <label class="f chkl" for="fJaPago" id="lPago"><input type="checkbox" id="fJaPago"> <span id="lPagoT">Já está pago</span></label>
+    <label class="f" for="fPagoEm" id="lPagoEm" hidden><span id="lPagoEmT">Pago em</span><input id="fPagoEm" type="date"></label>
     <label class="f" for="fCli" id="lCli">Cliente (opcional, entra no faturamento)<select id="fCli"></select></label>
     <label class="f" for="fGrp" id="lGrp">Parte do apartamento<select id="fGrp"><option value="">Outro gasto (não entra no Financiamento)</option><option value="entrada_mensal">Parcela da entrada (construtora)</option><option value="entrada_anual">Parcela anual ou intermediária da entrada</option><option value="sinal">Sinal</option><option value="obra">Evolução de obra (Caixa)</option><option value="financiamento">Parcela do financiamento (Caixa)</option><option value="amortizacao">Amortização do financiamento</option></select></label>
+    <div class="f" id="lNat" hidden><span>O que é esta entrada?</span><div class="seg nat" role="group" aria-label="Provento ou resgate"><button type="button" id="nProv" aria-pressed="false">Provento ou rendimento</button><button type="button" id="nRes" aria-pressed="false">Resgate</button></div></div>
     <label class="f" for="fAtv" id="lAtv" hidden>Em qual investimento?<select id="fAtv"></select></label>
     <p class="note" id="fAtvN" hidden style="margin:0"></p>
     <div class="err" id="err" role="alert"></div>
@@ -508,6 +513,15 @@
   </form>
 </div>
 
+<div class="ov" id="ovFm" hidden>
+  <form class="dlg" id="formFm" role="dialog" aria-modal="true" aria-labelledby="dtFm" autocomplete="off">
+    <h2 id="dtFm">Fechar o mês</h2>
+    <p class="note" id="fmN" style="margin:0"></p>
+    <div class="fmlista" id="fmL"></div>
+    <div class="err" id="errFm" role="alert"></div>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancFm">Cancelar</button><button type="submit" class="btn" id="salvarFm">Marcar</button></div></div>
+  </form>
+</div>
 <div class="ov" id="ovCat" hidden>
   <form class="dlg" id="formCat" role="dialog" aria-modal="true" aria-labelledby="dtCat" autocomplete="off">
     <h2 id="dtCat">Categorias</h2>
@@ -575,6 +589,11 @@
     </div>
     <label class="f" for="aData">Data do saldo<input id="aData" type="date" required></label>
     <p class="note" style="margin:0">Pode ser uma data passada: o saldo entra no mês dessa data.</p>
+    <div class="f2">
+      <label class="f" for="aRende">Como rende<select id="aRende"></select></label>
+      <label class="f" for="aTaxa" id="lTaxa" hidden><span id="lTaxaT">Taxa</span><input id="aTaxa" inputmode="decimal"></label>
+    </div>
+    <p class="note" id="aRendeN" style="margin:0" hidden></p>
     <div class="err" id="err3" role="alert"></div>
     <div class="acts"><button type="button" class="btn danger" id="del3" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="canc3">Cancelar</button><button type="submit" class="btn" id="salvar3">Salvar</button></div></div>
   </form>
@@ -587,6 +606,8 @@
       <label class="f" for="mAlvo">Valor alvo (R$)<input id="mAlvo" inputmode="decimal" required></label>
       <label class="f" for="mPrazo">Prazo (mês)<input id="mPrazo" type="month" required></label>
     </div>
+    <label class="f" for="mAtv">De onde vem o dinheiro<select id="mAtv"></select></label>
+    <p class="note" id="mAtvN" style="margin:0"></p>
     <div class="err" id="err4" role="alert"></div>
     <div class="acts"><button type="button" class="btn danger" id="del4" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="canc4">Cancelar</button><button type="submit" class="btn" id="salvar4">Salvar</button></div></div>
   </form>
@@ -628,6 +649,7 @@
 <script src="js/core.js"></script>
 <script src="js/menu-contexto.js"></script>
 <script src="js/financas.js"></script>
+<script src="js/indices.js"></script>
 <script src="js/sugestoes.js"></script>
 <script src="js/feriados-estados.js"></script>
 <script src="js/cronograma.js"></script>

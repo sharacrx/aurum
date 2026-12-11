@@ -18,10 +18,16 @@ function label(k){var p=k.split("-").map(Number);return MESES[p[1]-1]+" "+p[0]}
 function parseVal(s){s=String(s||"").replace(/R\$|\s/g,"");if(!s)return null;if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");var n=Number(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN}
 function sum(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)}
 function of(m){return docs.filter(function(d){return d.mes===m})}
+/* entrada na categoria Investimentos: provento (rendimento, dividendo, JCP) ou resgate.
+   Desde a v1.3 a escolha fica gravada no lançamento (natureza); os antigos são lidos pela descrição. */
+var RE_PROVENTO=/provento|rendiment|jcp|dividend|juros sobre/i;
+function ehProvento(d){if(!d||d.tipo!=="entrada"||d.categoria!=="Investimentos")return false;if(d.natureza==="provento")return true;if(d.natureza==="resgate")return false;return RE_PROVENTO.test(d.descricao||"")}
 function calc(m){
   var l=of(m),ent=l.filter(function(d){return d.tipo==="entrada"}),sai=l.filter(function(d){return d.tipo==="saida"});
   var inv=sai.filter(function(d){return d.categoria==="Investimento"}),gas=sai.filter(function(d){return d.categoria!=="Investimento"});
-  var rec=ent.filter(function(d){return d.categoria!=="Investimentos"}),ret=ent.filter(function(d){return d.categoria==="Investimentos"});
+  /* proventos (rendimentos, dividendos, JCP) caem na conta: contam como entrada e somam no Lucro.
+     Só os resgates descontam do investimento do mês. */
+  var rec=ent.filter(function(d){return d.categoria!=="Investimentos"||ehProvento(d)}),ret=ent.filter(function(d){return d.categoria==="Investimentos"&&!ehProvento(d)});
   var pg=function(d){return d.status==="pago"};
   /* investimento líquido só conta o que já foi pago (aplicado) e recebido (resgatado/provento) */
   var renda=sum(rec),gastos=sum(gas),investPrev=sum(inv)-sum(ret),invest=sum(inv.filter(pg))-sum(ret.filter(pg)),recebido=sum(rec.filter(pg)),gastosPagos=sum(gas.filter(pg));
@@ -30,7 +36,8 @@ function calc(m){
      sobraComprometida = o que já entrou menos tudo que sai no mês (pago ou ainda a pagar): conta mais cautelosa,
      usada para dizer se dá para comprar algo da lista de desejos.
      sobraPrev = como o mês fecha se tudo que está previsto entrar e sair acontecer. */
-  return {ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,gastosPagos:gastosPagos,invest:invest,sobra:recebido-gastosPagos-invest,sobraComprometida:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
+  var prov=sum(ent.filter(function(d){return pg(d)&&d.categoria==="Investimentos"&&ehProvento(d)}));
+  return {prov:prov,ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,gastosPagos:gastosPagos,invest:invest,sobra:recebido-gastosPagos-invest,sobraComprometida:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
     recebido:recebido,pago:sum(sai.filter(function(d){return d.status==="pago"})),
     abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
 }
@@ -91,7 +98,8 @@ function renderRec(){
   if(s.renda)gn.appendChild(document.createTextNode(" · "+PCT.format(s.gastos/s.renda)+" da renda"));
   $("invest").textContent=money(s.invest);
   var invAberto=s.investPrev-s.invest;
-  $("investNote").textContent="Só o que já foi aplicado (pago), menos resgates e proventos recebidos"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"")+(Math.abs(invAberto)>0.004?" · "+money(Math.abs(invAberto))+(invAberto>0?" ainda a aplicar":" ainda a receber"):"");
+  if(s.prov>0.004)rn.appendChild(document.createTextNode(" · inclui "+money(s.prov)+" de proventos"));
+  $("investNote").textContent="Só o que já foi aplicado (pago), menos resgates"+(s.renda?" · "+PCT.format(s.invest/s.renda)+" da renda":"")+(Math.abs(invAberto)>0.004?" · "+money(Math.abs(invAberto))+(invAberto>0?" ainda a aplicar":" ainda a receber"):"");
   renderGastosRenda(s);
   fill($("listEnt"),s.ent,"Nenhuma entrada neste mês.");
   fill($("listSai"),s.sai,"Nenhuma saída neste mês.");

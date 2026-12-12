@@ -156,4 +156,5 @@ Para conferir ou apagar: **Agendador de Tarefas → Biblioteca → "Aurum - back
 - Seus dados ficam em `users/<sua conta>` no Firestore, e as regras só deixam a própria conta ler e gravar.
 - As chaves do ClickUp e do Trello ficam só no aparelho onde foram coladas. Elas não vão para a nuvem, o GitHub ou o backup.
 - O Aurum só **lê** o ClickUp e o Trello: nada é alterado lá.
+- Os índices do “Como rende” (CDI, Selic, IPCA e poupança) vêm da API pública do Banco Central (`api.bcb.gov.br`), sem chave e sem enviar nenhum dado seu.
 - Nunca envie `aurum.config.json`, `google-services.json`, chaves de assinatura ou backups para o repositório.

@@ -34,8 +34,9 @@
   <section class="hello">
     <p class="sub" id="wData"></p>
     <h2 class="wt" id="wOla"></h2>
+    <p class="gchip" id="gEst" hidden></p>
     <div class="palco2">
-      <button type="button" class="lado" id="pFin"><span class="ico"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="14" cy="27" rx="9" ry="3.5"/><path d="M5 27v5c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-5"/><path d="M5 22v5M23 22v5"/><ellipse cx="14" cy="22" rx="9" ry="3.5"/><path d="M25 18l5-6 4 4 5-8"/><path d="M34 8h5v5"/></svg></span><span class="txts"><span class="lk">FINANÇAS</span><span class="ls" id="pFinS"></span></span></button>
+      <button type="button" class="lado" id="pFin"><span class="ico"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="14" cy="27" rx="9" ry="3.5"/><path d="M5 27v5c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-5"/><path d="M5 22v5M23 22v5"/><ellipse cx="14" cy="22" rx="9" ry="3.5"/><path d="M25 18l5-6 4 4 5-8"/><path d="M34 8h5v5"/></svg></span><span class="txts"><span class="lk">FINANÇAS</span><span class="ls" id="pFinS"></span><span class="la" id="pFinA"></span></span></button>
       <div class="centro">
         <div class="bolhaw"><button type="button" class="seta" id="wAnt" aria-label="Recado anterior">‹</button>
         <div class="bolha2" id="wBolha"><span class="tg" id="wTag"></span><p class="tx" id="wTx" aria-live="polite"></p>
@@ -57,11 +58,24 @@
 </g>
 </svg></span></button>
       </div>
-      <button type="button" class="lado" id="pOrg"><span class="ico"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4"/><path d="M5 16h30M13 4v7M27 4v7"/><path d="M13 25l4.5 4.5L28 20"/></svg></span><span class="txts"><span class="lk">ORGANIZAÇÃO</span><span class="ls" id="pOrgS"></span></span></button>
+      <button type="button" class="lado" id="pOrg"><span class="ico"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4"/><path d="M5 16h30M13 4v7M27 4v7"/><path d="M13 25l4.5 4.5L28 20"/></svg></span><span class="txts"><span class="lk">ORGANIZAÇÃO</span><span class="ls" id="pOrgS"></span><span class="la">Abre no Cronograma › hoje</span></span></button>
     </div>
   </section>
+  <section class="card gmes" id="gMes" aria-labelledby="gMesT" hidden>
+    <div class="head"><h2 id="gMesT"></h2><span class="note">cada hábito vale 5 estrelas</span></div>
+    <div class="gbar"><i id="gMesB"></i></div>
+    <div class="ghab" id="gHab"></div>
+  </section>
+  <div class="ini2" id="ini2">
+  <section class="card gdes" id="gDes" aria-labelledby="gDesT" hidden>
+    <div class="head"><h2 id="gDesT"></h2></div>
+    <p class="gdtx" id="gDesTx"></p>
+    <div class="gbar"><i id="gDesB"></i></div>
+    <p class="note" id="gDesN"></p>
+    <button type="button" class="btn ghost sm" id="gDesTroca">Trocar desafio</button>
+  </section>
   <section class="card recap" aria-labelledby="rcT">
-    <div class="head"><h2 id="rcT"></h2><span class="yr"><button type="button" class="ic sm" id="rcP" aria-label="Mês anterior">‹</button><button type="button" class="ic sm" id="rcN" aria-label="Próximo mês">›</button></span></div>
+    <div class="head"><h2 id="rcT"></h2><span class="yr"><span class="seg2" role="group" aria-label="Retrospectiva do mês ou do ano"><button type="button" id="rcModoM" aria-pressed="true">Mês</button><button type="button" id="rcModoA" aria-pressed="false">Ano</button></span><button type="button" class="ic sm" id="rcP" aria-label="Período anterior">‹</button><button type="button" class="ic sm" id="rcN" aria-label="Próximo período">›</button></span></div>
     <p class="rcfala" id="rcFala"></p>
     <div class="rcg" id="rcG"></div>
     <div class="two" id="rcDet" style="margin-top:12px">
@@ -69,6 +83,11 @@
       <div><h3 class="cfh">Clientes e entregas</h3><dl class="kv" id="rcKv"></dl></div>
     </div>
     <p class="note" id="rcN2" style="margin-top:8px"></p>
+  </section>
+  </div>
+  <section class="card gcnq" id="gCnq" aria-labelledby="gCnqT" hidden>
+    <div class="head"><h2 id="gCnqT">Conquistas</h2><span class="note" id="gCnqN"></span></div>
+    <div class="cnqw"><button type="button" class="ic sm" id="gCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="gCnqL"></div><button type="button" class="ic sm" id="gCnqX" aria-label="Próximas conquistas">›</button></div>
   </section>
 </div>
 
@@ -156,6 +175,10 @@
     <div class="card"><div class="head"><h2>Metas</h2><button type="button" class="btn ghost" id="addMeta">+ Meta</button></div><div id="iMetas"></div></div>
   </section>
   <section class="card"><h2>Aportes por tipo (agrupados pelo nome do lançamento)</h2><div id="iTipos"></div><div class="note" style="margin-top:8px">Soma de todos os aportes pagos. Lançamentos que só dizem "Investimento" entram em "Sem tipo".</div></section>
+  <section class="card gcnq" id="iCnq" aria-labelledby="iCnqT" hidden>
+    <div class="head"><h2 id="iCnqT">Conquistas</h2><span class="note" id="iCnqN"></span></div>
+    <div class="cnqw"><button type="button" class="ic sm" id="iCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="iCnqL"></div><button type="button" class="ic sm" id="iCnqX" aria-label="Próximas conquistas">›</button></div>
+  </section>
   <details class="sugd" id="iSugD"><summary><span class="sumt">Sugestões</span></summary><div id="iSug">
     <div class="card"><h2>Monte um plano</h2>
       <p class="note" style="margin:4px 0 12px">Diga o que quer fazer e em quanto tempo. O app cruza isso com o seu histórico de lançamentos e mostra opções de renda fixa e FIIs coerentes com o objetivo. É material educativo, não recomendação individual.</p>
@@ -240,7 +263,7 @@
 <div class="ov" id="ov8" hidden>
   <form class="dlg" id="form8" role="dialog" aria-modal="true" aria-labelledby="dt8" autocomplete="off" style="max-width:600px">
     <h2 id="dt8">Configurações</h2>
-    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-orc" aria-pressed="false">Orçamento</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button><button type="button" class="stab" id="cf-atl" aria-pressed="false">Atalhos</button><button type="button" class="stab" id="cf-app" aria-pressed="false">Sobre o app</button></div>
+    <div class="subtabs" role="group" aria-label="Seções das configurações"><button type="button" class="stab" id="cf-sobre" aria-pressed="true">Sobre mim</button><button type="button" class="stab" id="cf-pers" aria-pressed="false">Personalizar</button><button type="button" class="stab" id="cf-orc" aria-pressed="false">Orçamento</button><button type="button" class="stab" id="cf-int" aria-pressed="false">Integrações</button><button type="button" class="stab" id="cf-exp" aria-pressed="false">Dados</button><button type="button" class="stab" id="cf-ace" aria-pressed="false">Acessibilidade</button><button type="button" class="stab" id="cf-atl" aria-pressed="false">Atalhos</button><button type="button" class="stab" id="cf-cnq" aria-pressed="false">Conquistas e desafios</button><button type="button" class="stab" id="cf-app" aria-pressed="false">Sobre o app</button></div>
     <div id="cfSobre" class="cfsec">
       <label class="f" for="smNome">Seu nome (a estrela te chama assim)<input id="smNome" maxlength="40" placeholder="ex.: Ana" autocomplete="given-name"></label>
       <label class="f" for="smNasc">Data de nascimento (pra estrela lembrar do seu aniversário)<input id="smNasc" type="date"></label>
@@ -327,6 +350,13 @@
       <dl class="atl" id="atlL"></dl>
       <p class="note" style="margin:0">Os atalhos não funcionam enquanto você digita num campo.</p>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8g">Fechar</button></div></div>
+    </div>
+    <div id="cfCnq" class="cfsec" hidden>
+      <label class="f" for="gmEst" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gmEst" style="width:18px;height:18px"> Estrelas e conquistas</label>
+      <label class="f" for="gmDes" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gmDes" style="width:18px;height:18px"> Desafios do mês</label>
+      <label class="f" for="gmBri" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gmBri" style="width:18px;height:18px"> Comemoração com brilho dourado</label>
+      <p class="note" style="margin:0">O brilho também desliga quando as animações estão pausadas em Acessibilidade.</p>
+      <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8h">Fechar</button></div></div>
     </div>
     <div id="cfAce" class="cfsec" hidden>
       <label class="f" for="cfSemAnim" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfSemAnim" style="width:18px;height:18px"> Pausar animações (estrela parada, sem transições)</label>
@@ -685,6 +715,7 @@
 <script src="js/previsao-busca.js"></script>
 <script src="js/clientes-recap.js"></script>
 <script src="js/desejos.js"></script>
+<script src="js/conquistas.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>
 <script src="js/inicializacao.js"></script>

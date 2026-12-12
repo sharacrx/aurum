@@ -86,6 +86,7 @@ $("rsOk").addEventListener("click",function(){
   if(o.textos)cfgDoc("config/textos",{lista:Object.keys(o.textos).map(function(k){return {k:k,v:o.textos[k]}})});
   if(typeof o.notas==="string")cfgDoc("config/notas",{texto:o.notas});
   if(Array.isArray(o.ordemClientes))cfgDoc("config/ordemClientes",{ids:o.ordemClientes});
+  cfgDoc("config/gamificacao",o.gamificacao);
   cfgDoc("config/clickup",o.cfgClickup);cfgDoc("config/trello",o.cfgTrello);
   if(Array.isArray(o.avisosLidos))cfgDoc("config/avisos",{lidos:o.avisosLidos,vistos:o.avisosVistos&&typeof o.avisosVistos==="object"?o.avisosVistos:{}});
   var feito=0,tot=jobs.length;b.disabled=true;$("rsCanc").disabled=true;

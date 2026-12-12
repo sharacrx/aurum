@@ -216,7 +216,7 @@ function marcosMeta(g,pc){
 }
 var celebraTm=null;
 function celebra(txt){
-  var c=$("celebra");if(!c)return;c.textContent="";c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
+  var c=$("celebra");if(!c)return;c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
   clearTimeout(celebraTm);c.hidden=false;void c.offsetWidth;c.classList.add("on");
   celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},3800);
 }
@@ -276,7 +276,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov3"
 $("iAnoP").addEventListener("click",function(){invAno--;renderInv()});
 $("iAnoN").addEventListener("click",function(){invAno++;renderInv()});
 
-function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg();if(typeof renderDesejos==="function")renderDesejos()}
+function render(){renderIni();renderRecap();renderFin();renderRec();if(recVis==="busca")renderBusca();if(recVis==="cli")renderFat();renderAlert();renderInv();renderSugHist();renderOrg();if(typeof renderDesejos==="function")renderDesejos();if(typeof renderGam==="function"){renderGam();clearTimeout(gamConfTm);gamConfTm=setTimeout(confereConquistas,1500)}}
 
 function diasAviso(k,pad){var v=perfil&&perfil[k];return typeof v==="number"&&v>=0?v:pad}
 function avisosPag(){return docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null})

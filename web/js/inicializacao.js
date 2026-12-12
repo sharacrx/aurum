@@ -61,6 +61,7 @@ claude.use("db").then(function(d){
   db.doc("config/conta").onSnapshot(function(sn){conta=sn.exists?(sn.data()||{}):{};render()},function(){});
   db.doc("config/trello").onSnapshot(function(sn){var antes=trCfg.boardId;trCfg=sn.exists?(sn.data()||{}):{};if(MCP&&antes!==trCfg.boardId)trStart();renderOrg()},function(){});
   db.doc("config/clickup").onSnapshot(function(sn){cuCfg=sn.exists?(sn.data()||{}):{};renderOrg()},function(){});
+  db.doc("config/gamificacao").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};gam={desafios:d.desafios&&typeof d.desafios==="object"?d.desafios:{},conq:d.conq&&typeof d.conq==="object"?d.conq:{},iniciado:!!d.iniciado};gamLido=true;renderGam();clearTimeout(gamConfTm);gamConfTm=setTimeout(confereConquistas,1500)},function(){});
   db.doc("config/ordemClientes").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};ordemCli=Array.isArray(d.ids)?d.ids.filter(function(x){return typeof x==="string"}):[];renderOrg()},function(){});
   db.collection("clientes").onSnapshot(function(sn){clientes=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
   db.collection("ext_estado").onSnapshot(function(sn){extEst={};sn.docs.forEach(function(x){extEst[x.id]=x.data()||{}});renderOrg()},function(){});

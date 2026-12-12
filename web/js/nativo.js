@@ -137,10 +137,10 @@ cuErro=function(e){FONTES.cu.erro=true;renderFontes();var c=e&&e.code;if(c==="se
 allDem=function(){var a=cuAlvo(),Q={};trQuadros().forEach(function(q){Q[q.id]=q});
   return aplicaEstados(demandas.concat(cuDem.map(function(d){return Object.assign({},d,{clienteId:a})})).concat(trDem.map(function(d){var q=Q[d._q];return Object.assign({},d,{clienteId:q?alvoQuadro(q):"__trello"})})))};
 cliList=function(){
-  var L=clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")});
+  var L=clientes.slice();
   if(cuDem.length&&cuAlvo()==="__clickup")L.push({id:"__clickup",nome:"ClickUp",obs:"Demandas atribuídas a você no ClickUp. Escolha um cliente em Configurações → Integrações para juntá-las a ele.",virtual:true});
   trQuadros().forEach(function(q){if(alvoQuadro(q)==="__trq_"+q.id&&trPorQ[q.id]&&trPorQ[q.id].length)L.push({id:"__trq_"+q.id,nome:q.nome+" (Trello)",obs:"Cartões do quadro "+q.nome+" (conta "+q.conta+"). Escolha um cliente em Configurações → Integrações para juntá-los a ele.",virtual:true})});
-  return L;
+  return L.sort(porOrdemCli);
 };
 var cliNomeOrig=cliNome;
 cliNome=function(id){if(String(id).indexOf("__trq_")===0){var q=trQuadros().filter(function(x){return "__trq_"+x.id===id})[0];return q?q.nome+" (Trello)":"Trello"}return cliNomeOrig(id)};

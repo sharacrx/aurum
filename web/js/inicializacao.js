@@ -44,7 +44,9 @@ var timer=setTimeout(function(){if(!ready)aviso("Ainda carregando os dados. Se d
 claude.use("db").then(function(d){
   db=d?rastreiaDb(d):d;syncUi();
   if(!db){syncPronto=true;syncUi();clearTimeout(timer);fechaSplash();aviso("Entre na sua conta para ver e salvar seus lançamentos.");return}
-  db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
+  db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv();if(idxLido)atualizaIndices(false)},function(){});
+  var idxLido=false;
+  db.doc("config/indices").onSnapshot(function(sn){preparaIndices(sn.exists?(sn.data()||{}):{});var p=$("iIdx");if(p)delete p.dataset.erro;var pri=!idxLido;idxLido=true;renderInv();if(pri)atualizaIndices(false)},function(){});
   db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
@@ -52,18 +54,21 @@ claude.use("db").then(function(d){
   db.doc("config/invest").onSnapshot(function(sn){cinv=sn.exists?(sn.data()||{}):{};renderInv()},function(){});
   db.doc("config/textos").onSnapshot(function(sn){textos={};var L=sn.exists?((sn.data()||{}).lista||[]):[];L.forEach(function(x){if(x&&x.k&&x.v)textos[x.k]=String(x.v)});applyTextos();renderOrg()},function(){});
   db.doc("config/categorias").onSnapshot(function(sn){var c=sn.exists?(sn.data()||{}):{};if(Array.isArray(c.saida)&&c.saida.length)CATS_SAI=c.saida.slice();if(Array.isArray(c.entrada)&&c.entrada.length)CATS_ENT=c.entrada.slice();setTipo(tipo);render()},function(){});
-  db.doc("config/avisos").onSnapshot(function(sn){avLidos={};var a=sn.exists?(sn.data()||{}):{},L=a.lidos||[];L.forEach(function(k){avLidos[k]=1});
+  db.doc("config/avisos").onSnapshot(function(sn){avLidos={};var a=sn.exists?(sn.data()||{}):{},L=a.lidos||[];L.forEach(function(k){avLidos[k]=1});if(typeof a.lidoAte==="number")avLidoAte=Math.max(avLidoAte,a.lidoAte);if(typeof a.abertoAte==="number")avAbertoAte=Math.max(avAbertoAte,a.abertoAte);
     /* junta com o que este aparelho já viu: vale a chegada mais antiga, para o prazo de 3 dias ser o mesmo nos dois aparelhos */
     var V=a.vistos&&typeof a.vistos==="object"?a.vistos:{};Object.keys(V).forEach(function(k){if(typeof V[k]==="number"&&(!avVistos[k]||V[k]<avVistos[k]))avVistos[k]=V[k]});renderAlert()},function(){});
   db.doc("config/perfil").onSnapshot(function(sn){perfil=sn.exists?(sn.data()||{}):{};aplicaTema(perfil.tema);aplicaPrefs();render()},function(){});
   db.doc("config/conta").onSnapshot(function(sn){conta=sn.exists?(sn.data()||{}):{};render()},function(){});
   db.doc("config/trello").onSnapshot(function(sn){var antes=trCfg.boardId;trCfg=sn.exists?(sn.data()||{}):{};if(MCP&&antes!==trCfg.boardId)trStart();renderOrg()},function(){});
   db.doc("config/clickup").onSnapshot(function(sn){cuCfg=sn.exists?(sn.data()||{}):{};renderOrg()},function(){});
+  db.doc("config/gamificacao").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};gam={desafios:d.desafios&&typeof d.desafios==="object"?d.desafios:{},conq:d.conq&&typeof d.conq==="object"?d.conq:{},iniciado:!!d.iniciado};gamLido=true;renderGam();clearTimeout(gamConfTm);gamConfTm=setTimeout(confereConquistas,1500)},function(){});
+  db.doc("config/ordemClientes").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};ordemCli=Array.isArray(d.ids)?d.ids.filter(function(x){return typeof x==="string"}):[];renderOrg()},function(){});
   db.collection("clientes").onSnapshot(function(sn){clientes=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
   db.collection("ext_estado").onSnapshot(function(sn){extEst={};sn.docs.forEach(function(x){extEst[x.id]=x.data()||{}});renderOrg()},function(){});
   db.collection("tags_cliente").onSnapshot(function(sn){tagsCli={};sn.docs.forEach(function(x){tagsCli[x.id]=((x.data()||{}).tags)||[]});renderOrg()},function(){});
   db.collection("demandas").onSnapshot(function(sn){demandas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
-  db.doc("config/notas").onSnapshot(function(sn){var t=sn.exists?((sn.data()||{}).texto||""):"";notasSalvas=t;if(document.activeElement!==$("oNotas"))$("oNotas").value=t},function(){});
+  db.doc("config/notas").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};notasSalvas=d.texto||"";notasMigradas=!!d.migrado;notasCarregadas=true;migraNotas()},function(){});
+  db.collection("mural").onSnapshot(function(sn){muralNotas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});muralCarregado=true;migraNotas();renderMural()},function(){});
   db.doc("config/contrato").onSnapshot(function(s){cfg=s.exists?(s.data()||{}):{};renderFin()},function(){});
   db.collection("lancamentos").onSnapshot(function(snap){
     ready=true;clearTimeout(timer);fechaSplash();

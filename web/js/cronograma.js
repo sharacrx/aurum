@@ -68,7 +68,9 @@ function demLinha(d,mostraCli){
   if(d.cu)m.appendChild(el("span","chip cat",(d.src||"ClickUp")+(d.manual?" · movida aqui":d.cuStatus?" · "+d.cuStatus:"")));
   if(d.cu){b.setAttribute("aria-label","Abrir no "+(d.src||"ClickUp")+": "+d.titulo);b.addEventListener("click",function(){if(/^https:\/\//.test(d.url||""))window.open(d.url,"_blank","noopener")})}
   else b.addEventListener("click",function(){openDem(d)});
-  b.appendChild(m);r.appendChild(b);return r;
+  b.appendChild(m);r.appendChild(b);
+  if(typeof ligaMenuCtx==="function")ligaMenuCtx(r,function(){return menuDem(d)});
+  return r;
 }
 /* cor de cada cliente: aba, quadro e calendário */
 var CORES_CLI=[["#c0563f","Terracota"],["#c98a14","Mostarda"],["#4f8a3c","Verde"],["#2a8c86","Petróleo"],["#3f6fb5","Azul"],["#7a58b8","Roxo"],["#c04f86","Rosa"],["#7d6b5d","Café"]];
@@ -93,39 +95,85 @@ function renderOrg(){
   var tb=$("oTabs");tb.textContent="";
   var h=el("button","stab",txt("v-organizacao|Apresentação","Apresentação"));h.type="button";h.setAttribute("aria-pressed",orgSel==="home");h.addEventListener("click",function(){orgSel="home";renderOrg()});tb.appendChild(h);
   cliList().filter(function(c){return c.ativo!==false||c.id===orgSel}).forEach(function(c){
-    var b=el("button","stab tabcli");b.type="button";var pt=el("span","pcor");pt.style.background=corCli(c);pt.setAttribute("aria-hidden","true");b.appendChild(pt);b.appendChild(document.createTextNode(c.nome));b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});tb.appendChild(b)});
+    var b=el("button","stab tabcli");b.type="button";b.dataset.id=c.id;b.title="Arraste para mudar a ordem";var pt=el("span","pcor");pt.style.background=corCli(c);pt.setAttribute("aria-hidden","true");b.appendChild(pt);b.appendChild(document.createTextNode(c.nome));b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});tb.appendChild(b)});
+  ligaArrastoAbas(tb);
   var mais=el("button","stab tabmais","+");mais.type="button";mais.title="Adicionar cliente";mais.setAttribute("aria-label","Adicionar cliente");mais.addEventListener("click",function(){openCli(null)});tb.appendChild(mais);
   var cli=cliList().filter(function(c){return c.id===orgSel})[0];if(orgSel!=="home"&&orgSel!=="busca"&&!cli)orgSel="home";
   $("oHome").hidden=orgSel!=="home";$("oCli").hidden=orgSel==="home"||orgSel==="busca";$("oBusca").hidden=orgSel!=="busca";
   if(orgSel==="home")renderOrgHome();else if(orgSel==="busca")renderOBusca();else renderOrgCli(cli);
 }
+/* período do Cronograma (v1.3): semana, mês ou ano, andando para o passado e para o futuro */
+var perTipo="semana",perRef=null;
+function periodoOrg(){
+  var t=today(),r=perRef||t,ini,fim;
+  if(perTipo==="ano"){ini=new Date(r.getFullYear(),0,1);fim=new Date(r.getFullYear(),11,31)}
+  else if(perTipo==="mes"){ini=new Date(r.getFullYear(),r.getMonth(),1);fim=new Date(r.getFullYear(),r.getMonth()+1,0)}
+  else{var dw=(r.getDay()+6)%7;ini=new Date(r.getFullYear(),r.getMonth(),r.getDate()-dw);fim=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+6)}
+  return {ini:ini,fim:fim,iI:isoD(ini),iF:isoD(fim)};
+}
+function andaPeriodo(k){
+  var r=perRef||today();
+  perRef=perTipo==="ano"?new Date(r.getFullYear()+k,r.getMonth(),1):perTipo==="mes"?new Date(r.getFullYear(),r.getMonth()+k,1):new Date(r.getFullYear(),r.getMonth(),r.getDate()+7*k);
+  renderOrg();
+}
+function nomePeriodo(P){
+  var m1=MESES[P.ini.getMonth()],m2=MESES[P.fim.getMonth()],y1=P.ini.getFullYear(),y2=P.fim.getFullYear();
+  if(perTipo==="ano")return String(y1);if(perTipo==="mes")return m1+" de "+y1;
+  return m1===m2?m1+" de "+y2:(y1===y2?m1+" e "+m2+" de "+y2:m1+" de "+y1+" e "+m2+" de "+y2);
+}
 function renderOrgHome(){
-  var t=today(),dow=(t.getDay()+6)%7,ini=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow),fim=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+6);
-  var iI=isoD(ini),iF=isoD(fim),tIso=isoD(t);
+  var t=today(),dow=(t.getDay()+6)%7,P=periodoOrg(),ini=P.ini,iI=P.iI,iF=P.iF,tIso=isoD(t);
+  var atual=tIso>=iI&&tIso<=iF,passado=iF<tIso;
   var at=allDem().filter(ativa),meu=at.filter(comigo),rev=at.filter(function(d){return d.status==="revisao"}).sort(porPrazo);
+  var todas=allDem(),noPer=todas.filter(function(d){return d.prazo&&d.prazo>=iI&&d.prazo<=iF});
   var sem=meu.filter(function(d){return d.prazo&&d.prazo>=iI&&d.prazo<=iF});
   var atr=meu.filter(function(d){return d.prazo&&d.prazo<tIso});
   var urg=meu.filter(function(d){return d.prioridade==="urgente"||(d.prazo&&nDias(d.prazo)<=2)}).sort(porPrazo);
   var and=at.filter(function(d){return d.status==="andamento"}).length;
-  $("oK1").textContent=String(sem.length);$("oK1n").textContent=sem.length?"de "+brD(iI).slice(0,5)+" a "+brD(iF).slice(0,5):"Nada com prazo nesta semana";
+  var nomeP=perTipo==="ano"?"ano":perTipo==="mes"?"mês":"semana",deste=perTipo==="semana"?"nesta":"neste";
+  ["oPerSem","oPerMes","oPerAno"].forEach(function(id,i){$(id).setAttribute("aria-pressed",String(["semana","mes","ano"][i]===perTipo))});
+  $("oPerH").hidden=atual;
+  if(passado){
+    var feitas=noPer.filter(function(d){return d.status==="entregue"||d.status==="revisao"}).length;
+    $("oK1L").textContent="Prazos "+(perTipo==="semana"?"da semana":perTipo==="mes"?"do mês":"do ano");
+    $("oK1").textContent=String(noPer.length);
+    $("oK1n").textContent=noPer.length?plural(feitas,"entregue","entregues")+" · "+plural(noPer.length-feitas,"ficou pendente","ficaram pendentes"):"Nenhuma demanda com prazo nesse período";
+  }else{
+    $("oK1L").textContent="Para entregar "+(atual?deste+" "+nomeP:perTipo==="ano"?"em "+P.ini.getFullYear():perTipo==="mes"?"em "+nomePeriodo(P).toLowerCase():"de "+brD(iI).slice(0,5)+" a "+brD(iF).slice(0,5));
+    $("oK1").textContent=String(sem.length);
+    $("oK1n").textContent=sem.length?"de "+brD(iI).slice(0,5)+" a "+brD(iF).slice(0,5):"Nada com prazo "+(atual?deste+" "+nomeP:"nesse período");
+  }
   $("oK2").textContent=String(atr.length);$("oK2n").textContent=atr.length?(atr.length===1?"Passou do prazo e ainda está com você":"Passaram do prazo e ainda estão com você"):"Nenhuma atrasada";
   $("oK3").textContent=String(urg.length);$("oK3n").textContent="Marcadas como urgentes ou com prazo em até 2 dias";
   $("oK4").textContent=String(rev.length);$("oK4n").textContent="Em revisão com o cliente · "+plural(and,"em andamento","em andamento")+" · "+plural(at.length,"aberta","abertas")+" no total";
-  // semana
-  $("oSemT").textContent=brD(iI).slice(0,5)+" a "+brD(iF).slice(0,5);
-  var m1=MESES[ini.getMonth()],m2=MESES[fim.getMonth()],y1=ini.getFullYear(),y2=fim.getFullYear();
-  $("oPerM").textContent=m1===m2?m1+" de "+y2:(y1===y2?m1+" e "+m2+" de "+y2:m1+" de "+y1+" e "+m2+" de "+y2);
+  $("oSemH").textContent="Resumo "+(perTipo==="semana"?"da semana":perTipo==="mes"?"do mês":"do ano");
+  $("oSemT").textContent=perTipo==="ano"?"":brD(iI).slice(0,5)+" a "+brD(iF).slice(0,5);
+  $("oPerM").textContent=nomePeriodo(P);
   renderFontes();
-  $("oPerS").textContent="Semana de "+brD(iI)+" a "+brD(iF)+" · hoje é "+DSEM[dow].toLowerCase()+", "+brD(tIso);
+  $("oPerS").textContent=(perTipo==="semana"?"Semana de "+brD(iI)+" a "+brD(iF):plural(noPer.length,"demanda com prazo","demandas com prazo")+" no período")+(atual?" · hoje é "+DSEM[dow].toLowerCase()+", "+brD(tIso):passado?" · período que já passou":" · período que ainda vem");
   var sb=$("oSem");sb.textContent="";
-  for(var i=0;i<7;i++){
-    var dt=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i),iso=isoD(dt),fer=(feriados(dt.getFullYear()))[iso];
-    var box=el("div","dia"),dh=el("div","dh"+(iso===tIso?" hj":""),DSEM[i]+" "+pad(dt.getDate())+"/"+pad(dt.getMonth()+1)+(iso===tIso?" (hoje)":""));
-    if(fer)dh.appendChild(el("span","chip med",fer.n));box.appendChild(dh);
-    var L=meu.filter(function(d){return d.prazo===iso}),R=rev.filter(function(d){return d.prazo===iso});
-    if(L.length)listaAgrupada(box,L,true);else box.appendChild(el("div","note",R.length?"Nada com você":"Sem entregas"));
-    if(R.length)box.appendChild(el("div","note",plural(R.length,"aguardando retorno do cliente","aguardando retorno do cliente")));
-    sb.appendChild(box);
+  if(perTipo==="ano"){
+    for(var mi=0;mi<12;mi++){
+      var mk=ini.getFullYear()+"-"+pad(mi+1),Lm=noPer.filter(function(d){return d.prazo.slice(0,7)===mk}),ok=Lm.filter(function(d){return d.status==="entregue"||d.status==="revisao"}).length;
+      var bx=el("div","dia"),dhm=el("div","dh"+(tIso.slice(0,7)===mk?" hj":""),MESES[mi]);bx.appendChild(dhm);
+      if(!Lm.length)bx.appendChild(el("div","note","Sem entregas"));
+      else{var ln=el("div","perlin");ln.appendChild(el("span",null,plural(Lm.length,"demanda","demandas")+" · "+plural(ok,"entregue","entregues")));
+        var vm=el("button","btn ghost sm","Ver mês");vm.type="button";(function(m){vm.addEventListener("click",function(){perTipo="mes";perRef=new Date(ini.getFullYear(),m,1);renderOrg()})})(mi);ln.appendChild(vm);bx.appendChild(ln)}
+      sb.appendChild(bx);
+    }
+  }else if(perTipo==="mes"){
+    var Lmes=(passado?noPer:sem.concat(noPer.filter(function(d){return d.status==="revisao"}))).sort(porPrazo);
+    if(!Lmes.length)sb.appendChild(el("div","vazio","Nenhuma entrega com prazo neste mês."));else listaAgrupada(sb,Lmes,true);
+  }else{
+    for(var i=0;i<7;i++){
+      var dt=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i),iso=isoD(dt),fer=(feriados(dt.getFullYear()))[iso];
+      var box=el("div","dia"),dh=el("div","dh"+(iso===tIso?" hj":""),DSEM[i]+" "+pad(dt.getDate())+"/"+pad(dt.getMonth()+1)+(iso===tIso?" (hoje)":""));
+      if(fer)dh.appendChild(el("span","chip med",fer.n));box.appendChild(dh);
+      var L=(passado?noPer:meu).filter(function(d){return d.prazo===iso}),R=passado?[]:rev.filter(function(d){return d.prazo===iso});
+      if(L.length)listaAgrupada(box,L,true);else box.appendChild(el("div","note",R.length?"Nada com você":"Sem entregas"));
+      if(R.length)box.appendChild(el("div","note",plural(R.length,"aguardando retorno do cliente","aguardando retorno do cliente")));
+      sb.appendChild(box);
+    }
   }
   // urgentes e aguardando retorno
   var ub=$("oUrg");ub.textContent="";
@@ -135,7 +183,7 @@ function renderOrgHome(){
   // clientes
   var cb=$("oClis");cb.textContent="";
   if(!clientes.length)cb.appendChild(el("div","vazio","Ainda não tem cliente aqui. Toca em “+ Novo cliente” pra começar!"));
-  clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){
+  clientes.slice().sort(porOrdemCli).forEach(function(c){
     var r=el("div","cli"),n=allDem().filter(function(d){return d.clienteId===c.id&&ativa(d)}).length;
     var b=el("div"),nb=el("b",null,"");var pc=el("span","pcor");pc.style.background=corCli(c);pc.setAttribute("aria-hidden","true");nb.appendChild(pc);nb.appendChild(document.createTextNode(c.nome));if(c.ativo===false)nb.appendChild(el("span","chip","Inativo"));b.appendChild(nb);
     b.appendChild(el("div","note",[c.servico,n+(n===1?" demanda aberta":" demandas abertas")].filter(Boolean).join(" · ")));
@@ -193,16 +241,7 @@ $("oVoltar").addEventListener("click",function(){orgSel="home";renderOrg()});
 $("oEdCli").addEventListener("click",function(){var c=clientes.filter(function(x){return x.id===orgSel})[0];if(c)openCli(c)});
 $("oNovaDem").addEventListener("click",function(){openDem(null,orgSel)});
 $("oNovoCli2").addEventListener("click",function(){openCli(null)});
-/* notas: salvam sozinhas enquanto você digita */
-var notasTm=null;
-function salvaNotas(){
-  if(!db){$("oNotasN").textContent="Sem conexão com o banco: as notas ainda não foram salvas.";return}
-  var v=$("oNotas").value;if(v===notasSalvas){$("oNotasN").textContent="Salvo";return}
-  $("oNotasN").textContent="Salvando…";
-  guard(db.doc("config/notas").set({texto:v})).then(function(){notasSalvas=v;if($("oNotas").value===v)$("oNotasN").textContent="Salvo"}).catch(function(){$("oNotasN").textContent="Não foi possível salvar. Vou tentar de novo quando você voltar a digitar."});
-}
-$("oNotas").addEventListener("input",function(){clearTimeout(notasTm);$("oNotasN").textContent="Digitando…";notasTm=setTimeout(salvaNotas,900)});
-$("oNotas").addEventListener("blur",function(){clearTimeout(notasTm);salvaNotas()});
+/* as notas soltas viraram o Mural de notas (v1.3): veja mural.js */
 // diálogo de cliente
 var cliCor="";
 function pintaCores(){
@@ -329,3 +368,65 @@ function renderOBusca(){
 }
 ["oBTxt","oBCli","oBEt","oBPr"].forEach(function(id){$(id).addEventListener(id==="oBTxt"?"input":"change",renderOBusca)});
 $("oBVolta").addEventListener("click",function(){orgSel="home";renderOrg()});
+
+/* ===== v1.3: arrastar as abas de clientes (mouse e toque) =====
+   Mouse: clique e arraste. Toque: segure a aba um instante e arraste. Teclado: Alt + seta para os lados.
+   "Apresentação" fica sempre fixa no começo. */
+var arrasto=null,arrastoFim=0;
+function salvaOrdemCli(ids){
+  ordemCli=ids.slice();renderOrg();
+  if(!db)return;guard(db.doc("config/ordemClientes").set({ids:ids})).then(function(){toast("Ordem das abas salva")}).catch(function(){});
+}
+function idsAbas(tb){return [].map.call(tb.querySelectorAll(".tabcli"),function(b){return b.dataset.id})}
+function ligaArrastoAbas(tb){
+  [].forEach.call(tb.querySelectorAll(".tabcli"),function(b){
+    b.addEventListener("click",function(e){if(Date.now()-arrastoFim<350){e.preventDefault();e.stopImmediatePropagation()}},true);
+    b.addEventListener("keydown",function(e){
+      if(!e.altKey||(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"))return;e.preventDefault();
+      var ids=idsAbas(tb),i=ids.indexOf(b.dataset.id),j=i+(e.key==="ArrowLeft"?-1:1);if(j<0||j>=ids.length)return;
+      ids.splice(j,0,ids.splice(i,1)[0]);salvaOrdemCli(ids);
+      setTimeout(function(){var nb=$("oTabs").querySelector('.tabcli[data-id="'+b.dataset.id+'"]');if(nb)nb.focus()},0);
+    });
+    b.addEventListener("pointerdown",function(e){
+      if(e.button!==0)return;
+      var toque=e.pointerType!=="mouse";
+      arrasto={b:b,tb:tb,x0:e.clientX,y0:e.clientY,ativo:false,toque:toque,id:e.pointerId,tm:null};
+      if(toque)arrasto.tm=setTimeout(function(){if(arrasto&&arrasto.b===b)comecaArrasto(e.clientX)},380);
+    });
+  });
+}
+function comecaArrasto(x){
+  var a=arrasto;if(!a||a.ativo)return;a.ativo=true;
+  var r=a.b.getBoundingClientRect();a.dx=x-r.left;
+  var ph=el("span","tabph");ph.style.width=r.width+"px";ph.style.height=r.height+"px";a.ph=ph;a.b.parentNode.insertBefore(ph,a.b);
+  a.b.classList.add("arrastando");a.b.style.width=r.width+"px";a.b.style.left=r.left+"px";a.b.style.top=r.top+"px";
+  try{a.b.setPointerCapture(a.id)}catch(e){}
+  if(navigator.vibrate&&a.toque)try{navigator.vibrate(15)}catch(e){}
+}
+document.addEventListener("pointermove",function(e){
+  var a=arrasto;if(!a||e.pointerId!==a.id)return;
+  if(!a.ativo){var d=Math.abs(e.clientX-a.x0)+Math.abs(e.clientY-a.y0);if(a.toque){if(d>10){clearTimeout(a.tm);arrasto=null}return}if(d<6)return;comecaArrasto(e.clientX)}
+  e.preventDefault();a.b.style.left=(e.clientX-a.dx)+"px";
+  /* o espaço vazio vai para antes da primeira aba cujo meio está à direita do ponteiro */
+  var abas=[].filter.call(a.tb.querySelectorAll(".tabcli"),function(x){return x!==a.b}),antes=null;
+  for(var i=0;i<abas.length;i++){var r=abas[i].getBoundingClientRect();if(e.clientX<r.left+r.width/2&&e.clientY<r.bottom+8&&e.clientY>r.top-8){antes=abas[i];break}
+    if(e.clientY<r.top-8){antes=abas[i];break}}
+  if(antes)a.tb.insertBefore(a.ph,antes);else{var mais=a.tb.querySelector(".tabmais");a.tb.insertBefore(a.ph,mais)}
+},{passive:false});
+function soltaArrasto(e){
+  var a=arrasto;if(!a||(e&&e.pointerId!==a.id))return;clearTimeout(a.tm);arrasto=null;if(!a.ativo)return;
+  arrastoFim=Date.now();a.tb.insertBefore(a.b,a.ph);a.ph.remove();a.b.classList.remove("arrastando");a.b.style.width=a.b.style.left=a.b.style.top="";
+  var ids=idsAbas(a.tb);if(ids.join("|")!==cliList().filter(function(c){return c.ativo!==false||c.id===orgSel}).map(function(c){return c.id}).join("|")){
+    /* clientes inativos (sem aba) mantêm a posição relativa no fim */
+    var resto=cliList().map(function(c){return c.id}).filter(function(id){return ids.indexOf(id)<0});salvaOrdemCli(ids.concat(resto))}
+}
+document.addEventListener("pointerup",soltaArrasto);
+document.addEventListener("pointercancel",soltaArrasto);
+/* no celular, segurar a aba não abre o menu do navegador */
+document.addEventListener("contextmenu",function(e){if(e.target.closest&&e.target.closest("#oTabs .tabcli"))e.preventDefault()});
+
+/* troca do período do Cronograma */
+[["oPerSem","semana"],["oPerMes","mes"],["oPerAno","ano"]].forEach(function(x){$(x[0]).addEventListener("click",function(){perTipo=x[1];renderOrg()})});
+$("oPerP").addEventListener("click",function(){andaPeriodo(-1)});
+$("oPerN").addEventListener("click",function(){andaPeriodo(1)});
+$("oPerH").addEventListener("click",function(){perRef=null;renderOrg()});

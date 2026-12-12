@@ -2,8 +2,12 @@
 function irPara(h){location.hash=h;route();window.scrollTo(0,0)}
 $("logoBtn").addEventListener("click",function(){irPara("inicio")});
 $("iniBtn").addEventListener("click",function(){irPara("inicio")});
-$("pFin").addEventListener("click",function(){irPara("receitas")});
-$("pOrg").addEventListener("click",function(){irPara("organizacao")});
+/* os cartões abrem direto no mês atual (Finanças) e no Cronograma de hoje (Organização) */
+$("pFin").addEventListener("click",function(){mes=initialMes();if(typeof recVis!=="undefined"&&recVis!=="mes"&&$("rv-mes"))$("rv-mes").click();irPara("receitas");render()});
+$("pOrg").addEventListener("click",function(){if(typeof perRef!=="undefined"){perTipo="semana";perRef=null}if(typeof orgSel!=="undefined")orgSel="home";irPara("organizacao");renderOrg()});
+$("mtIni").addEventListener("click",function(){irPara("inicio")});
+$("mtFin").addEventListener("click",function(){irPara(ultimaFin||"receitas")});
+$("mtOrg").addEventListener("click",function(){irPara(ultimaOrg||"organizacao")});
 function resumoDia(){
   var hoje=isoD(today()),mesA=initialMes();
   var boletos=docs.filter(function(d){return d.tipo==="saida"&&!isPago(d)&&d.dia!=null});
@@ -23,6 +27,7 @@ function montaFalas(S){
   F.push({tag:"Boletos",tx:bl,h:S.venc.length?"preoc":S.prox.length?"neutro":"feliz"});
   var sb=S.c.n?(S.c.sobra<0?"Em "+MESES[t.getMonth()].toLowerCase()+" o lucro tá negativo: "+money(S.c.sobra)+". Bora segurar os gastos?":"Em "+MESES[t.getMonth()].toLowerCase()+" o lucro está em "+money(S.c.sobra)+". Mandou bem!"):"Ainda não tem nada lançado neste mês. Bora começar?";
   F.push({tag:"Lucro do mês",tx:sb,h:S.c.n&&S.c.sobra<0?"preoc":"feliz"});
+  var fe=typeof falaEstrelas==="function"?falaEstrelas():null;if(fe)F.push(fe);
   return F;
 }
 function mascoteEl(){return document.querySelector("#estrelaW .estrela")}
@@ -53,11 +58,13 @@ function renderIni(){
   var S=resumoDia(),nov=montaFalas(S),mudou=JSON.stringify(nov)!==JSON.stringify(falas);
   if(mudou){falas=nov;dotsFalas();mostraFala(falaI,false)}else mostraFala(falaI,false);
   if(!falaTm&&!falaPausa)reinicia();
-  var nb=S.venc.length+S.prox.length,fs=$("pFinS");
-  fs.textContent=(S.c.n?"Lucro do mês "+money(S.c.sobra):"Sem lançamentos no mês")+(nb?" · "+nb+(nb===1?" boleto te esperando":" boletos te esperando"):"");
-  fs.className="ls"+((S.c.n&&S.c.sobra<0)||S.venc.length?" alerta-t":"");
+  /* cada cartão mostra o mais urgente: o boleto mais apertado e as entregas de hoje */
+  var urg=S.venc.concat(S.prox).sort(function(a,b){return dueDate(a)-dueDate(b)})[0],fs=$("pFinS");
+  fs.textContent=urg?curto(urg)+" "+quandoVence(daysTo(dueDate(urg)))+(typeof urg.valor==="number"?" · "+money(urg.valor):""):(S.c.n?"Lucro do mês "+money(S.c.sobra):"Sem lançamentos no mês");
+  fs.className="ls"+((S.c.n&&S.c.sobra<0)||S.venc.length||urg?" alerta-t":"");
+  $("pFinA").textContent="Abre em Receitas e despesas › "+MESES[t.getMonth()].toLowerCase();
   var os=$("pOrgS");os.textContent=S.hojeL.length+(S.hojeL.length===1?" entrega hoje":" entregas hoje")+(S.atr.length?" · "+S.atr.length+(S.atr.length===1?" atrasada":" atrasadas"):"");
-  os.className="ls"+(S.atr.length?" alerta-t":"");
+  os.className="ls"+(S.atr.length||S.hojeL.length?" alerta-t":"");
 }
 
 /* barra de navegação de baixo (celular): reaproveita os ícones que já existem na tela */

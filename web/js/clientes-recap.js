@@ -78,12 +78,13 @@ var rcMes=ultimoDiaDoMes()?initialMes():shift(initialMes(),-1);
 function varia(a,b,nomeAnt){var d=Math.round((a-b)*100)/100;if(!d)return "= igual a "+nomeAnt;return (d>0?"▲ ":"▼ ")+money(Math.abs(d))+(d>0?" a mais que ":" a menos que ")+nomeAnt}
 function renderRecap(){
   if(!$("rcG"))return;
+  if(typeof rcModo!=="undefined"&&rcModo==="ano"){renderRecapAno();return}
   var m=rcMes,ant=shift(m,-1),c=calc(m),ca=calc(ant),nomeM=MESES[+m.slice(5)-1];
-  $("rcT").textContent="Recap de "+nomeM.toLowerCase()+" "+m.slice(0,4);
+  $("rcT").textContent="Retrospectiva de "+nomeM.toLowerCase()+" "+m.slice(0,4);
   $("rcN").disabled=m>=initialMes();
   var lib=recapLiberado(m);$("rcG").hidden=!lib;$("rcDet").hidden=!lib;$("rcN2").hidden=!lib;
   if(!lib){var t=today(),ult=new Date(t.getFullYear(),t.getMonth()+1,0);
-    $("rcFala").textContent="⭐ "+nomeM+" ainda não terminou! O recap sai no último dia do mês, "+pad(ult.getDate())+"/"+pad(ult.getMonth()+1)+". Volta aqui pra ver como foi.";return}
+    $("rcFala").textContent="⭐ "+nomeM+" ainda não terminou! A retrospectiva sai no último dia do mês, "+pad(ult.getDate())+"/"+pad(ult.getMonth()+1)+". Volta aqui pra ver como foi.";return}
   var g=$("rcG");g.textContent="";
   [["r1","Entrou",c.recebido,ca.recebido],["r2","Saiu (gastos pagos)",c.gastosPagos,ca.gastosPagos],["r3",c.invest<0?"Investimentos (resgatou mais do que aplicou)":"Investiu (aplicações − resgates)",c.invest,ca.invest],["r4","Lucro",c.sobra,ca.sobra]].forEach(function(x){
     var t=el("div","rct "+x[0]);t.appendChild(el("div","l",x[1]));t.appendChild(el("div","n",money(x[2])));t.appendChild(el("div","d",ca.n?varia(x[2],x[3],MESES[+ant.slice(5)-1].toLowerCase()):""));g.appendChild(t)});
@@ -106,7 +107,7 @@ function renderRecap(){
   $("rcFala").textContent="⭐ "+f;
   $("rcN2").textContent=abertos?"Inclui "+abertos+(abertos===1?" lançamento ainda em aberto.":" lançamentos ainda em aberto."):"";
 }
-$("rcP").addEventListener("click",function(){rcMes=shift(rcMes,-1);renderRecap()});
-$("rcN").addEventListener("click",function(){if(rcMes<initialMes()){rcMes=shift(rcMes,1);renderRecap()}});
+$("rcP").addEventListener("click",function(){if(typeof rcModo!=="undefined"&&rcModo==="ano"){rcAno--;renderRecap();return}rcMes=shift(rcMes,-1);renderRecap()});
+$("rcN").addEventListener("click",function(){if(typeof rcModo!=="undefined"&&rcModo==="ano"){if(rcAno<today().getFullYear()){rcAno++;renderRecap()}return}if(rcMes<initialMes()){rcMes=shift(rcMes,1);renderRecap()}});
 /* se o app ficar aberto na virada para o último dia, o recap do mês se libera sozinho */
 setInterval(function(){if(rcMes===initialMes()&&recapLiberado(rcMes))renderRecap()},60000);

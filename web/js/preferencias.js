@@ -75,6 +75,7 @@ $("rsOk").addEventListener("click",function(){
   colecao("lancamentos",docs,o.lancamentos);colecao("carteira",carteira,o.carteira);colecao("metas",metas,o.metas);
   if(o.desejos)colecao("desejos",desItens,o.desejos);if(o.desejosListas)colecao("desejos_listas",desListas,o.desejosListas);
   colecao("clientes",clientes,o.clientes);colecao("demandas",demandas,o.demandas);
+  if(Array.isArray(o.mural))colecao("mural",muralNotas,o.mural);
   function mapa(nome,atual,novo,conv){var ks={};Object.keys(novo||{}).forEach(function(k){ks[k]=1;jobs.push(function(){return db.doc(nome+"/"+k).set(conv(k,novo[k]))})});Object.keys(atual||{}).forEach(function(k){if(!ks[k])jobs.push(function(){return db.doc(nome+"/"+k).delete()})})}
   mapa("invest_hist",hist,o.saldosInvestimento,function(k,v){return {mes:k,saldo:v}});
   if(o.extEstado)mapa("ext_estado",extEst,o.extEstado,function(k,v){return v});
@@ -84,6 +85,8 @@ $("rsOk").addEventListener("click",function(){
   if(o.categorias&&Array.isArray(o.categorias.saida))cfgDoc("config/categorias",o.categorias);
   if(o.textos)cfgDoc("config/textos",{lista:Object.keys(o.textos).map(function(k){return {k:k,v:o.textos[k]}})});
   if(typeof o.notas==="string")cfgDoc("config/notas",{texto:o.notas});
+  if(Array.isArray(o.ordemClientes))cfgDoc("config/ordemClientes",{ids:o.ordemClientes});
+  cfgDoc("config/gamificacao",o.gamificacao);
   cfgDoc("config/clickup",o.cfgClickup);cfgDoc("config/trello",o.cfgTrello);
   if(Array.isArray(o.avisosLidos))cfgDoc("config/avisos",{lidos:o.avisosLidos,vistos:o.avisosVistos&&typeof o.avisosVistos==="object"?o.avisosVistos:{}});
   var feito=0,tot=jobs.length;b.disabled=true;$("rsCanc").disabled=true;
@@ -304,7 +307,7 @@ var claudeUi=pcUi({resumo:"clResumo",acts:"clActs",ok:"clOk",canc:"clCanc",pulaL
 $("clLer").addEventListener("click",function(){var t=$("clTexto").value;if(!t.trim()){$("clResumo").textContent="Cole primeiro o bloco que o Claude gerou.";return}claudeUi.mostra(t)});
 var INSTR_CLAUDE=["Quero adicionar dados ao meu app Aurum. Gere um único bloco JSON (sem comentários) neste formato, e só com as partes que eu pedir:",
 '{"app":"Aurum","tipo":"pacote","titulo":"<resumo curto do que é>",',
-' "lancamentos":[{"id":"<id único e fixo, ex.: cl-2026-12-s01>","tipo":"saida|entrada","descricao":"<texto>","valor":123.45,"categoria":"<categoria>","mes":"AAAA-MM","dia":10,"status":"pago|pendente","pagoEm":"AAAA-MM-DD (só se pago)"}],',
+' "lancamentos":[{"id":"<id único e fixo, ex.: cl-2026-12-s01>","tipo":"saida|entrada","descricao":"<texto>","valor":123.45,"categoria":"<categoria>","mes":"AAAA-MM","dia":10,"status":"pago|pendente","pagoEm":"AAAA-MM-DD (só se pago)","natureza":"provento|resgate (só em entradas da categoria Investimentos)"}],',
 ' "carteira":{"substituir":false,"data":"AAAA-MM-DD","itens":[{"id":"<id fixo>","nome":"<investimento>","tipo":"Caixinha Nubank|CDB prefixado|CDB pós-fixado|LCI|LCA|Tesouro Direto|Ações (Bolsa de Valores)|FIIs|ETFs|Criptomoedas|Outro","saldo":100.00}]},',
 ' "desejos":{"listas":[{"id":"<id fixo>","nome":"<nome>","grupo":"Ambiente|Categoria","categoria":"<categoria da saída à vista>","rotuloPct":"<nome do indicador>"}],"itens":[{"id":"<id fixo>","lista":"enxoval ou id da lista","nome":"<produto>","ambiente":"<grupo>","valor":100.00,"link":"","status":"pendente","ordem":1}]},',
 ' "categoriasExtras":{"saida":[],"entrada":[]}}',

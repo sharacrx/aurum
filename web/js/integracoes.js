@@ -6,11 +6,15 @@ function cuAlvo(){
   if(cuCfg.clienteId&&clientes.some(function(c){return c.id===cuCfg.clienteId}))return cuCfg.clienteId;
   return "__clickup";
 }
+/* ordem das abas de clientes (v1.3): a que você arrastar vale também na lista Clientes e no filtro da busca.
+   Quem ainda não foi arrastado fica no fim, em ordem alfabética. */
+var ordemCli=[];
+function porOrdemCli(a,b){var ia=ordemCli.indexOf(a.id),ib=ordemCli.indexOf(b.id);if(ia<0)ia=1e6;if(ib<0)ib=1e6;return ia-ib||String(a.nome).localeCompare(String(b.nome),"pt-BR")}
 function cliList(){
-  var L=clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")});
+  var L=clientes.slice();
   if(cuDem.length&&cuAlvo()==="__clickup")L.push({id:"__clickup",nome:"ClickUp",obs:"Demandas atribuídas a você no ClickUp. Cadastre o cliente ou escolha um em Clientes para juntá-las a ele.",virtual:true});
   if(trDem.length&&trAlvo()==="__trello")L.push({id:"__trello",nome:quadroNome()+" (Trello)",obs:"Cartões do quadro "+quadroNome()+" no Trello. Cadastre o cliente ou escolha um em Clientes para juntá-los a ele.",virtual:true});
-  return L;
+  return L.sort(porOrdemCli);
 }
 function allDem(){var a=cuAlvo(),b=trAlvo();return aplicaEstados(demandas.concat(cuDem.map(function(d){return Object.assign({},d,{clienteId:a})})).concat(trDem.map(function(d){return Object.assign({},d,{clienteId:b})})))}
 function cuStatus(t){var x=norm(t);return /finaliz|publicad|entreg|conclu|done|complete/.test(x)?"entregue":/revis/.test(x)?"revisao":/andamento|progress|fazendo/.test(x)?"andamento":"a_fazer"}

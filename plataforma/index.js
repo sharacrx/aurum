@@ -210,7 +210,8 @@ function refDoc(caminho) {
   const r = doc(fs, base() + "/" + caminho);
   return {
     id: r.id,
-    set: (d) => escrita(setDoc(r, limpa(d))),
+    /* {merge:true} junta com o que já existe (antes era ignorado e o documento inteiro era trocado) */
+    set: (d, op) => escrita(op && op.mergeFields ? setDoc(r, limpa(d), { mergeFields: op.mergeFields }) : op && op.merge ? setDoc(r, limpa(d), { merge: true }) : setDoc(r, limpa(d))),
     update: (d) => escrita(updateDoc(r, limpa(d))),
     delete: () => escrita(deleteDoc(r)),
     onSnapshot: (cb, falha) => ouvir(r, (s) => JSON.stringify([s.exists(), s.data()]), (s) => cb(fotoDoc(s)), falha)
@@ -578,7 +579,16 @@ function estadoSincronizacao() {
   return { servidorEm: estadoSinc.servidorEm, erro: estadoSinc.erro, online: navigator.onLine, conta: usuario && usuario.email, id: usuario && usuario.uid ? usuario.uid.slice(0, 6) : "" };
 }
 
+/* ---------- Índices do Banco Central (SGS): CDI, Selic, IPCA e poupança. Só leitura, sem chave. ---------- */
+async function bcb(serie, ini, fim) {
+  const url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs." + Number(serie) + "/dados?formato=json&dataInicial=" + encodeURIComponent(ini) + "&dataFinal=" + encodeURIComponent(fim);
+  const r = await http(url, { headers: { Accept: "application/json" } });
+  if (r.status !== 200 || !Array.isArray(r.json)) throw erro("bcb/" + r.status);
+  return r.json;
+}
+
 window.AurumNativo = {
+  bcb,
   sincronizar, estadoSincronizacao,
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,

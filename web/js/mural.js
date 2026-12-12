@@ -1,0 +1,122 @@
+/* Aurum · Mural de notas do Cronograma (v1.3)
+   Post-its por mês: as notas de um mês não aparecem no mês seguinte (dá para levar uma nota adiante pelo menu).
+   No computador é um mural livre (arraste as notas para onde quiser); no celular vira uma grade de duas colunas.
+   Clique direito (ou segure o dedo) abre o menu da nota: editar, cor, duplicar, fixar, levar para o próximo mês e excluir. */
+var muralNotas=[],muralCarregado=false,notasMigradas=false,notasCarregadas=false,muralEditando=null;
+var CORES_NOTA=[["#fdf1a8","Amarelo"],["#fbd3e0","Rosa"],["#cfe6f7","Azul"],["#d7efc6","Verde"],["#fde0bf","Laranja"],["#e3d9f5","Lilás"]];
+var NOTA_L=200;
+function corNota(c){return CORES_NOTA.some(function(x){return x[0]===c})?c:CORES_NOTA[0][0]}
+/* mês do mural: acompanha o período escolhido no Cronograma */
+function muralMes(){
+  var t=today(),r=(typeof perRef!=="undefined"&&perRef)||t;
+  if(typeof perTipo!=="undefined"&&perTipo==="ano")return r.getFullYear()===t.getFullYear()?initialMes():r.getFullYear()+"-01";
+  if(typeof perTipo!=="undefined"&&perTipo==="semana"&&perRef){var P=periodoOrg();r=P.ini.getMonth()===P.fim.getMonth()?P.ini:(t>=P.ini&&t<=P.fim?t:P.ini)}
+  return r.getFullYear()+"-"+pad(r.getMonth()+1);
+}
+function notasDoMes(m){return muralNotas.filter(function(n){return n.mes===m}).sort(function(a,b){return (b.fixa?1:0)-(a.fixa?1:0)||(a.criadaEm||0)-(b.criadaEm||0)})}
+function muralCelular(){return window.matchMedia("(max-width:700px)").matches}
+
+/* as notas antigas (um texto só) viram a primeira nota do mês atual, uma vez */
+function migraNotas(){
+  if(!db||!notasCarregadas||!muralCarregado||notasMigradas)return;
+  notasMigradas=true;
+  var t=String(notasSalvas||"").trim(),jobs=[];
+  if(t&&!muralNotas.length){var id="nota_antiga";jobs.push(db.doc("mural/"+id).set({mes:initialMes(),texto:t.slice(0,2000),cor:CORES_NOTA[0][0],x:2,y:12,fixa:false,criadaEm:Date.now()}))}
+  jobs.push(db.doc("config/notas").set({migrado:true},{merge:true}));
+  Promise.all(jobs).catch(function(){notasMigradas=false});
+}
+
+function renderMural(){
+  var q=$("oMuralQ");if(!q)return;
+  var m=muralMes(),L=notasDoMes(m),cel=muralCelular();
+  $("oMuralT").textContent="Mural de notas · "+label(m).toLowerCase().replace(/ (\d{4})$/," de $1");
+  q.textContent="";q.classList.toggle("grade",cel);q.classList.toggle("livre",!cel);
+  if(!L.length){var v=el("div","vazio",m<initialMes()?"Nenhuma nota neste mês.":"Nenhuma nota neste mês ainda. Toque em “+ Nota” para criar um post-it.");q.appendChild(v);q.style.height="";return}
+  var alt=0;
+  L.forEach(function(n,i){
+    var c=el("div","nota"+(n.fixa?" fixa":"")+(muralEditando===n.id?" editando":""));c.setAttribute("role","listitem");c.dataset.id=n.id;c.tabIndex=0;
+    c.style.background=corNota(n.cor);c.setAttribute("aria-label","Nota: "+(n.texto||"vazia")+(n.fixa?" (fixada)":""));
+    if(!cel){var x=typeof n.x==="number"?n.x:2+(i%4)*24,y=typeof n.y==="number"?n.y:12+Math.floor(i/4)*150;c.style.left=Math.max(0,Math.min(x,100))+"%";c.style.top=Math.max(0,y)+"px";alt=Math.max(alt,y+170);if(n.fixa)c.style.zIndex=5}
+    if(n.fixa){var pin=el("span","pino","📌");pin.setAttribute("aria-hidden","true");c.appendChild(pin)}
+    if(muralEditando===n.id){
+      var ta=el("textarea","nota-tx");ta.value=n.texto||"";ta.maxLength=600;ta.setAttribute("aria-label","Texto da nota");
+      ta.addEventListener("blur",function(){salvaTextoNota(n,ta.value)});
+      ta.addEventListener("keydown",function(e){if(e.key==="Escape"){e.stopPropagation();ta.blur()}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();ta.blur()}});
+      c.appendChild(ta);setTimeout(function(){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},0);
+    }else{
+      c.appendChild(el("div","nota-t",n.texto||"Nota vazia"));
+      c.addEventListener("dblclick",function(){editaNota(n)});
+      c.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();editaNota(n)}if(e.key==="Delete"){e.preventDefault();excluiNota(n)}});
+      if(cel)c.addEventListener("click",function(){editaNota(n)});else ligaArrastoNota(c,n);
+    }
+    ligaMenuCtx(c,function(){return {titulo:"Nota",itens:menuNota(n)}});
+    q.appendChild(c);
+  });
+  q.style.height=cel?"":Math.max(340,alt+16)+"px";
+}
+function menuNota(n){
+  var prox=shift(n.mes,1);
+  return [
+    {t:"Editar",fn:function(){editaNota(n)}},
+    {t:"Mudar cor",cores:CORES_NOTA,atual:corNota(n.cor),fn:function(c){gravaNota(n,{cor:c})}},
+    {t:"Duplicar",fn:function(){duplicaNota(n)}},
+    {t:n.fixa?"Desafixar":"Fixar no topo",fn:function(){gravaNota(n,{fixa:!n.fixa})}},
+    {t:"Levar para "+MESES[+prox.slice(5)-1].toLowerCase(),fn:function(){gravaNota(n,{mes:prox}).then(function(){toast("Nota levada para "+MESES[+prox.slice(5)-1].toLowerCase())})}},
+    {sep:true},
+    {t:"Excluir",perigo:true,fn:function(){excluiNota(n)}}
+  ];
+}
+function gravaNota(n,patch){if(!db){aviso("Sem conexão com o banco: a nota não foi salva.");return Promise.reject()}Object.assign(n,patch);renderMural();return guard(db.doc("mural/"+n.id).update(patch))}
+function novaNota(){
+  if(!db){aviso("Entre na sua conta para criar notas.");return}
+  var m=muralMes(),L=notasDoMes(m),i=L.length,id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  /* a nota nova vai para o primeiro lugar livre do mural */
+  var x=2+(i%4)*24,y=12+Math.floor(i/4)*150;
+  var n={id:id,mes:m,texto:"",cor:CORES_NOTA[i%CORES_NOTA.length][0],x:x,y:y,fixa:false,criadaEm:Date.now()};
+  muralNotas.push(n);muralEditando=id;renderMural();
+  guard(db.doc("mural/"+id).set({mes:n.mes,texto:"",cor:n.cor,x:x,y:y,fixa:false,criadaEm:n.criadaEm})).catch(function(){});
+}
+function editaNota(n){muralEditando=n.id;renderMural()}
+function salvaTextoNota(n,v){
+  if(muralEditando!==n.id)return;muralEditando=null;v=String(v||"").trim();
+  if(!v&&!n.texto){excluiNota(n,true);return}
+  if(v===n.texto){renderMural();return}
+  gravaNota(n,{texto:v}).then(function(){toast("Nota salva")}).catch(function(){});
+}
+function duplicaNota(n){
+  if(!db)return;var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  var c={mes:n.mes,texto:n.texto||"",cor:corNota(n.cor),x:Math.min(80,(n.x||2)+3),y:(n.y||12)+24,fixa:false,criadaEm:Date.now()};
+  muralNotas.push(Object.assign({id:id},c));renderMural();
+  guard(db.doc("mural/"+id).set(c)).then(function(){toast("Nota duplicada")}).catch(function(){});
+}
+function excluiNota(n,quieto){
+  if(!db)return;var dados=Object.assign({},n);delete dados.id;
+  muralNotas=muralNotas.filter(function(x){return x.id!==n.id});renderMural();
+  if(quieto){db.doc("mural/"+n.id).delete().catch(function(){});return}
+  excluir([{path:"mural/"+n.id,data:dados}],"Nota excluída").catch(function(){});
+}
+/* arrastar a nota pelo mural (computador) */
+function ligaArrastoNota(c,n){
+  c.addEventListener("pointerdown",function(e){
+    if(e.button!==0||e.pointerType!=="mouse")return;
+    var q=$("oMuralQ"),qr=q.getBoundingClientRect(),r=c.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,movido=false,x0=e.clientX,y0=e.clientY;
+    function mv(ev){
+      if(!movido&&Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<5)return;
+      if(!movido){movido=true;c.classList.add("movendo")}
+      var lx=Math.max(0,Math.min(ev.clientX-qr.left-dx,qr.width-r.width)),ly=Math.max(0,ev.clientY-qr.top-dy);
+      c.style.left=(lx/qr.width*100)+"%";c.style.top=ly+"px";
+    }
+    function up(){
+      document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);
+      if(!movido)return;c.classList.remove("movendo");
+      var x=Math.round(parseFloat(c.style.left)*10)/10,y=Math.round(parseFloat(c.style.top));
+      gravaNota(n,{x:x,y:y}).catch(function(){});
+    }
+    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
+  });
+}
+$("oMuralAdd").addEventListener("click",novaNota);
+/* o mural acompanha o período do Cronograma e muda de formato ao girar o celular */
+var _renderOrgHomeMural=renderOrgHome;
+renderOrgHome=function(){_renderOrgHomeMural();renderMural()};
+window.matchMedia("(max-width:700px)").addEventListener("change",renderMural);

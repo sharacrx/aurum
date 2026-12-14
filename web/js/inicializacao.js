@@ -69,7 +69,7 @@ claude.use("db").then(function(d){
   db.collection("tags_cliente").onSnapshot(function(sn){tagsCli={};sn.docs.forEach(function(x){tagsCli[x.id]=((x.data()||{}).tags)||[]});renderOrg()},function(){});
   db.collection("demandas").onSnapshot(function(sn){demandas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
   db.doc("config/notas").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};notasSalvas=d.texto||"";notasMigradas=!!d.migrado;notasCarregadas=true;migraNotas()},function(){});
-  db.collection("mural").onSnapshot(function(sn){muralNotas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});muralCarregado=true;migraNotas();renderMural()},function(){});
+  db.collection("mural").onSnapshot(function(sn){muralNotas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});muralCarregado=true;migraNotas();muralRedesenha()},function(){});
   db.doc("config/contrato").onSnapshot(function(s){cfg=s.exists?(s.data()||{}):{};renderFin()},function(){});
   db.collection("lancamentos").onSnapshot(function(snap){
     ready=true;clearTimeout(timer);fechaSplash();

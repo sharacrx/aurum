@@ -1120,9 +1120,11 @@ html[data-theme="dark"] #v-inicio{--g:#5fb3b1;--g-soft:#1f3a3a;--g-tit:#9fd6d3}
 .ini2 .recap .fbar{grid-template-columns:minmax(70px,110px) 1fr auto}
 
 /* ---------- Planner (v1.4) ---------- */
-body[data-view="planner"]{--area:var(--org);--area-soft:var(--org-soft);--area-pop:var(--org-pop)}
-body{--pl-ev:#a63d75}
-html[data-theme="dark"] body{--pl-ev:#c25a92}
+/* v1.5.3: o Planner tem paleta própria, Lavanda (escolha da Shara); antes usava a do Cronograma */
+:root{--pla:#6b4f9e;--pla-soft:#ebe4f7;--pla-pop:#c4b2e8;--pl-ev:#6b4f9e;--pl-fer:#8a4f0c;--pl-fer-soft:#fde6c8;--pl-passou:rgba(107,98,72,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pla:#c3b1ea;--pla-soft:#3a3150;--pla-pop:#b39ddf;--pl-ev:#7d62b3;--pl-fer:#f2b46b;--pl-fer-soft:#4a3a1f;--pl-passou:rgba(255,255,255,.09)}}
+:root[data-theme="dark"]{--pla:#c3b1ea;--pla-soft:#3a3150;--pla-pop:#b39ddf;--pl-ev:#7d62b3;--pl-fer:#f2b46b;--pl-fer-soft:#4a3a1f;--pl-passou:rgba(255,255,255,.09)}
+body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-pop:var(--pla-pop)}
 .pltopo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .plabas{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}
 .plabas::-webkit-scrollbar,.plsubs::-webkit-scrollbar,.pldiv::-webkit-scrollbar{display:none}
@@ -1154,11 +1156,30 @@ html[data-theme="dark"] body{--pl-ev:#c25a92}
 .plmini-t:hover,.plmini-t:focus-visible{text-decoration:underline}
 .plmini-g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}
 .plmini-h{font-size:10px;font-weight:700;color:var(--muted)}
-.plmini-d{all:unset;cursor:pointer;font-size:11px;line-height:22px;border-radius:50%;text-align:center}
+.plmini-d{all:unset;cursor:pointer;font-size:11px;line-height:22px;border-radius:5px;text-align:center}
 .plmini-d:hover,.plmini-d:focus-visible{background:var(--area-soft)}
+/* v1.5.3: dias que já passaram num quadrado cinza clarinho; feriados e eventos cada um com sua cor de destaque */
+.plmini-d.passou{background:var(--pl-passou);color:var(--muted)}
+.plmini-d.fer{background:var(--pl-fer-soft);color:var(--pl-fer);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pl-fer)}
 .plmini-d.ev{background:var(--pl-ev);color:#fff;font-weight:700}
+.plmini-d.ev.fer{box-shadow:inset 0 0 0 2px var(--pl-fer-soft)}
+.plmini-d.passou.ev,.plmini-d.passou.fer{opacity:.55}
 .plmini-d.imp{box-shadow:0 0 0 2px var(--star)}
-.plmini-d.hoje{outline:2px solid var(--area-deep);font-weight:700}
+.plmini-d.hoje{outline:2px solid var(--area-deep);outline-offset:-2px;font-weight:700}
+.plmural{margin-top:14px}
+.plcleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.plcleg span{display:inline-flex;align-items:center;gap:6px}
+.plcleg i{width:13px;height:13px;border-radius:4px;flex:none}
+.plcleg-passou{background:var(--pl-passou)}.plcleg-ev{background:var(--pl-ev)}
+.plcleg-fer{background:var(--pl-fer-soft);box-shadow:inset 0 0 0 1.5px var(--pl-fer)}.plcleg-hoje{box-shadow:inset 0 0 0 2px var(--area-deep)}
+.plcal-d.passou{background:var(--pl-passou)}
+.plcal-d.passou .plcal-n{color:var(--muted)}
+.plcal-d.fer{background:var(--pl-fer-soft);border-color:var(--pl-fer)}
+.plcal-d.fer .plcal-n{color:var(--pl-fer);font-weight:700}
+.plcal-d.passou.fer{opacity:.6}
+.plfer{display:block;font-size:10px;font-weight:700;line-height:1.25;color:var(--pl-fer);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.plmesb.passou{background:var(--pl-passou)}
+.plmesb.passou b{color:var(--muted)}
 .plmetas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .plchk h3{font:600 14px var(--display);margin:0 0 6px;color:var(--area-deep)}
 .plchk ul,.plbl ul,.plevl ul,.pllivros{list-style:none;margin:0;padding:0}
@@ -1253,6 +1274,11 @@ html[data-theme="dark"] body{--pl-ev:#c25a92}
 .plbl{position:relative;border:1px solid var(--line);border-radius:8px;padding:6px 26px 6px 8px;font-size:13px}
 .plbl-chk{padding:22px 8px 6px}
 .plbl-x{position:absolute;top:3px;right:2px}
+/* v1.5.3: checklist com edição que abre e fecha (lápis ao lado do ×) */
+.plbl-ed{position:absolute;top:3px;right:26px;font-size:14px}
+.plbl-chk.editando{border-color:var(--area);box-shadow:0 0 0 2px var(--area-tint)}
+.plchk-ed{width:100%;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.plchk-vz{all:unset;cursor:pointer;font-size:12px;color:var(--muted);display:block;padding:2px 0}
 .plbl .pladd{margin-top:4px}.plbl .pladd input{padding:5px 8px;font-size:13px}.plbl .pladd .btn.sm{min-height:30px;min-width:32px;padding:3px 8px}
 .plnota-ed{display:flex;gap:6px;align-items:flex-end}
 .plnota-ed textarea{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
@@ -1308,10 +1334,12 @@ html[data-theme="dark"] body{--pl-ev:#c25a92}
   .plcal-d .plev,.plcal-d .pllem{font-size:0;padding:0;height:5px;border-radius:3px}
   .plcal-d .plev-e,.plcal-d .plev-r,.plcal-d .pllem-i{display:none}
   .plcal-d .pllem{border-width:1px}
+  .plcal-d .plfer{font-size:0;padding:0;height:5px;border-radius:3px;background:var(--pl-fer)}
   .plsem{grid-template-columns:1fr}
   .plres{grid-template-columns:1fr}
   .plleit{grid-template-columns:minmax(0,1fr)}
   .plquando input{max-width:130px}
+  .plbl-ed{right:44px}.plchk-vz{min-height:40px;display:flex;align-items:center}.plchk-ed{min-height:40px}
 }
 
 /* ===== Telas largas no PC (v1.5.0): acima de 1300 px o app usa a largura e põe as listas ao lado dos gráficos ===== */

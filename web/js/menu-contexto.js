@@ -44,9 +44,11 @@ window.addEventListener("resize",fechaMenuCtx);
 window.addEventListener("scroll",function(){if(menuCtxEl&&!menuCtxEl.classList.contains("folha"))fechaMenuCtx()},true);
 
 /* liga o menu a um elemento: botão direito no computador, toque longo no celular, e a tecla de menu / Shift+F10 no teclado */
-function ligaMenuCtx(alvo,montar){
-  alvo.addEventListener("contextmenu",function(e){e.preventDefault();var it=montar();if(it)abreMenuCtx(e.clientX,e.clientY,it.itens,it.titulo)});
+/* opc.semToque: a própria tela cuida do toque longo (o mural, que também arrasta a nota) */
+function ligaMenuCtx(alvo,montar,opc){
+  alvo.addEventListener("contextmenu",function(e){e.preventDefault();if(alvo.dataset.toque)return;var it=montar();if(it)abreMenuCtx(e.clientX,e.clientY,it.itens,it.titulo)});
   alvo.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=alvo.getBoundingClientRect(),it=montar();if(it)abreMenuCtx(r.left+12,r.bottom-4,it.itens,it.titulo)}});
+  if(opc&&opc.semToque)return;
   var tm=null,x0=0,y0=0;
   alvo.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;x0=e.clientX;y0=e.clientY;clearTimeout(tm);
     tm=setTimeout(function(){tm=null;alvo.dataset.segurou="1";var it=montar();if(it){if(navigator.vibrate)try{navigator.vibrate(15)}catch(er){}abreMenuCtx(x0,y0,it.itens,it.titulo)}},500)});

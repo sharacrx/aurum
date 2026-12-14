@@ -171,7 +171,12 @@ with sync_playwright() as p:
             # v1.3: mural de notas por mês, com menu de clique direito
             pg.click('#oMuralAdd');pg.wait_for_timeout(300)
             ok(pg.evaluate("document.activeElement&&document.activeElement.classList.contains('nota-tx')"),'pc: "+ Nota" cria um post-it já pronto para escrever')
-            pg.keyboard.type('Ligar para a Cambuí');pg.evaluate("document.activeElement.blur()");pg.wait_for_timeout(600)
+            # v1.3.1: o mural é redesenhado quando chega qualquer dado (a própria nota, ClickUp, Trello...):
+            # a nota nova não pode sumir nem perder o que já foi digitado
+            pg.evaluate("render();renderOrg()");pg.wait_for_timeout(300)
+            ok(pg.evaluate("muralNotas.some(function(n){return n.id===muralEditando})") and pg.locator('#oMuralQ .nota-tx').count()==1 and pg.evaluate("document.activeElement&&document.activeElement.classList.contains('nota-tx')"),'pc: nota nova continua no mural quando a tela é redesenhada')
+            pg.keyboard.type('Ligar para');pg.evaluate("render();renderOrg()");pg.wait_for_timeout(300)
+            pg.keyboard.type(' a Cambuí');pg.evaluate("document.activeElement.blur()");pg.wait_for_timeout(600)
             fsm=pg.evaluate("Object.keys(window.__fs).filter(function(k){return k.indexOf('users/u1/mural/')===0}).map(function(k){return window.__fs[k]})")
             ok(any(n.get('texto')=='Ligar para a Cambuí' and n.get('mes')==pg.evaluate('initialMes()') for n in fsm),'pc: nota salva no mês atual')
             pg.locator('#oMuralQ .nota').first.click(button='right');pg.wait_for_timeout(200)
@@ -444,12 +449,13 @@ with sync_playwright() as p:
             pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(300)
             pg.click('#addAtivo');pg.wait_for_selector('#ov3:not([hidden])')
             ok(pg.evaluate("$('aRende').value")=='cdi' and pg.evaluate("$('aTaxa').value")=='100','pc: investimento novo já sugere 100% do CDI')
-            d30=(datetime.date.today()-datetime.timedelta(days=30)).isoformat()
+            hoje_app=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).date()  # o app roda no fuso de Recife (UTC-3); o container usa UTC
+            d30=(hoje_app-datetime.timedelta(days=30)).isoformat()
             pg.fill('#aNome','Caixinha Teste');pg.fill('#aSaldo','1000');pg.fill('#aData',d30);pg.click('#salvar3');pg.wait_for_timeout(2500)
             ok(any('api.bcb.gov.br' in u and 'sgs.12' in u for u in chamadas),'pc: busca o CDI no Banco Central')
             idx=pg.evaluate("[Object.keys(indices.cdi||{}).length,!!indices.atualizadoEm,!!window.__fs['users/u1/config/indices']]")
             ok(idx[0]>15 and idx[1] and idx[2],'pc: índices guardados em config/indices (sincroniza com o celular) '+str(idx))
-            du=sum(1 for i in range(1,31) if (datetime.date.today()-datetime.timedelta(days=30)+datetime.timedelta(days=i)).weekday()<5)
+            du=sum(1 for i in range(1,31) if (hoje_app-datetime.timedelta(days=30)+datetime.timedelta(days=i)).weekday()<5)
             est=pg.evaluate("saldoHoje(carteira.filter(function(x){return x.nome==='Caixinha Teste'})[0])")
             ok(abs(est-1000*(1.0005**du))<0.02,'pc: saldo estimado com 100%% do CDI em %d dias úteis: %.2f'%(du,est))
             ct=pg.inner_text('#iCart')

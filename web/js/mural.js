@@ -3,6 +3,11 @@
    No computador é um mural livre (arraste as notas para onde quiser); no celular vira uma grade de duas colunas.
    Clique direito (ou segure o dedo) abre o menu da nota: editar, cor, duplicar, fixar, levar para o próximo mês e excluir. */
 var muralNotas=[],muralCarregado=false,notasMigradas=false,notasCarregadas=false,muralEditando=null;
+/* o mural é redesenhado sempre que chega qualquer dado novo (inclusive a própria nota recém-criada).
+   Ao redesenhar, a caixa de texto em edição sai da tela e o navegador avisa que ela "perdeu o foco":
+   antes isso era lido como "terminei de escrever" e a nota nova, ainda vazia, era apagada na hora.
+   Agora o redesenho guarda o que já foi digitado e devolve o cursor para a nota. */
+var muralRedesenhando=false,muralRascunho=null;
 var CORES_NOTA=[["#fdf1a8","Amarelo"],["#fbd3e0","Rosa"],["#cfe6f7","Azul"],["#d7efc6","Verde"],["#fde0bf","Laranja"],["#e3d9f5","Lilás"]];
 var NOTA_L=200;
 function corNota(c){return CORES_NOTA.some(function(x){return x[0]===c})?c:CORES_NOTA[0][0]}
@@ -30,7 +35,10 @@ function renderMural(){
   var q=$("oMuralQ");if(!q)return;
   var m=muralMes(),L=notasDoMes(m),cel=muralCelular();
   $("oMuralT").textContent="Mural de notas · "+label(m).toLowerCase().replace(/ (\d{4})$/," de $1");
-  q.textContent="";q.classList.toggle("grade",cel);q.classList.toggle("livre",!cel);
+  var velho=q.querySelector(".nota-tx");
+  if(velho&&muralEditando)muralRascunho={id:muralEditando,v:velho.value,ini:velho.selectionStart,fim:velho.selectionEnd};
+  muralRedesenhando=true;try{q.textContent=""}finally{muralRedesenhando=false}
+  q.classList.toggle("grade",cel);q.classList.toggle("livre",!cel);
   if(!L.length){var v=el("div","vazio",m<initialMes()?"Nenhuma nota neste mês.":"Nenhuma nota neste mês ainda. Toque em “+ Nota” para criar um post-it.");q.appendChild(v);q.style.height="";return}
   var alt=0;
   L.forEach(function(n,i){
@@ -39,10 +47,10 @@ function renderMural(){
     if(!cel){var x=typeof n.x==="number"?n.x:2+(i%4)*24,y=typeof n.y==="number"?n.y:12+Math.floor(i/4)*150;c.style.left=Math.max(0,Math.min(x,100))+"%";c.style.top=Math.max(0,y)+"px";alt=Math.max(alt,y+170);if(n.fixa)c.style.zIndex=5}
     if(n.fixa){var pin=el("span","pino","📌");pin.setAttribute("aria-hidden","true");c.appendChild(pin)}
     if(muralEditando===n.id){
-      var ta=el("textarea","nota-tx");ta.value=n.texto||"";ta.maxLength=600;ta.setAttribute("aria-label","Texto da nota");
-      ta.addEventListener("blur",function(){salvaTextoNota(n,ta.value)});
+      var ta=el("textarea","nota-tx"),rs=muralRascunho&&muralRascunho.id===n.id?muralRascunho:null;ta.value=rs?rs.v:(n.texto||"");ta.maxLength=600;ta.setAttribute("aria-label","Texto da nota");
+      ta.addEventListener("blur",function(){if(muralRedesenhando||!ta.isConnected)return;salvaTextoNota(n,ta.value)});
       ta.addEventListener("keydown",function(e){if(e.key==="Escape"){e.stopPropagation();ta.blur()}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();ta.blur()}});
-      c.appendChild(ta);setTimeout(function(){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},0);
+      c.appendChild(ta);setTimeout(function(){if(!ta.isConnected)return;ta.focus();var a=rs?rs.ini:ta.value.length,b=rs?rs.fim:ta.value.length;ta.setSelectionRange(a,b)},0);
     }else{
       c.appendChild(el("div","nota-t",n.texto||"Nota vazia"));
       c.addEventListener("dblclick",function(){editaNota(n)});
@@ -76,9 +84,9 @@ function novaNota(){
   muralNotas.push(n);muralEditando=id;renderMural();
   guard(db.doc("mural/"+id).set({mes:n.mes,texto:"",cor:n.cor,x:x,y:y,fixa:false,criadaEm:n.criadaEm})).catch(function(){});
 }
-function editaNota(n){muralEditando=n.id;renderMural()}
+function editaNota(n){muralEditando=n.id;muralRascunho=null;renderMural()}
 function salvaTextoNota(n,v){
-  if(muralEditando!==n.id)return;muralEditando=null;v=String(v||"").trim();
+  if(muralEditando!==n.id)return;muralEditando=null;muralRascunho=null;v=String(v||"").trim();
   if(!v&&!n.texto){excluiNota(n,true);return}
   if(v===n.texto){renderMural();return}
   gravaNota(n,{texto:v}).then(function(){toast("Nota salva")}).catch(function(){});

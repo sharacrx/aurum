@@ -1,4 +1,4 @@
-/* Aurum · Mural de notas do Cronograma (v1.3)
+/* Aurum · Mural de notas do Cronograma (v1.3) e do Planejamento do Planner (v1.5.3)
    Post-its por mês: as notas de um mês não aparecem no mês seguinte (dá para levar uma nota adiante pelo menu).
    No computador é um mural livre (arraste as notas para onde quiser); no celular vira uma grade de duas colunas.
    Clique direito (ou segure o dedo) abre o menu da nota: editar, cor, duplicar, fixar, levar para o próximo mês e excluir.
@@ -22,7 +22,11 @@ function muralMes(){
 /* a ordem da grade do celular: notas fixadas primeiro; depois a ordem escolhida arrastando (campo "ordem");
    notas que nunca foram arrastadas seguem a data de criação e as novas vão para o fim */
 function ordemNota(n){return typeof n.ordem==="number"?n.ordem:(n.criadaEm||0)}
-function notasDoMes(m){return muralNotas.filter(function(n){return n.mes===m}).sort(function(a,b){return (b.fixa?1:0)-(a.fixa?1:0)||ordemNota(a)-ordemNota(b)})}
+/* v1.5.3: o Planejamento do Planner tem o seu próprio mural (notas com area:"planner"); o do Cronograma segue sem área */
+var MURAL_PL="planner";
+function plMuralMes(){return plAno+"-"+pad(plMes+1)}
+function areaNota(n){return n.area===MURAL_PL?MURAL_PL:null}
+function notasDoMes(m,area){area=area||null;return muralNotas.filter(function(n){return n.mes===m&&areaNota(n)===area}).sort(function(a,b){return (b.fixa?1:0)-(a.fixa?1:0)||ordemNota(a)-ordemNota(b)})}
 function muralCelular(){return window.matchMedia("(max-width:700px)").matches}
 
 /* as notas antigas (um texto só) viram a primeira nota do mês atual, uma vez */
@@ -37,8 +41,15 @@ function migraNotas(){
 
 function renderMural(){
   var q=$("oMuralQ");if(!q)return;
-  var m=muralMes(),L=notasDoMes(m),cel=muralCelular();
+  var m=muralMes();
   $("oMuralT").textContent="Mural de notas · "+label(m).toLowerCase().replace(/ (\d{4})$/," de $1");
+  desenhaMural(q,null,m);
+}
+/* mural do mês aberto no Planejamento do Planner (só quando ele está na tela) */
+function renderMuralPl(){var q=$("plMuralQ");if(q&&q.isConnected)desenhaMural(q,MURAL_PL,plMuralMes())}
+function muralRedesenha(){renderMural();renderMuralPl()}
+function desenhaMural(q,area,m){
+  var L=notasDoMes(m,area),cel=muralCelular();
   var velho=q.querySelector(".nota-tx");
   if(velho&&muralEditando)muralRascunho={id:muralEditando,v:velho.value,ini:velho.selectionStart,fim:velho.selectionEnd};
   muralRedesenhando=true;try{q.textContent=""}finally{muralRedesenhando=false}
@@ -65,7 +76,7 @@ function renderMural(){
     ligaMenuCtx(c,function(){return {titulo:"Nota",itens:menuNota(n)}},{semToque:muralEditando!==n.id});
     q.appendChild(c);
   });
-  q.style.height=cel?"":Math.max(340,alt+16)+"px";
+  q.style.height=cel?"":Math.max(area?220:340,alt+16)+"px";
 }
 function menuNota(n){
   var prox=shift(n.mes,1);
@@ -79,32 +90,34 @@ function menuNota(n){
     {t:"Excluir",perigo:true,fn:function(){excluiNota(n)}}
   ];
 }
-function gravaNota(n,patch){if(!db){aviso("Sem conexão com o banco: a nota não foi salva.");return Promise.reject()}Object.assign(n,patch);renderMural();return guard(db.doc("mural/"+n.id).update(patch))}
-function novaNota(){
+function gravaNota(n,patch){if(!db){aviso("Sem conexão com o banco: a nota não foi salva.");return Promise.reject()}Object.assign(n,patch);muralRedesenha();return guard(db.doc("mural/"+n.id).update(patch))}
+function novaNota(area){
   if(!db){aviso("Entre na sua conta para criar notas.");return}
-  var m=muralMes(),L=notasDoMes(m),i=L.length,id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  area=area===MURAL_PL?MURAL_PL:null;
+  var m=area?plMuralMes():muralMes(),L=notasDoMes(m,area),i=L.length,id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   /* a nota nova vai para o primeiro lugar livre do mural */
   var x=2+(i%4)*24,y=12+Math.floor(i/4)*150;
   var n={id:id,mes:m,texto:"",cor:CORES_NOTA[i%CORES_NOTA.length][0],x:x,y:y,fixa:false,criadaEm:Date.now()};
-  muralNotas.push(n);muralEditando=id;renderMural();
-  guard(db.doc("mural/"+id).set({mes:n.mes,texto:"",cor:n.cor,x:x,y:y,fixa:false,criadaEm:n.criadaEm})).catch(function(){});
+  var dados={mes:n.mes,texto:"",cor:n.cor,x:x,y:y,fixa:false,criadaEm:n.criadaEm};if(area){n.area=area;dados.area=area}
+  muralNotas.push(n);muralEditando=id;muralRedesenha();
+  guard(db.doc("mural/"+id).set(dados)).catch(function(){});
 }
-function editaNota(n){muralEditando=n.id;muralRascunho=null;renderMural()}
+function editaNota(n){muralEditando=n.id;muralRascunho=null;muralRedesenha()}
 function salvaTextoNota(n,v){
   if(muralEditando!==n.id)return;muralEditando=null;muralRascunho=null;v=String(v||"").trim();
   if(!v&&!n.texto){excluiNota(n,true);return}
-  if(v===n.texto){renderMural();return}
+  if(v===n.texto){muralRedesenha();return}
   gravaNota(n,{texto:v}).then(function(){toast("Nota salva")}).catch(function(){});
 }
 function duplicaNota(n){
   if(!db)return;var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  var c={mes:n.mes,texto:n.texto||"",cor:corNota(n.cor),x:Math.min(80,(n.x||2)+3),y:(n.y||12)+24,fixa:false,criadaEm:Date.now()};
-  muralNotas.push(Object.assign({id:id},c));renderMural();
+  var c={mes:n.mes,texto:n.texto||"",cor:corNota(n.cor),x:Math.min(80,(n.x||2)+3),y:(n.y||12)+24,fixa:false,criadaEm:Date.now()};if(areaNota(n))c.area=areaNota(n);
+  muralNotas.push(Object.assign({id:id},c));muralRedesenha();
   guard(db.doc("mural/"+id).set(c)).then(function(){toast("Nota duplicada")}).catch(function(){});
 }
 function excluiNota(n,quieto){
   if(!db)return;var dados=Object.assign({},n);delete dados.id;
-  muralNotas=muralNotas.filter(function(x){return x.id!==n.id});renderMural();
+  muralNotas=muralNotas.filter(function(x){return x.id!==n.id});muralRedesenha();
   if(quieto){db.doc("mural/"+n.id).delete().catch(function(){});return}
   excluir([{path:"mural/"+n.id,data:dados}],"Nota excluída").catch(function(){});
 }
@@ -112,7 +125,7 @@ function excluiNota(n,quieto){
 function ligaArrastoNota(c,n){
   c.addEventListener("pointerdown",function(e){
     if(e.button!==0||e.pointerType!=="mouse")return;
-    var q=$("oMuralQ"),qr=q.getBoundingClientRect(),r=c.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,movido=false,x0=e.clientX,y0=e.clientY;
+    var q=c.closest(".mquadro"),qr=q.getBoundingClientRect(),r=c.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,movido=false,x0=e.clientX,y0=e.clientY;
     function mv(ev){
       if(!movido&&Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<5)return;
       if(!movido){movido=true;c.classList.add("movendo")}
@@ -153,7 +166,7 @@ function ligaToqueNota(c,n){
     }
   }
   function solta(){c.classList.remove("erguida");if(q)q.classList.remove("arrastando");setTimeout(function(){delete c.dataset.toque},400)}
-  function cancela(e){if(e.pointerId!==pid)return;limpa();if(ergueu){ergueu=false;solta();if(moveu)renderMural()}}
+  function cancela(e){if(e.pointerId!==pid)return;limpa();if(ergueu){ergueu=false;solta();if(moveu)muralRedesenha()}}
   function fim(e){
     if(e.pointerId!==pid)return;limpa();if(!ergueu)return;ergueu=false;solta();
     /* o clique que o navegador manda depois de soltar é ignorado (e a marca some logo, para o próximo toque funcionar) */
@@ -166,7 +179,7 @@ function ligaToqueNota(c,n){
     if(e.pointerType==="mouse"||!e.isPrimary)return;
     limpa();x0=e.clientX;y0=e.clientY;pid=e.pointerId;ergueu=false;moveu=false;c.dataset.toque="1";
     document.addEventListener("pointermove",mv,true);document.addEventListener("pointerup",fim,true);document.addEventListener("pointercancel",cancela,true);
-    tm=setTimeout(function(){tm=null;ergueu=true;q=$("oMuralQ");qr=q.getBoundingClientRect();r0=c.getBoundingClientRect();dx=x0-r0.left;dy=y0-r0.top;
+    tm=setTimeout(function(){tm=null;ergueu=true;q=c.closest(".mquadro");qr=q.getBoundingClientRect();r0=c.getBoundingClientRect();dx=x0-r0.left;dy=y0-r0.top;
       c.classList.add("erguida");q.classList.add("arrastando");if(navigator.vibrate)try{navigator.vibrate(15)}catch(er){}},NOTA_SEGURA_MS);
   });
   /* com a nota levantada, o dedo arrasta a nota e não a tela */
@@ -178,11 +191,11 @@ function ligaToqueNota(c,n){
 function gravaOrdemNotas(ids){
   if(!db)return;var jobs=[];
   ids.forEach(function(id,i){var n=muralNotas.find(function(x){return x.id===id});if(n&&n.ordem!==i){n.ordem=i;jobs.push(db.doc("mural/"+id).update({ordem:i}))}});
-  renderMural();
+  muralRedesenha();
   if(jobs.length)guard(Promise.all(jobs)).then(function(){toast("Ordem das notas salva")}).catch(function(){});
 }
-$("oMuralAdd").addEventListener("click",novaNota);
+$("oMuralAdd").addEventListener("click",function(){novaNota(null)});
 /* o mural acompanha o período do Cronograma e muda de formato ao girar o celular */
 var _renderOrgHomeMural=renderOrgHome;
 renderOrgHome=function(){_renderOrgHomeMural();renderMural()};
-window.matchMedia("(max-width:700px)").addEventListener("change",renderMural);
+window.matchMedia("(max-width:700px)").addEventListener("change",muralRedesenha);

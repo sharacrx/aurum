@@ -196,9 +196,10 @@ function renderAvisos(){
   avContaAba("nov",Ln.length,Ln.filter(novaNaoLida).length);avContaAba("pag",Lp.length,Lp.filter(naoLido("p")).length);avContaAba("dem",Ld.length,Ld.filter(naoLido("d")).length);avContaAba("bkp",Lb.length,Lb.filter(novaNaoLida).length);
   if(!avAba||(avAba==="bkp"&&!Lb.length))avAba=avAbaInicial(Ln,Lp,Ld,Lb);avMostraAba(avAba);
 }
-/* abas do sino: cada grupo numa aba só com ícone (o nome aparece como subtítulo da lista); o backup é um grupo como os outros; o número mostra quantos avisos há (em destaque quando há não lidos) */
+/* abas do sino: cada grupo numa aba só com ícone (o nome aparece como subtítulo da lista); o backup é um grupo como os outros.
+   v1.5.3: o número da aba conta só os avisos ainda não lidos; depois de lidos ele some (pedido da Shara) */
 var avAba=null,AV_ABAS=["nov","pag","dem","bkp"];
-function avContaAba(k,tot,nl){var c=$("avC-"+k);c.textContent=tot;c.hidden=!tot;c.classList.toggle("novo",nl>0);
+function avContaAba(k,tot,nl){var c=$("avC-"+k);c.textContent=nl;c.hidden=!nl;c.classList.toggle("novo",nl>0);
   $("avAba-"+k).setAttribute("aria-label",$("avAba-"+k).dataset.nome+(tot?", "+plural(tot,"aviso","avisos")+(nl?", "+nl+" não lido"+(nl>1?"s":""):""):", nenhum aviso"))}
 /* ao abrir, vai para o primeiro grupo com aviso não lido; se não houver, o primeiro com algum aviso; senão, Pagamentos */
 function avAbaInicial(Ln,Lp,Ld,Lb){

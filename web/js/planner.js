@@ -199,7 +199,11 @@ function plAbertura(pg){
   var cal=plCard("Calendário",plBtn("btn sm","+ Evento",function(){abreEvento(null,plAno===today().getFullYear()?isoD(today()):plIso(plAno,0,1))}));
   var g=el("div","plmeses");
   for(var m=0;m<12;m++)g.appendChild(plMini(m));
-  cal.appendChild(g);pg.appendChild(cal);
+  cal.appendChild(g);
+  /* legenda das marcas do calendário (v1.5.3) */
+  var lg=el("div","plcleg");lg.setAttribute("aria-hidden","true");
+  [["passou","já passou"],["ev","evento"],["fer","feriado"],["hoje","hoje"]].forEach(function(x){var i=el("span");i.appendChild(el("i","plcleg-"+x[0]));i.appendChild(document.createTextNode(x[1]));lg.appendChild(i)});
+  cal.appendChild(lg);pg.appendChild(cal);
   var mt=plCard("Metas"),gm=el("div","plmetas"),A=plDoc("ano-"+plAno);
   [["longo","Longo prazo"],["curto","Curto prazo"]].forEach(function(x){gm.appendChild(plLista("ano-"+plAno,"metas_"+x[0],x[1],(A["metas_"+x[0]]||[]),"Nova meta","Meta salva"))});
   mt.appendChild(gm);pg.appendChild(mt);
@@ -211,26 +215,29 @@ try{window.matchMedia("(max-width:700px)").addEventListener("change",function(){
 function plMesBloco(m){
   var t=today(),ini=plIso(plAno,m,1),fim=plIso(plAno,m,plDim(plAno,m)),n=0,imp=false;
   for(var d=1;d<=plDim(plAno,m);d++){var evs=evDoDia(plIso(plAno,m,d));n+=evs.length;if(evs.some(function(e){return e.imp}))imp=true}
-  var atual=t.getFullYear()===plAno&&t.getMonth()===m;
-  var b=plBtn("plmesb"+(atual?" hoje":"")+(n?" ev":""),null,function(){plMes=m;plPag="meses";plSub="abertura";renderPlanner();window.scrollTo(0,0)},"Abrir "+MESES[m]+(n?": "+plural(n,"evento","eventos"):""));
+  var atual=t.getFullYear()===plAno&&t.getMonth()===m,passou=fim<isoD(t),nf=Object.keys(plFeriados(plAno)).filter(function(k){return k>=ini&&k<=fim}).length;
+  var b=plBtn("plmesb"+(atual?" hoje":"")+(n?" ev":"")+(passou?" passou":""),null,function(){plMes=m;plPag="meses";plSub="abertura";renderPlanner();window.scrollTo(0,0)},"Abrir "+MESES[m]+(n?": "+plural(n,"evento","eventos"):""));
   b.appendChild(el("b",null,MESES[m]));
-  var sub=el("small",null,n?plural(n,"evento","eventos"):"sem eventos");if(imp){var e=el("span","plmesb-imp","★");e.setAttribute("aria-hidden","true");sub.appendChild(e)}
+  var sub=el("small",null,(n?plural(n,"evento","eventos"):"sem eventos")+(nf?" · "+plural(nf,"feriado","feriados"):""));if(imp){var e=el("span","plmesb-imp","★");e.setAttribute("aria-hidden","true");sub.appendChild(e)}
   b.appendChild(sub);b.dataset.ini=ini;b.dataset.fim=fim;
   return b;
 }
 function plMini(m){
   if(plCelular())return plMesBloco(m);
-  var c=el("div","plmini"),tIso=isoD(today());
+  var c=el("div","plmini"),tIso=isoD(today()),FER=plFeriados(plAno);
   var tb=plBtn("plmini-t",MESES[m],function(){plMes=m;plPag="meses";plSub="abertura";renderPlanner();window.scrollTo(0,0)},"Abrir "+MESES[m]);c.appendChild(tb);
   var g=el("div","plmini-g");PL_SEM1.forEach(function(l){g.appendChild(el("span","plmini-h",l))});
   var off=new Date(plAno,m,1).getDay();for(var i=0;i<off;i++)g.appendChild(el("span"));
   for(var d=1;d<=plDim(plAno,m);d++){
-    (function(iso,d){var evs=evDoDia(iso),b=plBtn("plmini-d"+(evs.length?" ev":"")+(evs.some(function(e){return e.imp})?" imp":"")+(iso===tIso?" hoje":""),String(d),function(){abreEvento(null,iso)});
-      b.setAttribute("aria-label",d+" de "+MESES[m]+(evs.length?": "+evs.map(function(e){return e.t}).join(", "):"")+". Novo evento");if(evs.length)b.title=evs.map(function(e){return e.t}).join(" · ");
+    (function(iso,d){var evs=evDoDia(iso),fer=FER[iso],b=plBtn("plmini-d"+(evs.length?" ev":"")+(evs.some(function(e){return e.imp})?" imp":"")+(fer?" fer":"")+(iso<tIso?" passou":"")+(iso===tIso?" hoje":""),String(d),function(){abreEvento(null,iso)});
+      var nomes=(fer?[fer.n]:[]).concat(evs.map(function(e){return e.t}));
+      b.setAttribute("aria-label",d+" de "+MESES[m]+(nomes.length?": "+nomes.join(", "):"")+(iso<tIso?" (já passou)":"")+". Novo evento");if(nomes.length)b.title=nomes.join(" · ");
       ligaMenuCtx(b,function(){return menuDiaCal(iso)});g.appendChild(b)})(plIso(plAno,m,d),d);
   }
   c.appendChild(g);return c;
 }
+/* feriados (os mesmos do Cronograma: nacionais, do estado, da cidade e os extras) */
+function plFeriados(y){try{return typeof feriados==="function"?feriados(y):{}}catch(e){return {}}}
 /* lista de itens com caixinha (metas do ano) */
 function plLista(docId,campo,titulo,itens,ph,msg){
   var w=el("div","plchk");w.appendChild(el("h3",null,titulo));var ul=el("ul");
@@ -350,7 +357,9 @@ function plPlanejamento(pg){
   var corpo=el("div","plplan-c");main.appendChild(corpo);
   if(plSub==="resumo")plResumo(corpo,y,m);else if(/^s\d+$/.test(plSub))plSemana(corpo,y,m,S[+plSub.slice(1)-1]);else plAberturaMes(corpo,y,m);
   var dv=el("nav","pldiv");dv.setAttribute("aria-label","Meses");
-  MES3.forEach(function(a,i){var b=plBtn("pldiv-i",a,function(){plMes=i;renderPlanner()},MESES[i]);b.setAttribute("aria-current",i===m?"page":"false");dv.appendChild(b)});
+  /* divisórias em degradê: janeiro no tom mais claro da paleta e dezembro no mais escuro (v1.5.3, pedido da Shara) */
+  MES3.forEach(function(a,i){var b=plBtn("pldiv-i"+(i>=6?" esc":""),a,function(){plMes=i;renderPlanner()},MESES[i]);b.setAttribute("aria-current",i===m?"page":"false");
+    b.style.setProperty("--pldiv",Math.round(i/11*100)+"%");dv.appendChild(b)});
   w.appendChild(dv);pg.appendChild(w);
 }
 function plAberturaMes(c,y,m){
@@ -361,8 +370,10 @@ function plAberturaMes(c,y,m){
   for(var i=0;i<total;i++){
     var dt=new Date(y,m,1-off+i),iso=isoD(dt),dentro=dt.getMonth()===m;
     (function(iso,dt,dentro){
-      var cd=el("div","plcal-d"+(dentro?"":" fora")+(iso===tIso?" hoje":""));
+      var fer=dentro?plFeriados(dt.getFullYear())[iso]:null;
+      var cd=el("div","plcal-d"+(dentro?"":" fora")+(iso===tIso?" hoje":"")+(iso<tIso?" passou":"")+(fer?" fer":""));
       var nb=plBtn("plcal-n",String(dt.getDate()),function(){abreEvento(null,iso)},dt.getDate()+" de "+MESES[dt.getMonth()]+". Novo evento");cd.appendChild(nb);
+      if(fer){var fc=el("span","plfer",fer.n);fc.title="Feriado: "+fer.n;cd.appendChild(fc)}
       evDoDia(iso).forEach(function(ev){cd.appendChild(chipEvento(ev))});
       if(dentro)lembretesDoDia(iso).forEach(function(l){cd.appendChild(chipLembrete(l))});
       ligaMenuCtx(cd,function(){return menuDiaCal(iso)});cal.appendChild(cd);
@@ -376,6 +387,10 @@ function plAberturaMes(c,y,m){
     li.appendChild(plBtn("plx","×",function(){excluiEvento(ev)},"Excluir "+ev.t));ul.appendChild(li)})}
   if(!tem)ul.appendChild(el("li","note","Nenhum evento neste mês."));
   ls.appendChild(ul);lin.appendChild(ls);c.appendChild(lin);
+  /* v1.5.3: mural de notas do mês (post-its, como o do Cronograma, mas só com as notas deste mês do Planner) */
+  var mu=plCard("Mural de notas",plBtn("btn sm","+ Nota",function(){novaNota(MURAL_PL)},"Nova nota no mural de "+MESES[m].toLowerCase()));mu.classList.add("mural","plmural");
+  var q=el("div","mquadro");q.id="plMuralQ";q.setAttribute("role","list");q.setAttribute("aria-label","Notas de "+MESES[m].toLowerCase());mu.appendChild(q);c.appendChild(mu);
+  if(typeof desenhaMural==="function")desenhaMural(q,MURAL_PL,plIso(y,m,1).slice(0,7));
 }
 function plSemana(c,y,m,dias){
   var a=dias[0],b=dias[dias.length-1];
@@ -389,7 +404,7 @@ function plSemana(c,y,m,dias){
     lembretesDoDia(iso).forEach(function(l){cp.appendChild(chipLembrete(l))});
     B.forEach(function(bl,i){cp.appendChild(plBloco(iso,B,bl,i))});
     cd.appendChild(cp);
-    ligaMenuCtx(cd,function(){return {titulo:PL_SEMN[dt.getDay()]+" "+d,itens:[{t:"+ Novo evento",fn:function(){abreEvento(null,iso)}},{t:"+ Checklist",fn:function(){plGravaBlocos(iso,B.concat([{tipo:"check",itens:[]}]),"Checklist criado",true)}},{t:"+ Anotação",fn:function(){plNovaNota=iso+"#"+B.length;plEdNota[plNovaNota]=1;var k=plNovaNota;plGrava("dia-"+iso,{blocos:B.concat([{tipo:"texto",texto:""}])});plNovaNota=k;plFocaNovo()}}]}});
+    ligaMenuCtx(cd,function(){return {titulo:PL_SEMN[dt.getDay()]+" "+d,itens:[{t:"+ Novo evento",fn:function(){abreEvento(null,iso)}},{t:"+ Checklist",fn:function(){plEdChk[iso+"#"+B.length]=1;plGravaBlocos(iso,B.concat([{tipo:"check",itens:[]}]),"Checklist criado",true)}},{t:"+ Anotação",fn:function(){plNovaNota=iso+"#"+B.length;plEdNota[plNovaNota]=1;var k=plNovaNota;plGrava("dia-"+iso,{blocos:B.concat([{tipo:"texto",texto:""}])});plNovaNota=k;plFocaNovo()}}]}});
     g.appendChild(cd)});
   c.appendChild(g);
 }
@@ -398,18 +413,9 @@ function plGravaBlocos(iso,B,msg,focaUltimo){if(focaUltimo)plNovaNota=iso+"#"+(B
 function plFocaNovo(){if(!plNovaNota)return;var e=document.querySelector('[data-foco="'+plNovaNota+'"]');plNovaNota=null;if(e)e.focus()}
 function plBloco(iso,B,bl,i){
   var w=el("div","plbl plbl-"+(bl.tipo==="check"?"chk":"txt"));
-  var rm=plBtn("plx plbl-x","×",function(){var N=B.slice();N.splice(i,1);plGravaBlocos(iso,N,"Removido")},bl.tipo==="check"?"Remover checklist":"Remover anotação");
-  if(bl.tipo==="check"){
-    var ul=el("ul");(bl.itens||[]).forEach(function(it,j){var li=el("li"),lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
-      cb.addEventListener("change",function(){var N=B.slice(),I=(bl.itens||[]).slice();I[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:I});if(cb.checked)som("concluir");plGravaBlocos(iso,N)});
-      lb.appendChild(cb);lb.appendChild(el("span",it.ok?"ok":null,it.t));li.appendChild(lb);
-      li.appendChild(plBtn("plx","×",function(){var N=B.slice(),I=(bl.itens||[]).slice();I.splice(j,1);N[i]=Object.assign({},bl,{itens:I});plGravaBlocos(iso,N)},"Remover "+it.t));ul.appendChild(li)});
-    w.appendChild(ul);
-    var f=el("form","pladd"),inp=el("input");inp.placeholder="Novo item";inp.maxLength=120;inp.setAttribute("aria-label","Novo item do checklist");inp.dataset.foco=iso+"#"+i+"c";f.appendChild(inp);
-    var sb=plBtn("btn sm","+",null,"Adicionar item");sb.type="submit";f.appendChild(sb);
-    f.addEventListener("submit",function(e){e.preventDefault();var t=inp.value.trim();if(!t)return;var N=B.slice();N[i]=Object.assign({},bl,{itens:(bl.itens||[]).concat([{t:t,ok:false}])});plNovaNota=iso+"#"+i+"c";inp.value="";inp.blur();plGrava("dia-"+iso,{blocos:N},"Item salvo");plFocaNovo()});
-    w.appendChild(f);
-  }else{
+  var rm=plBtn("plx plbl-x","×",function(){var N=B.slice();N.splice(i,1);Object.keys(plEdChk).forEach(function(k){if(k.indexOf(iso+"#")===0)delete plEdChk[k]});plGravaBlocos(iso,N,"Removido")},bl.tipo==="check"?"Remover checklist":"Remover anotação");
+  if(bl.tipo==="check")plChecklist(w,iso,B,bl,i);
+  else{
     var chave=iso+"#"+i;
     if(!bl.texto||plEdNota[chave]){var ta=el("textarea");ta.value=bl.texto||"";ta.maxLength=1000;ta.rows=2;ta.setAttribute("aria-label","Anotação");ta.dataset.foco=chave;
       var ok=plBtn("plok","✓",null,"Salvar anotação");
@@ -422,6 +428,50 @@ function plBloco(iso,B,bl,i){
   w.appendChild(rm);return w;
 }
 var plEdNota={};
+/* checklist do dia (v1.5.3): fica aberto para edição só enquanto você escreve.
+   Enter salva o item e continua no próximo; Esc ou Tab salva o que foi digitado e fecha a edição.
+   Depois, o lápis (ou dois cliques num item) reabre a edição para mudar, adicionar ou tirar itens. */
+var plEdChk={};
+function plChecklist(w,iso,B,bl,i){
+  var chave=iso+"#"+i,I=bl.itens||[],ed=!!plEdChk[chave],ul=el("ul");
+  if(ed)w.classList.add("editando");
+  var fecha=function(foca){
+    if(!plEdChk[chave])return;delete plEdChk[chave];
+    var N=B.slice(),L=[];
+    [].forEach.call(w.querySelectorAll("input.plchk-ed"),function(x,j){var t=x.value.trim();if(t)L.push(Object.assign({},I[j]||{ok:false},{t:t}))});
+    var nv=w.querySelector("input.plchk-novo"),tn=nv?nv.value.trim():"";if(tn)L.push({t:tn,ok:false});
+    N[i]=Object.assign({},bl,{itens:L});
+    var mudou=JSON.stringify(L)!==JSON.stringify(I);
+    if(document.activeElement&&w.contains(document.activeElement))document.activeElement.blur();
+    if(foca)plNovaNota=chave+"e";
+    if(mudou)plGravaBlocos(iso,N,"Checklist salvo");else{renderPlanner();plFocaNovo()}
+  };
+  var teclas=function(e){if(e.key==="Escape"||e.key==="Tab"){e.preventDefault();e.stopPropagation();fecha(true)}};
+  I.forEach(function(it,j){var li=el("li");
+    if(ed){var ie=el("input","plchk-ed");ie.value=it.t;ie.maxLength=120;ie.setAttribute("aria-label","Item do checklist");ie.dataset.foco=chave+"i"+j;
+      ie.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var px=w.querySelectorAll("input.plchk-ed")[j+1]||w.querySelector("input.plchk-novo");if(px)px.focus()}else teclas(e)});
+      li.appendChild(ie)}
+    else{var lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
+      cb.addEventListener("change",function(){var N=B.slice(),L=I.slice();L[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:L});if(cb.checked)som("concluir");plGravaBlocos(iso,N)});
+      var tx=el("span",it.ok?"ok":null,it.t);tx.addEventListener("dblclick",function(e){e.preventDefault();plEdChk[chave]=1;plNovaNota=chave+"i"+j;renderPlanner();plFocaNovo()});
+      lb.appendChild(cb);lb.appendChild(tx);li.appendChild(lb)}
+    li.appendChild(plBtn("plx","×",function(){var N=B.slice(),L=I.slice();L.splice(j,1);N[i]=Object.assign({},bl,{itens:L});if(ed)plNovaNota=chave+"c";plGravaBlocos(iso,N)},"Remover "+it.t));ul.appendChild(li)});
+  w.appendChild(ul);
+  if(ed){
+    var f=el("form","pladd"),inp=el("input","plchk-novo");inp.placeholder="Novo item";inp.maxLength=120;inp.setAttribute("aria-label","Novo item do checklist");inp.dataset.foco=chave+"c";f.appendChild(inp);
+    var sb=plBtn("btn sm","+",null,"Adicionar item");sb.type="submit";f.appendChild(sb);
+    inp.addEventListener("keydown",teclas);
+    f.addEventListener("submit",function(e){e.preventDefault();var t=inp.value.trim();if(!t)return;
+      var L=[];[].forEach.call(w.querySelectorAll("input.plchk-ed"),function(x,j){var tt=x.value.trim();if(tt)L.push(Object.assign({},I[j],{t:tt}))});
+      var N=B.slice();N[i]=Object.assign({},bl,{itens:L.concat([{t:t,ok:false}])});plNovaNota=chave+"c";inp.value="";w.dataset.fica="1";inp.blur();delete w.dataset.fica;plGrava("dia-"+iso,{blocos:N},"Item salvo");plFocaNovo()});
+    w.appendChild(f);
+    /* clicar fora do checklist também encerra a edição (salvando) */
+    w.addEventListener("focusout",function(e){if(w.dataset.fica||!plEdChk[chave])return;if(e.relatedTarget&&w.contains(e.relatedTarget))return;setTimeout(function(){if(w.isConnected&&plEdChk[chave]&&!(document.activeElement&&w.contains(document.activeElement)))fecha(false)},0)});
+  }else{
+    var eb=plBtn("plx plbl-ed","✎",function(){plEdChk[chave]=1;plNovaNota=chave+"c";renderPlanner();plFocaNovo()},"Editar checklist");eb.dataset.foco=chave+"e";w.appendChild(eb);
+    if(!I.length)w.appendChild(plBtn("plchk-vz","Checklist vazio · toque para adicionar itens",function(){plEdChk[chave]=1;plNovaNota=chave+"c";renderPlanner();plFocaNovo()}));
+  }
+}
 
 /* Resumo do mês: estrelas, sentimento, Lucro do mês e entregas (automáticos), metas alcançadas e favoritos */
 function plResumo(c,y,m){

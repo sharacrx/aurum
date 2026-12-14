@@ -602,8 +602,39 @@ async function bcb(serie, ini, fim) {
   return r.json;
 }
 
+
+/* ---------- v1.6.0 · janela do Windows sem a barra padrão ----------
+ * Os botões minimizar, maximizar e fechar ficam na barra do próprio app (web/js/nativo.js).
+ * Fechar continua só escondendo o Aurum perto do relógio (lib.rs). */
+let janelaAtual = null;
+async function jan() {
+  if (!janelaAtual) { const { getCurrentWindow } = await import("@tauri-apps/api/window"); janelaAtual = getCurrentWindow(); }
+  return janelaAtual;
+}
+function janelaFalsa() {
+  // só nos testes: registra o que foi pedido, sem janela de verdade
+  const ch = (window.AURUM_TESTE_JANELA_CHAMADAS = []);
+  let max = false; const avisos = [];
+  const muda = () => avisos.forEach((f) => f());
+  return {
+    minimizar: async () => { ch.push("minimizar"); },
+    maximizar: async () => { ch.push("maximizar"); max = !max; muda(); },
+    fechar: async () => { ch.push("fechar"); },
+    maximizada: async () => max,
+    aoMudar: async (f) => { avisos.push(f); }
+  };
+}
+const janela = TAURI ? {
+  minimizar: async () => (await jan()).minimize(),
+  maximizar: async () => (await jan()).toggleMaximize(),
+  fechar: async () => (await jan()).close(),
+  maximizada: async () => (await jan()).isMaximized(),
+  aoMudar: async (f) => (await jan()).onResized(() => f())
+} : (TESTE && window.AURUM_TESTE_JANELA) ? janelaFalsa() : null;
+
 window.AurumNativo = {
   bcb,
+  janela,
   sincronizar, estadoSincronizacao,
   plataforma: window.AURUM_PLATAFORMA,
   chaves, salvaChaves, agendar, notificarAgora, abrir, permissaoNotif, autoinicio, procurarAtualizacao, versaoApp, sair,

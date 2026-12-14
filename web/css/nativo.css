@@ -27,3 +27,21 @@
 .appk .r{display:flex;gap:6px;flex-wrap:wrap}
 /* no app instalado não há "Gerenciar no Claude" */
 body.nativo #contas{display:none}
+/* ===== v1.6.0 · botões da janela na barra do app (só Windows) ===== */
+body.janela-propria .wrap > .top{position:sticky;top:0;z-index:9}
+.jan-faixa{position:fixed;top:0;left:0;right:0;height:var(--jan-alt,72px);z-index:8}
+.jan{position:fixed;top:0;right:0;height:var(--jan-alt,72px);display:flex;z-index:100}
+.jan .jb{width:46px;height:100%;border:0;border-radius:0;padding:0;margin:0;background:transparent;color:var(--bar-ink,#fffaf5);display:grid;place-items:center;cursor:default;transition:background-color var(--dur-rapida,.12s) ease,color var(--dur-rapida,.12s) ease}
+.jan .jb svg{width:10px;height:10px;display:block;shape-rendering:crispEdges}
+.jan .jb:hover,.jan .jb.is-hovered{background:color-mix(in srgb,var(--bar-ink,#fffaf5) 14%,transparent)}
+.jan .jb:active{background:color-mix(in srgb,var(--bar-ink,#fffaf5) 22%,transparent)}
+.jan .jb-x:hover,.jan .jb-x:active{background:#c42b1c;color:#fff}
+.jan .jb:focus-visible{outline:2px solid var(--bar-ink,#fffaf5);outline-offset:-4px}
+.jan .jm2{display:none}
+body.jan-max .jan .jm1{display:none}
+body.jan-max .jan .jm2{display:inline}
+/* na abertura e na tela de entrar, o fundo é claro: botões na cor do texto e faixa de arrastar por cima */
+body.janela-propria:has(#splash:not([hidden])) .jan .jb,body.janela-propria:has(#aurumLogin:not([hidden])) .jan .jb{color:var(--ink)}
+body.janela-propria:has(#splash:not([hidden])) .jan,body.janela-propria:has(#aurumLogin:not([hidden])) .jan{height:40px}
+body.janela-propria:has(#splash:not([hidden])) .jan-faixa,body.janela-propria:has(#aurumLogin:not([hidden])) .jan-faixa{z-index:99;height:40px}
+@media print{.jan,.jan-faixa{display:none}}

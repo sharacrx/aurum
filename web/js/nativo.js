@@ -6,6 +6,42 @@ if(!window.AurumNativo)return;
 var N=window.AurumNativo,PC=N.plataforma==="windows";
 document.body.classList.add("nativo","nativo-"+N.plataforma);
 
+/* ===== v1.6.0 · botões da janela na barra do app (só Windows) =====
+   A barra padrão do Windows (ícone + "Aurum" + botões) saiu. Minimizar, maximizar e fechar ficam
+   no canto direito da barra do app, na cor da área. A barra fica fixa no topo para sempre dar para
+   arrastar a janela; duplo clique nela maximiza. Fechar continua escondendo o Aurum perto do relógio. */
+(function(){
+  var J=N.janela;if(!J)return;
+  var top=document.querySelector(".wrap > .top");if(!top)return;
+  document.body.classList.add("janela-propria");
+  top.setAttribute("data-tauri-drag-region","deep");
+  var faixa=el("div","jan-faixa");faixa.id="janFaixa";faixa.setAttribute("data-tauri-drag-region","");faixa.setAttribute("aria-hidden","true");
+  var box=el("div","jan");box.id="janBtns";box.setAttribute("role","group");box.setAttribute("aria-label","Janela do Aurum");
+  var ic='<svg viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">';
+  box.innerHTML=
+    '<button type="button" class="jb" id="janMin" aria-label="Minimizar" title="Minimizar">'+ic+'<path d="M0 5.5h10"/></svg></button>'+
+    '<button type="button" class="jb" id="janMax" aria-label="Maximizar" title="Maximizar">'+ic+'<rect class="jm1" x=".5" y=".5" width="9" height="9"/><g class="jm2"><rect x=".5" y="2.5" width="7" height="7"/><path d="M2.5 2.5V.5h7v7h-2"/></g></svg></button>'+
+    '<button type="button" class="jb jb-x" id="janFechar" aria-label="Fechar (o Aurum continua perto do relógio)" title="Fechar">'+ic+'<path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>';
+  document.body.appendChild(faixa);document.body.appendChild(box);
+  function faz(f){return function(e){e.currentTarget.blur();Promise.resolve().then(f).catch(function(){})}}
+  $("janMin").addEventListener("click",faz(J.minimizar));
+  $("janMax").addEventListener("click",faz(J.maximizar));
+  $("janFechar").addEventListener("click",faz(J.fechar));
+  function estado(){J.maximizada().then(function(m){
+    m=!!m;document.body.classList.toggle("jan-max",m);
+    var b=$("janMax"),t=m?"Restaurar":"Maximizar";b.setAttribute("aria-label",t);b.title=t;
+  }).catch(function(){})}
+  /* altura da barra (para a faixa de arrastar) e espaço para os botões quando a janela é estreita */
+  function ajusta(){
+    var r=top.getBoundingClientRect(),livre=window.innerWidth-r.right,precisa=box.offsetWidth+8;
+    document.body.style.setProperty("--jan-alt",Math.round(r.height)+"px");
+    top.style.paddingRight=Math.max(0,Math.ceil(precisa-livre))+"px";
+  }
+  J.aoMudar(function(){estado();ajusta()});estado();ajusta();
+  window.addEventListener("resize",ajusta);
+  if(window.ResizeObserver)new ResizeObserver(ajusta).observe(top);
+})();
+
 /* links externos abrem no navegador do sistema */
 var abreOrig=window.open;
 window.open=function(url){if(/^https?:\/\//.test(String(url||""))){N.abrir(String(url));return null}return abreOrig.apply(window,arguments)};

@@ -28,6 +28,8 @@ tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
+# v1.6.0: menu de layouts do Windows 11 ao parar o mouse no botão maximizar da barra do app
+tauri-plugin-snap-layout = "=1.0.9"
 
 [profile.release]
 codegen-units = 1

@@ -76,12 +76,14 @@ $("rsOk").addEventListener("click",function(){
   if(o.desejos)colecao("desejos",desItens,o.desejos);if(o.desejosListas)colecao("desejos_listas",desListas,o.desejosListas);
   colecao("clientes",clientes,o.clientes);colecao("demandas",demandas,o.demandas);
   if(Array.isArray(o.mural))colecao("mural",muralNotas,o.mural);
+  if(Array.isArray(o.eventos))colecao("eventos",eventos,o.eventos);
+  if(Array.isArray(o.planner))colecao("planner",Object.keys(plDocs).map(function(k){return {id:k}}),o.planner);
   function mapa(nome,atual,novo,conv){var ks={};Object.keys(novo||{}).forEach(function(k){ks[k]=1;jobs.push(function(){return db.doc(nome+"/"+k).set(conv(k,novo[k]))})});Object.keys(atual||{}).forEach(function(k){if(!ks[k])jobs.push(function(){return db.doc(nome+"/"+k).delete()})})}
   mapa("invest_hist",hist,o.saldosInvestimento,function(k,v){return {mes:k,saldo:v}});
   if(o.extEstado)mapa("ext_estado",extEst,o.extEstado,function(k,v){return v});
   if(o.tagsCliente)mapa("tags_cliente",tagsCli,o.tagsCliente,function(k,v){return {tags:v}});
   function cfgDoc(p,v){if(v&&typeof v==="object")jobs.push(function(){return db.doc(p).set(v)})}
-  cfgDoc("config/contrato",o.contrato);cfgDoc("config/invest",o.configInvest);cfgDoc("config/conta",o.conta);cfgDoc("config/perfil",o.perfil);
+  cfgDoc("config/contrato",o.contrato);cfgDoc("config/planner",o.cfgPlanner);cfgDoc("config/invest",o.configInvest);cfgDoc("config/conta",o.conta);cfgDoc("config/perfil",o.perfil);
   if(o.categorias&&Array.isArray(o.categorias.saida))cfgDoc("config/categorias",o.categorias);
   if(o.textos)cfgDoc("config/textos",{lista:Object.keys(o.textos).map(function(k){return {k:k,v:o.textos[k]}})});
   if(typeof o.notas==="string")cfgDoc("config/notas",{texto:o.notas});

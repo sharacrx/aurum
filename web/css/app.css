@@ -1121,7 +1121,7 @@ html[data-theme="dark"] #v-inicio{--g:#5fb3b1;--g-soft:#1f3a3a;--g-tit:#9fd6d3}
 
 /* ---------- Planner (v1.4) ---------- */
 /* v1.5.3: o Planner tem paleta própria, Lavanda (escolha da Shara); antes usava a do Cronograma */
-:root{--pla:#6b4f9e;--pla-soft:#ebe4f7;--pla-pop:#c4b2e8;--pl-ev:#6b4f9e;--pl-fer:#8a4f0c;--pl-fer-soft:#fde6c8;--pl-passou:rgba(107,98,72,.16)}
+:root{--pldiv-a:#d9cdf1;--pldiv-b:#3e2c63;--pla:#6b4f9e;--pla-soft:#ebe4f7;--pla-pop:#c4b2e8;--pl-ev:#6b4f9e;--pl-fer:#8a4f0c;--pl-fer-soft:#fde6c8;--pl-passou:rgba(107,98,72,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pla:#c3b1ea;--pla-soft:#3a3150;--pla-pop:#b39ddf;--pl-ev:#7d62b3;--pl-fer:#f2b46b;--pl-fer-soft:#4a3a1f;--pl-passou:rgba(255,255,255,.09)}}
 :root[data-theme="dark"]{--pla:#c3b1ea;--pla-soft:#3a3150;--pla-pop:#b39ddf;--pl-ev:#7d62b3;--pl-fer:#f2b46b;--pl-fer-soft:#4a3a1f;--pl-passou:rgba(255,255,255,.09)}
 body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-pop:var(--pla-pop)}
@@ -1227,7 +1227,9 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .plplan-m{background:var(--card);border:1px solid var(--line);border-right:0;border-radius:16px 0 0 16px;padding:16px;min-width:0}
 .pldiv{display:flex;flex-direction:column;gap:3px;padding-top:12px}
 .pldiv-i{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:34px;display:flex;align-items:center;justify-content:center;font:600 11px var(--display);color:#fff;background:var(--area-deep);border-radius:0 9px 9px 0;writing-mode:horizontal-tb}
-.pldiv-i:hover,.pldiv-i:focus-visible{background:var(--area)}
+.pldiv-i{background:color-mix(in srgb,var(--pldiv-b) var(--pldiv,100%),var(--pldiv-a));color:#2f2350}
+.pldiv-i.esc{color:#fff}
+.pldiv-i:hover,.pldiv-i:focus-visible{background:color-mix(in srgb,var(--pldiv-b) var(--pldiv,100%),var(--pldiv-a));filter:brightness(1.08)}
 .pldiv-i[aria-current="page"]{background:var(--card);color:var(--area-deep);border:1px solid var(--line);border-left:0;margin-left:-1px}
 .plmes-h h2{font:700 26px var(--display);color:var(--area-deep);margin:0}
 .plmes-h small{font-size:14px;font-weight:600;color:var(--muted)}

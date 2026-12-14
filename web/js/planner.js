@@ -357,7 +357,9 @@ function plPlanejamento(pg){
   var corpo=el("div","plplan-c");main.appendChild(corpo);
   if(plSub==="resumo")plResumo(corpo,y,m);else if(/^s\d+$/.test(plSub))plSemana(corpo,y,m,S[+plSub.slice(1)-1]);else plAberturaMes(corpo,y,m);
   var dv=el("nav","pldiv");dv.setAttribute("aria-label","Meses");
-  MES3.forEach(function(a,i){var b=plBtn("pldiv-i",a,function(){plMes=i;renderPlanner()},MESES[i]);b.setAttribute("aria-current",i===m?"page":"false");dv.appendChild(b)});
+  /* divisórias em degradê: janeiro no tom mais claro da paleta e dezembro no mais escuro (v1.5.3, pedido da Shara) */
+  MES3.forEach(function(a,i){var b=plBtn("pldiv-i"+(i>=6?" esc":""),a,function(){plMes=i;renderPlanner()},MESES[i]);b.setAttribute("aria-current",i===m?"page":"false");
+    b.style.setProperty("--pldiv",Math.round(i/11*100)+"%");dv.appendChild(b)});
   w.appendChild(dv);pg.appendChild(w);
 }
 function plAberturaMes(c,y,m){

@@ -368,6 +368,8 @@
     <div id="cfAce" class="cfsec" hidden>
       <label class="f" for="cfSemAnim" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfSemAnim" style="width:18px;height:18px"> Pausar animações (estrela parada, sem transições)</label>
       <label class="f" for="cfBalao" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfBalao" style="width:18px;height:18px"> O balão da estrela só troca de recado quando eu tocar</label>
+      <label class="f" for="cfSom" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="cfSom" style="width:18px;height:18px"> Sons do app (notificação, salvar, pagar, concluir e conquistas)</label>
+      <label class="f" for="cfSomVol">Volume dos sons<input type="range" id="cfSomVol" min="0" max="100" step="5" style="min-height:44px;accent-color:var(--a,#42373e)"></label>
       <label class="f" for="cfTexto">Tamanho do texto<select id="cfTexto"><option value="normal">Normal</option><option value="grande">Grande</option><option value="maior">Maior</option></select></label>
       <p class="note" style="margin:0">Essas opções valem na hora e ficam salvas para todos os seus aparelhos.</p>
       <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc8d">Fechar</button></div></div>
@@ -728,6 +730,7 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/sons.js"></script>
 <script src="js/menu-contexto.js"></script>
 <script src="js/financas.js"></script>
 <script src="js/indices.js"></script>

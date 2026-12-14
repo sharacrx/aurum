@@ -204,9 +204,7 @@ window.AurumReagenda=function(){assinaN="";reagenda()};
 var CONHECIDAS="aurum-dem-conhecidas";
 function somNovidade(){
   if(document.hidden)return; /* com o app aberto: um "plim" além da notificação do sistema */
-  try{var C=window.AudioContext||window.webkitAudioContext,ac=new C(),t=ac.currentTime;
-    [[880,0],[1318.5,.12]].forEach(function(n){var o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.18,t+n[1]+.02);g.gain.exponentialRampToValueAtTime(.001,t+n[1]+.45);o.connect(g);g.connect(ac.destination);o.start(t+n[1]);o.stop(t+n[1]+.5)});
-    setTimeout(function(){ac.close()},1200)}catch(e){}
+  som("notif");
   var b=$("avBtn");if(b){b.classList.remove("toca");void b.offsetWidth;b.classList.add("toca")}
 }
 function verificaNovas(){

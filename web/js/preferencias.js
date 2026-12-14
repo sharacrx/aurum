@@ -23,12 +23,16 @@ $("olhoBtn").addEventListener("click",function(){
 function prefsNoForm(){
   $("cfPausaCU").checked=!!perfil.pausaCU;$("cfPausaTR").checked=!!perfil.pausaTR;
   $("cfSemAnim").checked=!!perfil.semAnim;$("cfBalao").checked=!!perfil.balaoManual;$("cfTexto").value=perfil.texto||"normal";
+  $("cfSom").checked=!perfil.semSom;$("cfSomVol").value=somVolume();$("cfSomVol").disabled=!!perfil.semSom;
 }
 [["cfPausaCU","pausaCU"],["cfPausaTR","pausaTR"],["cfSemAnim","semAnim"],["cfBalao","balaoManual"]].forEach(function(x){
   $(x[0]).addEventListener("change",function(){var p={};p[x[1]]=$(x[0]).checked;perfil=Object.assign({},perfil,p);
     if(x[1]==="balaoManual"&&!p[x[1]]){falaPausa=false;reinicia()}
     aplicaPrefs();renderIni();salvaPerfil(p).catch(function(){})});
 });
+/* sons: liga/desliga e volume (toca uma amostra ao mudar) */
+$("cfSom").addEventListener("change",function(){var p={semSom:!$("cfSom").checked};perfil=Object.assign({},perfil,p);$("cfSomVol").disabled=p.semSom;if(!p.semSom)som("notif");salvaPerfil(p).catch(function(){})});
+$("cfSomVol").addEventListener("change",function(){var v=Math.max(0,Math.min(100,parseInt($("cfSomVol").value,10)||0));perfil=Object.assign({},perfil,{somVol:v});som("notif");salvaPerfil({somVol:v}).catch(function(){})});
 $("cfTexto").addEventListener("change",function(){var v=$("cfTexto").value;perfil=Object.assign({},perfil,{texto:v});aplicaPrefs();salvaPerfil({texto:v}).catch(function(){})});
 /* feriados extras */
 var fxDraft=[];

@@ -232,7 +232,7 @@ $("formD2").addEventListener("submit",function(ev){
   else if(antes&&docs.some(function(q){return q.id===antes}))jobs.push(db.doc("lancamentos/"+antes).delete());
   jobs.push(db.doc("desejos/"+x.id).update({status:"comprado",compra:compra}));
   $("salvarD2").disabled=true;
-  guard(Promise.all(jobs)).then(function(){closeCompra();toast(lanca?"Comprado · saída lançada em "+label(d.slice(0,7)):f==="cartao"?"Comprado no cartão"+(p>1?" em "+p+"x":""):"Marcado como comprado")}).catch(function(){}).then(function(){$("salvarD2").disabled=false});
+  guard(Promise.all(jobs)).then(function(){closeCompra();som("concluir");toast(lanca?"Comprado · saída lançada em "+label(d.slice(0,7)):f==="cartao"?"Comprado no cartão"+(p>1?" em "+p+"x":""):"Marcado como comprado")}).catch(function(){}).then(function(){$("salvarD2").disabled=false});
 });
 $("desfazD2").addEventListener("click",function(){
   if(!desCompraEd||!db)return;var b=$("desfazD2");

@@ -397,12 +397,12 @@
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button type="button" class="btn sm" id="toastU">Desfazer</button></div>
 <div class="ov" id="ov9" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt9" style="max-width:560px">
-    <div class="avtop"><h2 id="dt9">Avisos</h2><button type="button" class="btn ghost sm" id="avLer">Marcar todas como lidas</button></div>
-    <p class="note" style="margin:0" id="avSub"></p>
-    <h3 class="cfh">Novas demandas</h3><div id="avNov" class="list"></div>
-    <h3 class="cfh">Pagamentos</h3><div id="avPag" class="list"></div>
-    <h3 class="cfh">Entregas</h3><div id="avDem" class="list"></div>
+    <div class="avtop"><h2 id="dt9">Avisos</h2><button type="button" class="btn ghost sm" id="avLer">Marcar todas como lidas</button>
+      <div class="avabas" role="tablist" aria-label="Grupos de avisos"><button type="button" class="avaba" role="tab" id="avAba-nov" data-aba="nov" aria-controls="avPn-nov" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M5.5 6.5 4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5l-1.5-6.5"/><path d="M12 3v7"/><path d="M8.5 6.5h7"/></svg><span class="avn">Novas demandas</span><span class="avc" id="avC-nov">0</span></button><button type="button" class="avaba" role="tab" id="avAba-pag" data-aba="pag" aria-controls="avPn-pag" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg><span class="avn">Pagamentos</span><span class="avc" id="avC-pag">0</span></button><button type="button" class="avaba" role="tab" id="avAba-dem" data-aba="dem" aria-controls="avPn-dem" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/><path d="m7.5 5.5 9 5"/></svg><span class="avn">Entregas</span><span class="avc" id="avC-dem">0</span></button></div></div>
     <div id="avBkpBox" hidden><h3 class="cfh">Backup</h3><div id="avBkp" class="list"></div></div>
+    <div class="avpn" id="avPn-nov" role="tabpanel" aria-labelledby="avAba-nov" hidden><div id="avNov" class="list"></div></div>
+    <div class="avpn" id="avPn-pag" role="tabpanel" aria-labelledby="avAba-pag" hidden><div id="avPag" class="list"></div></div>
+    <div class="avpn" id="avPn-dem" role="tabpanel" aria-labelledby="avAba-dem" hidden><div id="avDem" class="list"></div></div>
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc9">Fechar</button></div></div>
   </div>
 </div>

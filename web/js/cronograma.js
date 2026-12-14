@@ -181,6 +181,8 @@ function renderOrgHome(){
   if(!urg.length)ub.appendChild(el("div","vazio","Nada urgente por aqui. Boa!"));else listaAgrupada(ub,urg,true);
   var rb=$("oRev");rb.textContent="";$("oRevN").textContent=rev.length?plural(rev.length,"demanda","demandas"):"";
   if(!rev.length)rb.appendChild(el("div","vazio","Nada esperando o cliente."));else listaAgrupada(rb,rev,true);
+  $("oUrgN").textContent=urg.length?plural(urg.length,"demanda","demandas"):"";
+  oCarMostra(oCarPg);
   // clientes
   var cb=$("oClis");cb.textContent="";
   if(!clientes.length)cb.appendChild(el("div","vazio","Ainda não tem cliente aqui. Toca em “+ Novo cliente” pra começar!"));
@@ -192,6 +194,22 @@ function renderOrgHome(){
     var e=el("button","btn ghost sm","Editar");e.type="button";e.addEventListener("click",function(){openCli(c)});bt.appendChild(o);bt.appendChild(e);r.appendChild(b);r.appendChild(bt);cb.appendChild(r)});
   renderCal();
 }
+/* v1.5.1: Resumo, Demandas urgentes e Aguardando retorno dividem um quadro só; as setas do cabeçalho trocam o assunto.
+   O quadro aberto fica guardado no aparelho. */
+var oCarPg=+(localStorage.getItem("aurum-cro-quadro")||0)||0;
+function oCarMostra(i){
+  oCarPg=(i+3)%3;try{localStorage.setItem("aurum-cro-quadro",String(oCarPg))}catch(e){}
+  var tt=$("oCarT").children,lb=$("oCar").querySelector(".ocar-lbl").children,pts=$("oCar").querySelectorAll(".ocar-pts i");
+  for(var k=0;k<3;k++){tt[k].hidden=k!==oCarPg;lb[k].hidden=k!==oCarPg;pts[k].classList.toggle("on",k===oCarPg)}
+  [].forEach.call($("oCar").querySelectorAll(".ocar-pg"),function(pg){pg.hidden=+pg.dataset.pg!==oCarPg});
+}
+$("oCarP").addEventListener("click",function(){oCarMostra(oCarPg-1)});
+$("oCarN").addEventListener("click",function(){oCarMostra(oCarPg+1)});
+/* no celular também dá para deslizar o dedo para o lado */
+(function(){var x0=null,y0=0,q=$("oCar");
+  q.addEventListener("touchstart",function(e){if(e.touches.length!==1||e.target.closest(".ocar-h"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  q.addEventListener("touchend",function(e){if(x0===null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)oCarMostra(oCarPg+(dx<0?1:-1))},{passive:true});
+})();
 function renderCal(){
   var p=calMes.split("-").map(Number),y=p[0],m=p[1]-1;
   $("oCalT").textContent="Calendário · "+label(calMes);

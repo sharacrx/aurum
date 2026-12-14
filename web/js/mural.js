@@ -1,7 +1,8 @@
 /* Aurum · Mural de notas do Cronograma (v1.3)
    Post-its por mês: as notas de um mês não aparecem no mês seguinte (dá para levar uma nota adiante pelo menu).
    No computador é um mural livre (arraste as notas para onde quiser); no celular vira uma grade de duas colunas.
-   Clique direito (ou segure o dedo) abre o menu da nota: editar, cor, duplicar, fixar, levar para o próximo mês e excluir. */
+   Clique direito (ou segure o dedo) abre o menu da nota: editar, cor, duplicar, fixar, levar para o próximo mês e excluir.
+   v1.5.1: no celular, segurar a nota a "levanta"; soltando sem mexer abre o menu, e arrastando muda a nota de lugar na grade. */
 var muralNotas=[],muralCarregado=false,notasMigradas=false,notasCarregadas=false,muralEditando=null;
 /* o mural é redesenhado sempre que chega qualquer dado novo (inclusive a própria nota recém-criada).
    Ao redesenhar, a caixa de texto em edição sai da tela e o navegador avisa que ela "perdeu o foco":
@@ -18,7 +19,10 @@ function muralMes(){
   if(typeof perTipo!=="undefined"&&perTipo==="semana"&&perRef){var P=periodoOrg();r=P.ini.getMonth()===P.fim.getMonth()?P.ini:(t>=P.ini&&t<=P.fim?t:P.ini)}
   return r.getFullYear()+"-"+pad(r.getMonth()+1);
 }
-function notasDoMes(m){return muralNotas.filter(function(n){return n.mes===m}).sort(function(a,b){return (b.fixa?1:0)-(a.fixa?1:0)||(a.criadaEm||0)-(b.criadaEm||0)})}
+/* a ordem da grade do celular: notas fixadas primeiro; depois a ordem escolhida arrastando (campo "ordem");
+   notas que nunca foram arrastadas seguem a data de criação e as novas vão para o fim */
+function ordemNota(n){return typeof n.ordem==="number"?n.ordem:(n.criadaEm||0)}
+function notasDoMes(m){return muralNotas.filter(function(n){return n.mes===m}).sort(function(a,b){return (b.fixa?1:0)-(a.fixa?1:0)||ordemNota(a)-ordemNota(b)})}
 function muralCelular(){return window.matchMedia("(max-width:700px)").matches}
 
 /* as notas antigas (um texto só) viram a primeira nota do mês atual, uma vez */
@@ -56,8 +60,9 @@ function renderMural(){
       c.addEventListener("dblclick",function(){editaNota(n)});
       c.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();editaNota(n)}if(e.key==="Delete"){e.preventDefault();excluiNota(n)}});
       if(cel)c.addEventListener("click",function(){editaNota(n)});else ligaArrastoNota(c,n);
+      ligaToqueNota(c,n);
     }
-    ligaMenuCtx(c,function(){return {titulo:"Nota",itens:menuNota(n)}});
+    ligaMenuCtx(c,function(){return {titulo:"Nota",itens:menuNota(n)}},{semToque:muralEditando!==n.id});
     q.appendChild(c);
   });
   q.style.height=cel?"":Math.max(340,alt+16)+"px";
@@ -122,6 +127,59 @@ function ligaArrastoNota(c,n){
     }
     document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
   });
+}
+/* toque (celular e tablet): segurar ~0,4 s levanta a nota.
+   Soltar sem mexer abre o menu; mexer o dedo com a nota levantada leva a nota junto
+   (na grade do celular ela troca de lugar com as outras; no mural livre vai para onde o dedo soltar).
+   Antes o toque longo ficava com o Android (seleção de texto), que cancelava o toque e o menu nunca abria. */
+var NOTA_SEGURA_MS=400;
+function ligaToqueNota(c,n){
+  var tm=null,x0=0,y0=0,ergueu=false,moveu=false,pid=null,q=null,qr=null,r0=null,dx=0,dy=0;
+  function limpa(){clearTimeout(tm);tm=null;document.removeEventListener("pointermove",mv,true);document.removeEventListener("pointerup",fim,true);document.removeEventListener("pointercancel",cancela,true)}
+  function mv(e){
+    if(e.pointerId!==pid)return;
+    if(!ergueu){if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>10)limpa();return}
+    e.preventDefault();
+    if(!moveu&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)<6)return;
+    moveu=true;
+    if(q.classList.contains("grade")){
+      var irmaos=[].slice.call(q.querySelectorAll(".nota"));
+      irmaos.forEach(function(o){if(o===c)return;var r=o.getBoundingClientRect();
+        if(e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom){
+          var depois=irmaos.indexOf(o)>irmaos.indexOf(c);q.insertBefore(c,depois?o.nextSibling:o)}});
+    }else{
+      var lx=Math.max(0,Math.min(e.clientX-qr.left-dx,qr.width-r0.width)),ly=Math.max(0,e.clientY-qr.top-dy);
+      c.style.left=(lx/qr.width*100)+"%";c.style.top=ly+"px";
+    }
+  }
+  function solta(){c.classList.remove("erguida");if(q)q.classList.remove("arrastando");setTimeout(function(){delete c.dataset.toque},400)}
+  function cancela(e){if(e.pointerId!==pid)return;limpa();if(ergueu){ergueu=false;solta();if(moveu)renderMural()}}
+  function fim(e){
+    if(e.pointerId!==pid)return;limpa();if(!ergueu)return;ergueu=false;solta();
+    /* o clique que o navegador manda depois de soltar é ignorado (e a marca some logo, para o próximo toque funcionar) */
+    c.dataset.segurou="1";setTimeout(function(){delete c.dataset.segurou},500);
+    if(!moveu){abreMenuCtx(x0,y0,menuNota(n),"Nota");return}
+    if(q.classList.contains("grade"))gravaOrdemNotas([].map.call(q.querySelectorAll(".nota"),function(o){return o.dataset.id}));
+    else gravaNota(n,{x:Math.round(parseFloat(c.style.left)*10)/10,y:Math.round(parseFloat(c.style.top))}).catch(function(){});
+  }
+  c.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse"||!e.isPrimary)return;
+    limpa();x0=e.clientX;y0=e.clientY;pid=e.pointerId;ergueu=false;moveu=false;c.dataset.toque="1";
+    document.addEventListener("pointermove",mv,true);document.addEventListener("pointerup",fim,true);document.addEventListener("pointercancel",cancela,true);
+    tm=setTimeout(function(){tm=null;ergueu=true;q=$("oMuralQ");qr=q.getBoundingClientRect();r0=c.getBoundingClientRect();dx=x0-r0.left;dy=y0-r0.top;
+      c.classList.add("erguida");q.classList.add("arrastando");if(navigator.vibrate)try{navigator.vibrate(15)}catch(er){}},NOTA_SEGURA_MS);
+  });
+  /* com a nota levantada, o dedo arrasta a nota e não a tela */
+  c.addEventListener("touchmove",function(e){if(ergueu&&e.cancelable)e.preventDefault()},{passive:false});
+  c.addEventListener("pointerup",function(){if(!ergueu)setTimeout(function(){if(!ergueu)delete c.dataset.toque},400)});
+  /* o toque longo não vira clique (que abriria a edição) */
+  c.addEventListener("click",function(e){if(c.dataset.segurou){delete c.dataset.segurou;e.preventDefault();e.stopImmediatePropagation()}},true);
+}
+function gravaOrdemNotas(ids){
+  if(!db)return;var jobs=[];
+  ids.forEach(function(id,i){var n=muralNotas.find(function(x){return x.id===id});if(n&&n.ordem!==i){n.ordem=i;jobs.push(db.doc("mural/"+id).update({ordem:i}))}});
+  renderMural();
+  if(jobs.length)guard(Promise.all(jobs)).then(function(){toast("Ordem das notas salva")}).catch(function(){});
 }
 $("oMuralAdd").addEventListener("click",novaNota);
 /* o mural acompanha o período do Cronograma e muda de formato ao girar o celular */

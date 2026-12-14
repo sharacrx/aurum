@@ -1002,6 +1002,20 @@ body[data-area="fin"] #grpOrg,body[data-area="org"] #grpFin{display:none}
 .nota-tx:focus{outline:none}
 .nota.editando{cursor:text;box-shadow:0 0 0 2px var(--area),0 8px 18px rgba(47,44,42,.12)}
 #oMuralAdd{white-space:nowrap;flex:none}
+/* v1.5.1 · celular: segurar a nota abre o menu e, sem soltar, arrastar muda a nota de lugar.
+   Sem isso o Android selecionava o texto (e cancelava o toque) antes do menu aparecer. */
+.nota:not(.editando){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.nota.erguida{z-index:20!important;box-shadow:0 18px 34px rgba(47,44,42,.25);transform:scale(1.04)!important;transition:transform var(--dur-curta,120ms)}
+.mquadro.grade .nota.erguida{cursor:grabbing}
+.mquadro.arrastando{touch-action:none}
+/* v1.5.1 · Resumo, Urgentes e Aguardando retorno num quadro só, trocado pelas setas do cabeçalho */
+.ocar-h{align-items:center}
+.ocar-tt{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ocar-tt h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ocar-pts{display:flex;gap:5px}.ocar-pts i{width:6px;height:6px;border-radius:50%;background:var(--area-soft,var(--line))}.ocar-pts i.on{background:var(--area)}
+.ocar-lbl{flex:none;order:3;white-space:nowrap}
+.ocar-h > #oCarN{order:4}
+@media (max-width:700px){.ocar-h{flex-wrap:wrap}.ocar-h .ic.sm{width:40px;height:40px}.ocar-lbl{order:5;flex-basis:100%;text-align:center}}
 
 /* ===== v1.3 · Finanças: provento/resgate, Fechar o mês, Como rende, metas e Sugestões ===== */
 .seg.nat{margin-top:4px}
@@ -1312,9 +1326,15 @@ html[data-theme="dark"] body{--pl-ev:#c25a92}
   /* Cronograma: calendário grande à esquerda; semana, urgentes e clientes à direita */
   #oHome{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
   #oHome > *{grid-column:1/-1}
-  #oHome > section.card:last-of-type{grid-column:1;grid-row:4/span 2}
-  #oHome > .two:nth-of-type(2){grid-column:2;grid-row:4;grid-template-columns:1fr}
+  /* v1.5.1: o mural sobe para o espaço livre abaixo do calendário; o quadro com setas fica ao lado do calendário */
+  #oHome > section.card:last-of-type{grid-column:1;grid-row:4}
+  #oHome > .ocar{grid-column:2;grid-row:4}
+  #oHome > .mural{grid-column:1;grid-row:5}
   #oHome > .two:nth-of-type(4){grid-column:2;grid-row:5;grid-template-columns:1fr}
-  #oHome > .mural{grid-row:6}
-  #oHome > .two > *{min-width:0}
+  #oHome > .two > *,#oHome > .card{min-width:0}
+  /* o quadro com setas acompanha a altura do calendário (não empurra o mural para baixo); o que passar rola dentro dele */
+  #oHome > .ocar{height:0;min-height:100%;display:flex;flex-direction:column}
+  #oHome > .ocar .ocar-pg{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  /* com o mural mais estreito, as notas encolhem um pouco para não ficarem umas por cima das outras */
+  #oHome > .mural .mquadro.livre .nota{width:min(200px,22%)}
 }

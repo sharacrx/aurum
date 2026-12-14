@@ -28,8 +28,8 @@ const MANTER = Math.max(1, parseInt(opcao("manter", "30"), 10) || 30);
 const TESTE = process.env.AURUM_BACKUP_TESTE; // arquivo com dados simulados (só para os testes automáticos)
 const LOGIN = path.join(os.homedir(), ".aurum", "backup-login.json");
 
-const COLECOES = ["lancamentos", "carteira", "metas", "clientes", "demandas", "invest_hist", "ext_estado", "tags_cliente", "desejos", "desejos_listas", "mural"];
-const CONFIGS = ["contrato", "invest", "conta", "perfil", "categorias", "textos", "notas", "clickup", "trello", "avisos", "ordemClientes", "gamificacao"];
+const COLECOES = ["lancamentos", "carteira", "metas", "clientes", "demandas", "invest_hist", "ext_estado", "tags_cliente", "desejos", "desejos_listas", "mural", "eventos", "planner"];
+const CONFIGS = ["contrato", "invest", "conta", "perfil", "categorias", "textos", "notas", "clickup", "trello", "avisos", "ordemClientes", "gamificacao", "planner"];
 
 const pad = (n) => String(n).padStart(2, "0");
 function carimbo(d = new Date()) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()); }
@@ -72,7 +72,10 @@ export async function montaBackup(leitor) {
     avisosVistos: cfg.avisos.vistos && typeof cfg.avisos.vistos === "object" ? cfg.avisos.vistos : {},
     mural: col.mural,
     ordemClientes: Array.isArray(cfg.ordemClientes.ids) ? cfg.ordemClientes.ids : [],
-    gamificacao: cfg.gamificacao
+    gamificacao: cfg.gamificacao,
+    eventos: col.eventos,
+    planner: col.planner,
+    cfgPlanner: cfg.planner
   };
 }
 

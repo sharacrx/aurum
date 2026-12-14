@@ -47,6 +47,7 @@ claude.use("db").then(function(d){
   db.collection("carteira").onSnapshot(function(sn){carteira=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv();if(idxLido)atualizaIndices(false)},function(){});
   var idxLido=false;
   db.doc("config/indices").onSnapshot(function(sn){preparaIndices(sn.exists?(sn.data()||{}):{});var p=$("iIdx");if(p)delete p.dataset.erro;var pri=!idxLido;idxLido=true;renderInv();if(pri)atualizaIndices(false)},function(){});
+  if(typeof plAssina==="function")plAssina();
   db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});

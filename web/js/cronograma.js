@@ -91,7 +91,7 @@ function origemCli(c){
   return {o:c.origem||"aurum"};
 }
 function renderOrg(){
-  if(!$("oTabs"))return;if(!$("v-inicio").hidden)renderIni();cuSel();trSel();renderAlert();
+  if(!$("oTabs"))return;if(!$("v-inicio").hidden)renderIni();cuSel();trSel();renderAlert();if(typeof renderPlanner==="function")renderPlanner();
   var tb=$("oTabs");tb.textContent="";
   var h=el("button","stab",txt("v-organizacao|Apresentação","Apresentação"));h.type="button";h.setAttribute("aria-pressed",orgSel==="home");h.addEventListener("click",function(){orgSel="home";renderOrg()});tb.appendChild(h);
   cliList().filter(function(c){return c.ativo!==false||c.id===orgSel}).forEach(function(c){
@@ -169,6 +169,7 @@ function renderOrgHome(){
       var dt=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i),iso=isoD(dt),fer=(feriados(dt.getFullYear()))[iso];
       var box=el("div","dia"),dh=el("div","dh"+(iso===tIso?" hj":""),DSEM[i]+" "+pad(dt.getDate())+"/"+pad(dt.getMonth()+1)+(iso===tIso?" (hoje)":""));
       if(fer)dh.appendChild(el("span","chip med",fer.n));box.appendChild(dh);
+      if(typeof evDoDia==="function"){var evs=evDoDia(iso);if(evs.length){var evw=el("div","croev");evs.forEach(function(ev){evw.appendChild(chipEvento(ev,"cro"))});box.appendChild(evw)}(function(isoV){ligaMenuCtx(dh,function(){return menuDiaCal(isoV)})})(iso)}
       var L=(passado?noPer:meu).filter(function(d){return d.prazo===iso}),R=passado?[]:rev.filter(function(d){return d.prazo===iso});
       if(L.length)listaAgrupada(box,L,true);else box.appendChild(el("div","note",R.length?"Nada com você":"Sem entregas"));
       if(R.length)box.appendChild(el("div","note",plural(R.length,"aguardando retorno do cliente","aguardando retorno do cliente")));
@@ -207,6 +208,8 @@ function renderCal(){
     (function(isoV){nb.addEventListener("click",function(){openDem(null,null,isoV)})})(iso);
     b.appendChild(nb);
     if(fer)b.appendChild(el("span","fn",fer.n));
+    /* eventos do Planner (v1.4): aparecem em todos os calendários; clique direito no dia cria um evento */
+    if(typeof evDoDia==="function"){evDoDia(iso).forEach(function(ev){b.appendChild(chipEvento(ev,"cro"))});(function(isoV){ligaMenuCtx(b,function(){return menuDiaCal(isoV)})})(iso)}
     var porCli={};ds.forEach(function(d){(porCli[d.clienteId]=porCli[d.clienteId]||[]).push(d)});
     Object.keys(porCli).forEach(function(cid){
       var c=cliPorId(cid),L=porCli[cid],mk=el("button","mk");mk.type="button";

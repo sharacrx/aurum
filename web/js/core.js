@@ -145,7 +145,7 @@ function year(){
 
 /* ---------- áreas, avisos e financiamento ---------- */
 var conta={},cfg={},finVis="ano",cxView="obra",finAno=new Date().getFullYear();
-var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao","desejos"];
+var VIEWS=["inicio","receitas","investimentos","financiamento","organizacao","planner","desejos"];
 var ultimaOrg="organizacao";
 var MES3=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 var ultimaFin="receitas";
@@ -155,7 +155,7 @@ function marcaBnav(){var a=document.body.dataset.area;["bnIni","bnFin","bnOrg"].
 function route(){
   var h=(location.hash||"").replace("#","");if(VIEWS.indexOf(h)<0)h="inicio";
   VIEWS.forEach(function(v){$("v-"+v).hidden=(v!==h);var t=$("tab-"+v);if(t)t.setAttribute("aria-current",v===h?"page":"false")});
-  document.body.dataset.view=h;document.body.dataset.area=h==="inicio"?"ini":(h==="organizacao"||h==="desejos")?"org":"fin";if(document.body.dataset.area==="fin")ultimaFin=h;if(document.body.dataset.area==="org")ultimaOrg=h;if(h==="desejos"&&typeof renderDesejos==="function")renderDesejos();marcaBnav();if(h==="inicio"){renderIni();if(typeof reinicia==="function")reinicia()}if(typeof renderAlert==="function")renderAlert();
+  document.body.dataset.view=h;document.body.dataset.area=h==="inicio"?"ini":(h==="organizacao"||h==="planner"||h==="desejos")?"org":"fin";if(document.body.dataset.area==="fin")ultimaFin=h;if(document.body.dataset.area==="org")ultimaOrg=h;if(h==="desejos"&&typeof renderDesejos==="function")renderDesejos();if(h==="planner"&&typeof renderPlanner==="function")renderPlanner();marcaBnav();if(h==="inicio"){renderIni();if(typeof reinicia==="function")reinicia()}if(typeof renderAlert==="function")renderAlert();
 }
 VIEWS.forEach(function(v){if($("tab-"+v))$("tab-"+v).addEventListener("click",function(){location.hash=v;route()})});
 window.addEventListener("hashchange",route);

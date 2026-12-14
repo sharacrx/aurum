@@ -24,6 +24,7 @@
     </div>
     <div class="grp" id="grpOrg">
       <button class="tab" id="tab-organizacao" type="button">Cronograma</button>
+      <button class="tab" id="tab-planner" type="button">Planner</button>
       <button class="tab" id="tab-desejos" type="button">Lista de desejos</button>
     </div>
   </nav>
@@ -474,6 +475,26 @@
   </form>
 </div>
 
+<div class="view" id="v-planner" hidden>
+  <h2 class="vt sr">Planner</h2>
+  <div id="plBox"></div>
+</div>
+
+<div class="ov" id="ovEv" hidden>
+  <form class="dlg" id="evForm" role="dialog" aria-modal="true" aria-labelledby="evTit" autocomplete="off">
+    <h2 id="evTit">Novo evento</h2>
+    <label class="f" for="evNome">Evento<input id="evNome" maxlength="120" placeholder="ex.: Aniversário da Ana"></label>
+    <div class="f2">
+      <label class="f" for="evData">Data<input id="evData" type="date"></label>
+      <label class="f" for="evRep">Repetir<select id="evRep"><option value="nao">Não repete</option><option value="semana">Toda semana</option><option value="mes">Todo mês</option><option value="ano">Todo ano</option></select></label>
+    </div>
+    <label class="f" for="evAte" id="evAteL" hidden>Até (opcional)<input id="evAte" type="date"></label>
+    <button type="button" class="evimp" id="evImp" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20.0,6.0 25.6,13.3 34.3,16.4 29.0,23.9 28.8,33.1 20.0,30.5 11.2,33.1 11.0,23.9 5.7,16.4 14.4,13.3" stroke-width="4.5" stroke-linejoin="round"/></svg>Importante</button>
+    <div class="err" id="evErr" role="alert"></div>
+    <div class="acts"><button type="button" class="btn danger" id="evDel" hidden>Excluir evento</button><div class="r"><button type="button" class="btn ghost" id="evCanc">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div>
+  </form>
+</div>
+
 <div class="view" id="v-desejos" hidden>
   <div class="top">
     <h2 class="vt sr">Lista de desejos</h2>
@@ -715,6 +736,7 @@
 <script src="js/previsao-busca.js"></script>
 <script src="js/clientes-recap.js"></script>
 <script src="js/desejos.js"></script>
+<script src="js/planner.js"></script>
 <script src="js/conquistas.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>

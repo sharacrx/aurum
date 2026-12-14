@@ -242,7 +242,7 @@ function plFeriados(y){try{return typeof feriados==="function"?feriados(y):{}}ca
 function plLista(docId,campo,titulo,itens,ph,msg){
   var w=el("div","plchk");w.appendChild(el("h3",null,titulo));var ul=el("ul");
   itens.forEach(function(it,i){var li=el("li"+"");var lb=el("label");var cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
-    cb.addEventListener("change",function(){var L=itens.slice();L[i]=Object.assign({},it,{ok:cb.checked});var p={};p[campo]=L;plGrava(docId,p,cb.checked?"Meta concluída":"Meta reaberta")});
+    cb.addEventListener("change",function(){var L=itens.slice();L[i]=Object.assign({},it,{ok:cb.checked});var p={};p[campo]=L;if(cb.checked)som("concluir");plGrava(docId,p,cb.checked?"Meta concluída":"Meta reaberta")});
     lb.appendChild(cb);lb.appendChild(el("span",it.ok?"ok":null,it.t));li.appendChild(lb);
     li.appendChild(plBtn("plx","×",function(){var L=itens.slice();L.splice(i,1);var p={};p[campo]=L;plGrava(docId,p,"Removida")},"Remover "+it.t));ul.appendChild(li)});
   w.appendChild(ul);
@@ -450,7 +450,7 @@ function plChecklist(w,iso,B,bl,i){
       ie.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var px=w.querySelectorAll("input.plchk-ed")[j+1]||w.querySelector("input.plchk-novo");if(px)px.focus()}else teclas(e)});
       li.appendChild(ie)}
     else{var lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
-      cb.addEventListener("change",function(){var N=B.slice(),L=I.slice();L[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:L});plGravaBlocos(iso,N)});
+      cb.addEventListener("change",function(){var N=B.slice(),L=I.slice();L[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:L});if(cb.checked)som("concluir");plGravaBlocos(iso,N)});
       var tx=el("span",it.ok?"ok":null,it.t);tx.addEventListener("dblclick",function(e){e.preventDefault();plEdChk[chave]=1;plNovaNota=chave+"i"+j;renderPlanner();plFocaNovo()});
       lb.appendChild(cb);lb.appendChild(tx);li.appendChild(lb)}
     li.appendChild(plBtn("plx","×",function(){var N=B.slice(),L=I.slice();L.splice(j,1);N[i]=Object.assign({},bl,{itens:L});if(ed)plNovaNota=chave+"c";plGravaBlocos(iso,N)},"Remover "+it.t));ul.appendChild(li)});

@@ -88,7 +88,7 @@ function duplicaLanc(d){
 function menuDem(d){
   if(d.cu)return {titulo:d.titulo,itens:[{t:"Abrir no "+(d.src||"ClickUp"),fn:function(){if(/^https:\/\//.test(d.url||""))window.open(d.url,"_blank","noopener")}}]};
   var I=[{t:"Editar",fn:function(){openDem(d)}}];
-  if(d.status!=="entregue")I.push({t:"Marcar como entregue",fn:function(){guard(db.doc("demandas/"+d.id).update({status:"entregue"})).then(function(){toast("Demanda entregue")}).catch(function(){})}});
+  if(d.status!=="entregue")I.push({t:"Marcar como entregue",fn:function(){guard(db.doc("demandas/"+d.id).update({status:"entregue"})).then(function(){som("concluir");toast("Demanda entregue")}).catch(function(){})}});
   else I.push({t:"Voltar para a fazer",fn:function(){guard(db.doc("demandas/"+d.id).update({status:"a_fazer"})).then(function(){toast("Demanda reaberta")}).catch(function(){})}});
   I.push({t:d.prioridade==="urgente"?"Tirar urgência":"Marcar como urgente",fn:function(){guard(db.doc("demandas/"+d.id).update({prioridade:d.prioridade==="urgente"?"normal":"urgente"})).then(function(){toast("Prioridade atualizada")}).catch(function(){})}});
   I.push({sep:true},{t:"Excluir",perigo:true,fn:function(){excluir([{path:"demandas/"+d.id,data:sem(d)}],"Demanda “"+d.titulo+"” excluída").catch(function(){})}});

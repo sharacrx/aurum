@@ -216,7 +216,7 @@ function marcosMeta(g,pc){
 }
 var celebraTm=null;
 function celebra(txt){
-  var c=$("celebra");if(!c)return;c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
+  var c=$("celebra");if(!c)return;som("conquista");c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
   clearTimeout(celebraTm);c.hidden=false;void c.offsetWidth;c.classList.add("on");
   celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},3800);
 }
@@ -294,9 +294,13 @@ function naoLido(t){return function(x){return !avLido(avKey(x,t))}}
 function avNovoNoSino(k){return (avVistos[k]||0)>avAbertoAte}
 /* avisos ficam no sino por até 3 dias depois que chegam; depois somem sozinhos (o lançamento ou a demanda continua no app) */
 var AV_DIAS=3,avSalvaTm=null;
+/* "Atenção" quando um prazo passa com o app aberto (não toca nos primeiros segundos, enquanto os dados chegam,
+   nem logo depois de outro som, como o da demanda nova que já chega atrasada) */
+var AV_T0=Date.now(),avSomTm=null;
+function somAtraso(k){if(!/:[va]$/.test(k)||Date.now()-AV_T0<10000||document.hidden)return;clearTimeout(avSomTm);avSomTm=setTimeout(function(){if(Date.now()-somUltimo>1500)som("atencao")},1200)}
 function avChegou(x,t){
   var k=avKey(x,t);
-  if(!avVistos[k]){avVistos[k]=Date.now();clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
+  if(!avVistos[k]){avVistos[k]=Date.now();somAtraso(k);clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
   return avVistos[k];
 }
 function avSalva(){
@@ -502,7 +506,7 @@ function isoHoje(){var t=today();return t.getFullYear()+"-"+String(t.getMonth()+
 function toggle(d){
   if(!db)return;if(!d||!d.id){aviso("Não foi possível identificar este lançamento. Recarregue a página.");return}
   var novo=d.status==="pago"?"pendente":"pago";
-  guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
+  guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){if(novo==="pago")som("pago");toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
 }
 
 var natSel=null;
@@ -756,5 +760,5 @@ $("formFm").addEventListener("submit",function(ev){
   var J=[].filter.call($("fmL").querySelectorAll(".fmr"),function(r){return r.querySelector(".fmk").checked}).map(function(r){return {id:r.dataset.id,em:r.querySelector(".fmdt").value}});
   if(J.some(function(j){return !/^\d{4}-\d{2}-\d{2}$/.test(j.em)})){$("errFm").textContent="Confira as datas.";return}
   $("salvarFm").disabled=true;
-  guard(Promise.all(J.map(function(j){return db.doc("lancamentos/"+j.id).update({status:"pago",pagoEm:j.em})}))).then(function(){fechaFm();toast(plural(J.length,"lançamento marcado","lançamentos marcados"))}).catch(function(){}).then(function(){$("salvarFm").disabled=false});
+  guard(Promise.all(J.map(function(j){return db.doc("lancamentos/"+j.id).update({status:"pago",pagoEm:j.em})}))).then(function(){fechaFm();som("pago");toast(plural(J.length,"lançamento marcado","lançamentos marcados"))}).catch(function(){}).then(function(){$("salvarFm").disabled=false});
 });

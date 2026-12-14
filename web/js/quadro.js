@@ -12,7 +12,7 @@ function aplicaEstados(L){
   });
 }
 function moverDem(d,st){
-  if(!db)return;if(d.status===st)return;
+  if(!db)return;if(d.status===st)return;if(st==="entregue")som("concluir");
   if(d.cu){var e=extEst[d.id]||{},o={status:st===d.srcStatus?"":st,origem:st===d.srcStatus?"":d.srcStatus,tags:e.tags||[]};
     extEst[d.id]=o;renderOrg();guard(db.doc("ext_estado/"+d.id).set(o)).catch(function(){});return}
   guard(db.doc("demandas/"+d.id).update({status:st})).catch(function(){});

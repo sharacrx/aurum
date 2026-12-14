@@ -157,7 +157,7 @@ var toastFn=null,toastTm=null;
 function toast(t,b){
   var el=$("toast"),undo=typeof b==="function"?b:null,erro=b==="erro";
   clearTimeout(toastTm);toastFn=undo;$("toastT").textContent=t;$("toastU").hidden=!undo;
-  el.className="toast"+(erro?" erro":"");el.hidden=false;void el.offsetWidth;el.classList.add("on");
+  el.className="toast"+(erro?" erro":"");el.hidden=false;if(typeof somDoToast==="function")somDoToast(erro);void el.offsetWidth;el.classList.add("on");
   toastTm=setTimeout(fechaToast,undo?8000:3200);
 }
 function fechaToast(){var el=$("toast");el.classList.remove("on");toastFn=null;setTimeout(function(){if(!el.classList.contains("on"))el.hidden=true},280)}

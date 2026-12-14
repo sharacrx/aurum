@@ -1,5 +1,5 @@
 """Testes do app instalado em modo de teste (Firebase e APIs simulados)."""
-import json, threading, http.server, functools, os, sys
+import re, json, threading, http.server, functools, os, sys
 from playwright.sync_api import sync_playwright
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST=os.path.join(RAIZ,'dist-teste')
@@ -599,6 +599,55 @@ with sync_playwright() as p:
             ok(pg.evaluate("document.body.dataset.view")=='receitas' and pg.evaluate("mes")==pg.evaluate("initialMes()"),'pc: cartão Finanças abre Receitas no mês atual')
             pg.evaluate("irPara('inicio')");pg.click('#pOrg');pg.wait_for_timeout(300)
             ok(pg.evaluate("document.body.dataset.view")=='organizacao' and pg.evaluate("perTipo")=='semana','pc: cartão Organização abre o Cronograma de hoje')
+            # ===== v1.5.0: otimizações =====
+            # 1) só a tela aberta é redesenhada; a escondida fica pendente e se atualiza ao abrir
+            pg.evaluate("irPara('inicio')");pg.wait_for_timeout(300)
+            pg.evaluate("docs.push(vinculaGrupo({id:'tt-tela',tipo:'entrada',descricao:'Teste tela aberta',valor:10,categoria:'Freela',mes:initialMes(),dia:1,status:'pendente'}));mes=initialMes();render()")
+            pend=pg.evaluate("Object.keys(TELAS_PENDENTES)")
+            ok('Teste tela aberta' not in pg.evaluate("document.getElementById('v-receitas').innerText") and 'renderRec' in pend and 'renderFin' in pend and 'renderInv' in pend,'pc: dado novo não redesenha as telas escondidas '+str(pend))
+            pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
+            ok('Teste tela aberta' in pg.inner_text('#v-receitas') and 'renderRec' not in pg.evaluate("Object.keys(TELAS_PENDENTES)"),'pc: ao abrir a tela ela se atualiza na hora')
+            pg.evaluate("location.hash='financiamento'");pg.wait_for_timeout(400)
+            ok('renderFin' not in pg.evaluate("Object.keys(TELAS_PENDENTES)"),'pc: voltar/avançar (só o endereço muda) também atualiza a tela pendente')
+            pg.evaluate("docs=docs.filter(function(d){return d.id!=='tt-tela'});irPara('inicio');render()")
+            ok(pg.evaluate("TELAS_PENDENTES.renderOrg")!=None and pg.evaluate("document.getElementById('avBtn')")!=None,'pc: Cronograma escondido fica pendente (sino continua em dia)')
+            # 2) sincronização automática leve: trocar de janela rapidinho não reconecta; voltar depois de um tempo fora reconecta
+            r0=pg.evaluate("globalThis.__redeFs||0")
+            pg.evaluate("window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))");pg.wait_for_timeout(500)
+            ok(pg.evaluate("globalThis.__redeFs||0")==r0,'pc: trocar de janela rapidinho não refaz a conexão')
+            pg.evaluate("window.AURUM_SINC_FORA_MS=0;window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))");pg.wait_for_timeout(800)
+            ok(pg.evaluate("globalThis.__redeFs||0")>r0,'pc: voltar ao app depois de um tempo fora refaz a conexão')
+            pg.evaluate("delete window.AURUM_SINC_FORA_MS")
+            ok('2*60*1000' not in open(os.path.join(RAIZ,'web','js','nativo.js'),encoding='utf8').read(),'pc: sem sincronização repetida a cada 2 minutos')
+            # 3) atalhos do ícone (Android) abrem a janela certa
+            pg.evaluate("window.dispatchEvent(new CustomEvent('aurum-atalho',{detail:'aurum://novo-lancamento'}))");pg.wait_for_timeout(400)
+            ok(pg.is_visible('#ov') and pg.evaluate("document.body.dataset.view")=='receitas','pc: atalho "Novo lançamento" abre o lançamento')
+            pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+            pg.evaluate("window.dispatchEvent(new CustomEvent('aurum-atalho',{detail:'aurum://nova-demanda'}))");pg.wait_for_timeout(400)
+            ok(pg.is_visible('#ov6') and pg.evaluate("document.body.dataset.view")=='organizacao','pc: atalho "Nova demanda" abre a demanda')
+            pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+            pg.evaluate("window.dispatchEvent(new CustomEvent('aurum-atalho',{detail:'aurum://planner-hoje'}))");pg.wait_for_timeout(400)
+            ok(pg.evaluate("[document.body.dataset.view,plPag,plMes===today().getMonth(),/^s\\d+$/.test(plSub)]")==['planner','meses',True,True],'pc: atalho "Planner de hoje" abre a semana de hoje')
+            A=open(os.path.join(RAIZ,'android','app','src','main','res','xml','shortcuts.xml'),encoding='utf8').read();M=open(os.path.join(RAIZ,'android','app','src','main','AndroidManifest.xml'),encoding='utf8').read()
+            ok(len(re.findall(r'<shortcut\s',A))==3 and all(x in A for x in ['aurum://novo-lancamento','aurum://nova-demanda','aurum://planner-hoje']) and '@xml/shortcuts' in M,'android: 3 atalhos no ícone ligados ao app')
+            pk=json.load(open(os.path.join(RAIZ,'package.json'),encoding='utf8'))
+            ok(pk['aurum']['nativoMinimo']==pk['version'],'android: nativoMinimo sobe junto (o celular pede o APK novo com os atalhos)')
+            # 4) telas largas: listas e gráficos lado a lado
+            pg.set_viewport_size({'width':1600,'height':900});pg.evaluate("mes=initialMes();irPara('receitas')");pg.wait_for_timeout(400)
+            bx=pg.evaluate("[document.querySelector('#recMes > .cols').getBoundingClientRect(),document.querySelector('#recMes > .two').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
+            ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4,'pc largo: Entradas/Saídas à esquerda e gráficos à direita '+str(bx))
+            pg.evaluate("irPara('organizacao')");pg.wait_for_timeout(400)
+            bx=pg.evaluate("[document.getElementById('oCal').closest('section').getBoundingClientRect(),document.querySelector('#oHome > .two').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
+            ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4 and bx[0][2]>600,'pc largo: calendário grande ao lado do resumo da semana '+str(bx))
+            ok(pg.evaluate("document.documentElement.scrollWidth")<=1600,'pc largo: nada vaza para o lado')
+            pg.screenshot(path=os.path.join(RAIZ,'testes','tela-pc-largo.png'))
+            pg.set_viewport_size({'width':1280,'height':860});pg.evaluate("irPara('inicio')");pg.wait_for_timeout(300)
+            bx=pg.evaluate("(function(){irPara('receitas');var a=document.querySelector('#recMes > .cols').getBoundingClientRect(),b=document.querySelector('#recMes > .two').getBoundingClientRect();irPara('inicio');return b.top>a.bottom-1})()")
+            ok(bx,'pc 1280: continua uma coluna como antes')
+            # 5) Windows lembra tamanho e posição da janela, sem lembrar se estava escondida
+            R=open(os.path.join(RAIZ,'src-tauri','src','lib.rs'),encoding='utf8').read();C=open(os.path.join(RAIZ,'src-tauri','Cargo.toml'),encoding='utf8').read()
+            ok('tauri-plugin-window-state' in C and 'StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED' in R and 'VISIBLE' not in R and 'guarda_janela(janela.app_handle())' in R,'pc: janela lembra tamanho e posição (e continua começando escondida com o Windows)')
+            pg.evaluate("plPag='abertura';plSub='abertura';plMes=today().getMonth();irPara('organizacao')");pg.wait_for_timeout(300)
             # sincronizar
             r0=pg.evaluate("globalThis.__redeFs||0");pg.click('#sincBtn');pg.wait_for_timeout(800)
             ok(pg.evaluate("globalThis.__redeFs||0")>=r0+2 and 'Sincronizado' in pg.inner_text('#toast'),'pc: botão sincronizar refaz a conexão e confirma')
@@ -729,6 +778,22 @@ with sync_playwright() as p:
                 aa=pp.split(':');pg.evaluate("(a)=>{plPag=a[0];if(a[1])plSub=a[1];renderPlanner()}",aa);pg.wait_for_timeout(250)
                 ok(pg.evaluate("document.documentElement.scrollWidth")<=360,'cel 360: Planner › '+pp+' cabe na tela')
             pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-planner.png'),full_page=True)
+            # v1.5.0: áreas de toque de pelo menos 36 px no Planner e no Cronograma
+            PEQ="(function(){return [].filter.call(document.querySelectorAll('#v-planner button,#v-planner input,#v-organizacao button'),function(e){var b=e.getBoundingClientRect();return b.width>0&&b.height>0&&!e.closest('[hidden]')&&(b.height<36||b.width<30)}).map(function(e){var b=e.getBoundingClientRect();return e.className+' '+Math.round(b.width)+'x'+Math.round(b.height)})})()"
+            for pp in ['abertura','pixels','leitura','meses:abertura','meses:s2','meses:resumo']:
+                aa=pp.split(':');pg.evaluate("(a)=>{plPag=a[0];if(a[1])plSub=a[1];renderPlanner()}",aa);pg.wait_for_timeout(250)
+                pq=pg.evaluate(PEQ);ok(not pq,'cel 360: Planner › '+pp+' sem botão pequeno demais '+str(pq[:4]))
+            pg.evaluate("plPag='abertura';renderPlanner()");pg.wait_for_timeout(200)
+            ok(pg.evaluate("document.querySelectorAll('.plmesb').length")==12 and pg.evaluate("document.querySelectorAll('.plmini-d').length")==0,'cel 360: calendário do ano vira 12 blocos de mês')
+            pg.click('.plmesb >> nth=2');pg.wait_for_timeout(300)
+            ok(pg.evaluate("[plPag,plMes,plSub]")==['meses',2,'abertura'],'cel 360: tocar no bloco abre o mês')
+            pg.evaluate("plPag='pixels';plAno=today().getFullYear();renderPlanner()");pg.wait_for_timeout(300)
+            rl=pg.evaluate("(function(){var r=document.querySelector('.plpix-rol'),c=document.querySelector('.plpix-c:not(.nao)').getBoundingClientRect();return [r.scrollWidth>r.clientWidth,Math.round(c.width),Math.round(c.height),document.documentElement.scrollWidth]})()")
+            ok(rl[0] and rl[1]>=34 and rl[2]>=34 and rl[3]<=360,'cel 360: Ano em Pixels com quadradinhos de 36 px que deslizam para o lado '+str(rl))
+            pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-pixels.png'))
+            pg.evaluate("irPara('organizacao')");pg.wait_for_timeout(400)
+            pq=pg.evaluate(PEQ);ok(not pq,'cel 360: Cronograma sem botão pequeno demais '+str(pq[:4]))
+            pg.evaluate("irPara('planner')");pg.wait_for_timeout(300)
             pg.evaluate("abreEvento(null,'')");pg.wait_for_timeout(300)
             larg=pg.evaluate("(function(){var d=document.querySelector('#ovEv .dlg').getBoundingClientRect();return [Math.round(d.left),Math.round(d.right)]})()")
             ok(larg[0]>=0 and larg[1]<=360,'cel 360: janela de evento cabe na tela '+str(larg))

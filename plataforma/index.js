@@ -530,6 +530,21 @@ async function voltarAndroid() {
   });
 }
 
+/* ---------- atalhos ao segurar o ícone (Android, v1.5.0) ----------
+   O Android abre o app com um endereço aurum://novo-lancamento (ou nova-demanda, planner-hoje).
+   Aqui ele é guardado e avisado às telas, que abrem a janela certa (web/js/nativo.js). */
+function avisaAtalho(url) {
+  if (!url || !/^aurum:\/\//.test(url)) return;
+  window.AURUM_ATALHO = url;
+  try { window.dispatchEvent(new CustomEvent("aurum-atalho", { detail: url })); } catch (e) { }
+}
+async function atalhosAndroid() {
+  if (!CAP) return;
+  const { App } = await import("@capacitor/app");
+  App.addListener("appUrlOpen", (e) => avisaAtalho(e && e.url));
+  try { const r = await App.getLaunchUrl(); if (r && r.url) avisaAtalho(r.url); } catch (e) { }
+}
+
 /* ---------- abrir links no navegador do sistema ---------- */
 const abreJanela = window.open.bind(window); // guardado antes que o app troque window.open
 async function abrir(url) {
@@ -599,6 +614,7 @@ window.AurumNativo = {
 
 document.addEventListener("DOMContentLoaded", async () => {
   voltarAndroid();
+  atalhosAndroid();
   if (CAP) { try { const { CapacitorUpdater } = await import("@capgo/capacitor-updater"); await CapacitorUpdater.notifyAppReady(); } catch (e) { } }
   setTimeout(() => procurarAtualizacao(false), 8000);
 });

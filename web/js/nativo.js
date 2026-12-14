@@ -246,8 +246,10 @@ var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cu
 })();
 
 /* ===== Sincronizar entre celular e computador =====
-   Automático: ao voltar para o app (janela aberta de novo, app trazido para frente),
-   quando a internet volta, e a cada 5 minutos com o app aberto.
+   O Firebase já atualiza sozinho, em tempo real, enquanto o app está aberto. Por isso (v1.5.0)
+   a reconexão completa só acontece quando a internet volta e quando você volta ao app depois
+   de pelo menos 5 minutos fora (no celular a conexão pode ter "dormido" nesse tempo).
+   Trocar de janela rapidinho no PC não reconecta nada. Sem repetição a cada 2 minutos.
    Manual: o botão de setas no topo, ao lado do olho. */
 (function(){
   var N=window.AurumNativo,b=$("sincBtn");if(!b||!N||!N.sincronizar)return;b.hidden=false;
@@ -288,9 +290,29 @@ var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cu
     var _cfB=cfAba;cfAba=function(w){_cfB(w);if(w==="app")pintaEstado()};
   }
   b.addEventListener("click",function(){rodar(true)});
-  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")rodar(false)});
-  window.addEventListener("focus",function(){rodar(false)});
+  var foraDesde=0;
+  function saiu(){if(!foraDesde)foraDesde=Date.now()}
+  function voltou(){var f=foraDesde;foraDesde=0;if(f&&Date.now()-f>=(typeof window.AURUM_SINC_FORA_MS==="number"?window.AURUM_SINC_FORA_MS:5*60*1000))rodar(false)}
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")voltou();else saiu()});
+  window.addEventListener("blur",saiu);
+  window.addEventListener("focus",voltou);
   window.addEventListener("online",function(){auto=0;rodar(false)});
-  setInterval(function(){if(document.visibilityState==="visible")rodar(false)},2*60*1000);
   window.AurumSincronizar=rodar;
+})();
+
+/* ===== Atalhos ao segurar o ícone do Aurum no Android (v1.5.0) =====
+   aurum://novo-lancamento · aurum://nova-demanda · aurum://planner-hoje */
+(function(){
+  var feito=null;
+  function abre(url){
+    if(!url||url===feito)return;feito=url;window.AURUM_ATALHO=null;
+    var q=String(url).replace(/^aurum:\/\//,"").replace(/[\/?#].*$/,"");
+    [].forEach.call(document.querySelectorAll(".ov"),function(o){o.hidden=true});
+    if(q==="novo-lancamento"){irPara("receitas");openDlg(null,false,null,"saida")}
+    else if(q==="nova-demanda"){irPara("organizacao");openDem(null,null,"")}
+    else if(q==="planner-hoje"){abreSemana(isoD(today()))}
+    setTimeout(function(){feito=null},1500);
+  }
+  window.addEventListener("aurum-atalho",function(e){abre(e.detail)});
+  if(window.AURUM_ATALHO)setTimeout(function(){abre(window.AURUM_ATALHO)},0);
 })();

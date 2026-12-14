@@ -4,4 +4,10 @@
     <string name="title_activity_main">Aurum</string>
     <string name="package_name">app.aurum.financas</string>
     <string name="custom_url_scheme">app.aurum.financas</string>
+    <string name="atalho_lanc_curto">Novo lançamento</string>
+    <string name="atalho_lanc_longo">Novo lançamento</string>
+    <string name="atalho_dem_curto">Nova demanda</string>
+    <string name="atalho_dem_longo">Nova demanda</string>
+    <string name="atalho_pl_curto">Planner de hoje</string>
+    <string name="atalho_pl_longo">Planner de hoje</string>
 </resources>

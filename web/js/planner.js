@@ -235,7 +235,7 @@ function plMini(m){
 function plLista(docId,campo,titulo,itens,ph,msg){
   var w=el("div","plchk");w.appendChild(el("h3",null,titulo));var ul=el("ul");
   itens.forEach(function(it,i){var li=el("li"+"");var lb=el("label");var cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
-    cb.addEventListener("change",function(){var L=itens.slice();L[i]=Object.assign({},it,{ok:cb.checked});var p={};p[campo]=L;plGrava(docId,p,cb.checked?"Meta concluída":"Meta reaberta")});
+    cb.addEventListener("change",function(){var L=itens.slice();L[i]=Object.assign({},it,{ok:cb.checked});var p={};p[campo]=L;if(cb.checked)som("concluir");plGrava(docId,p,cb.checked?"Meta concluída":"Meta reaberta")});
     lb.appendChild(cb);lb.appendChild(el("span",it.ok?"ok":null,it.t));li.appendChild(lb);
     li.appendChild(plBtn("plx","×",function(){var L=itens.slice();L.splice(i,1);var p={};p[campo]=L;plGrava(docId,p,"Removida")},"Remover "+it.t));ul.appendChild(li)});
   w.appendChild(ul);
@@ -401,7 +401,7 @@ function plBloco(iso,B,bl,i){
   var rm=plBtn("plx plbl-x","×",function(){var N=B.slice();N.splice(i,1);plGravaBlocos(iso,N,"Removido")},bl.tipo==="check"?"Remover checklist":"Remover anotação");
   if(bl.tipo==="check"){
     var ul=el("ul");(bl.itens||[]).forEach(function(it,j){var li=el("li"),lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
-      cb.addEventListener("change",function(){var N=B.slice(),I=(bl.itens||[]).slice();I[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:I});plGravaBlocos(iso,N)});
+      cb.addEventListener("change",function(){var N=B.slice(),I=(bl.itens||[]).slice();I[j]=Object.assign({},it,{ok:cb.checked});N[i]=Object.assign({},bl,{itens:I});if(cb.checked)som("concluir");plGravaBlocos(iso,N)});
       lb.appendChild(cb);lb.appendChild(el("span",it.ok?"ok":null,it.t));li.appendChild(lb);
       li.appendChild(plBtn("plx","×",function(){var N=B.slice(),I=(bl.itens||[]).slice();I.splice(j,1);N[i]=Object.assign({},bl,{itens:I});plGravaBlocos(iso,N)},"Remover "+it.t));ul.appendChild(li)});
     w.appendChild(ul);

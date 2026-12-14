@@ -205,6 +205,22 @@ body[data-area="org"] #grpFin{display:none}
 .avi.lido{opacity:.55}
 .avi .lt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:6px}
 .avtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 0;padding:20px 20px 10px;border-bottom:1px solid var(--line)}
+/* abas do sino: só o ícone (o nome do grupo fica no subtítulo da lista); cabem lado a lado em 360 px */
+.avabas{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:4px}
+.avaba[hidden]{display:none}
+.avaba{position:relative;display:flex;align-items:center;justify-content:center;padding:9px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.avaba svg{width:22px;height:22px}
+.avaba:hover{color:var(--area-deep);border-color:var(--area-mid)}
+.avaba[aria-selected="true"]{background:var(--area-deep);border-color:var(--area-deep);color:var(--card)}
+.avaba .avc{position:absolute;top:4px;right:6px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--line);color:var(--ink);font-size:11px;font-weight:700;line-height:18px}
+.avaba .avc.novo{background:var(--area-mid);color:var(--card)}
+.avaba[aria-selected="true"] .avc{background:var(--card);color:var(--area-deep)}
+.avaba .avc[hidden]{display:none}
+/* o título recebe o foco ao abrir (leitor de tela), mas sem moldura */
+#dt9:focus,#dt9:focus-visible{outline:none}
+.avpn[hidden]{display:none}
+.avpn{padding-top:4px}
+.avpn > .cfh{margin:4px 0 2px}
 .avi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .avi:first-child{border-top:0}
 .avi .q{display:block;font-size:12px;color:var(--muted)}

@@ -175,7 +175,7 @@ function chegouEm(ms){var d=difDiasAv(new Date(ms),today());return d<=0?"chegou 
 function difDiasAv(a,b){return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/86400000)}
 function renderAvisos(){
   var Lp=avPagSino(),Ld=avDemSino(),Ln=avNovasSino(),Lb=avBackupSino(),nl=Lp.filter(naoLido("p")).length+Ld.filter(naoLido("d")).length+Ln.filter(novaNaoLida).length+Lb.filter(novaNaoLida).length;
-  var bb=$("avBkp");bb.textContent="";$("avBkpBox").hidden=!Lb.length;
+  var bb=$("avBkp");bb.textContent="";$("avAba-bkp").hidden=!Lb.length;
   Lb.forEach(function(x){var lido=avLido(x.k),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,"Hora do backup do mês"));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q",perfil.ultimoBackup?"último: "+brD(perfil.ultimoBackup):"nenhum backup ainda"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm","Baixar backup agora");b.type="button";b.addEventListener("click",function(){baixarBackup().then(function(ok){if(ok)toast("Backup baixado")})});r.appendChild(b);bb.appendChild(r)});
@@ -184,7 +184,6 @@ function renderAvisos(){
     t.appendChild(el("span","q",x.d.prazo?"entrega "+brD(x.d.prazo)+" · "+quando(nDias(x.d.prazo)):"sem prazo"));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm","Abrir no "+(x.d.src||"ClickUp"));b.type="button";b.addEventListener("click",function(){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")});r.appendChild(b);bn.appendChild(r)});
   $("avLer").disabled=!nl;$("avLer").textContent=nl?"Marcar todas como lidas ("+nl+")":"Tudo lido";
-  $("avSub").textContent="Os mais novos ficam no topo de cada grupo. Cada aviso some sozinho 3 dias depois de chegar (o lançamento ou a entrega continua no app). Pagamentos que vencem em até "+plural(diasAviso("diasPag",7),"dia","dias")+" e entregas em até "+plural(diasAviso("diasDem",2),"dia","dias")+". Ajuste em Configurações.";
   var bp=$("avPag");bp.textContent="";if(!Lp.length)bp.appendChild(el("div","vazio","Nenhum pagamento apertando. Tranquilo!"));
   Lp.forEach(function(x){var lido=avLido(avKey(x,"p")),r=el("div","avi"+(lido?" lido":"")),t=el("div");t.appendChild(el("span",null,curto(x.d)+(typeof x.d.valor==="number"?" · "+money(x.d.valor):" · valor a informar")));if(lido)t.appendChild(el("span","lt","lido"));
     t.appendChild(el("span","q"+(x.n<0?" late":""),fdate(x.d)+" · "+quandoVence(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
@@ -194,11 +193,30 @@ function renderAvisos(){
     t.appendChild(el("span","q"+(x.n<0?" late":""),brD(x.d.prazo)+" · "+quando(x.n)));t.appendChild(el("span","q",chegouEm(x.em)));r.appendChild(t);
     var b=el("button","btn ghost sm",x.d.cu?"Abrir no "+(x.d.src||"ClickUp"):"Abrir");b.type="button";
     b.addEventListener("click",function(){if(x.d.cu){if(/^https:\/\//.test(x.d.url||""))window.open(x.d.url,"_blank","noopener")}else{$("ov9").hidden=true;openDem(x.d)}});r.appendChild(b);bd.appendChild(r)});
+  avContaAba("nov",Ln.length,Ln.filter(novaNaoLida).length);avContaAba("pag",Lp.length,Lp.filter(naoLido("p")).length);avContaAba("dem",Ld.length,Ld.filter(naoLido("d")).length);avContaAba("bkp",Lb.length,Lb.filter(novaNaoLida).length);
+  if(!avAba||(avAba==="bkp"&&!Lb.length))avAba=avAbaInicial(Ln,Lp,Ld,Lb);avMostraAba(avAba);
 }
+/* abas do sino: cada grupo numa aba só com ícone (o nome aparece como subtítulo da lista); o backup é um grupo como os outros; o número mostra quantos avisos há (em destaque quando há não lidos) */
+var avAba=null,AV_ABAS=["nov","pag","dem","bkp"];
+function avContaAba(k,tot,nl){var c=$("avC-"+k);c.textContent=tot;c.hidden=!tot;c.classList.toggle("novo",nl>0);
+  $("avAba-"+k).setAttribute("aria-label",$("avAba-"+k).dataset.nome+(tot?", "+plural(tot,"aviso","avisos")+(nl?", "+nl+" não lido"+(nl>1?"s":""):""):", nenhum aviso"))}
+/* ao abrir, vai para o primeiro grupo com aviso não lido; se não houver, o primeiro com algum aviso; senão, Pagamentos */
+function avAbaInicial(Ln,Lp,Ld,Lb){
+  var G=[["nov",Ln,novaNaoLida],["pag",Lp,naoLido("p")],["dem",Ld,naoLido("d")],["bkp",Lb,novaNaoLida]];
+  for(var i=0;i<G.length;i++)if(G[i][1].some(G[i][2]))return G[i][0];
+  for(i=0;i<G.length;i++)if(G[i][1].length)return G[i][0];
+  return "pag";
+}
+function avMostraAba(k){avAba=k;AV_ABAS.forEach(function(a){var on=a===k;$("avAba-"+a).setAttribute("aria-selected",on?"true":"false");$("avAba-"+a).tabIndex=on?0:-1;$("avPn-"+a).hidden=!on})}
+document.querySelectorAll(".avaba").forEach(function(b){
+  b.addEventListener("click",function(){avMostraAba(b.dataset.aba);$("ov9").querySelector(".dlg").scrollTop=0});
+  b.addEventListener("keydown",function(e){var L=AV_ABAS.filter(function(a){return !$("avAba-"+a).hidden}),i=L.indexOf(b.dataset.aba);
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();var n=L[(i+(e.key==="ArrowRight"?1:L.length-1))%L.length];avMostraAba(n);$("avAba-"+n).focus()}});
+});
 /* abrir o painel zera o número do sino (os avisos continuam marcados como novos até "Marcar todas como lidas");
    o painel sempre abre no topo, com os mais novos à vista */
 $("avBtn").addEventListener("click",function(){
-  renderAvisos();$("ov9").hidden=false;var dl=$("ov9").querySelector(".dlg");dl.scrollTop=0;$("ov9").scrollTop=0;
+  avAba=null;renderAvisos();$("ov9").hidden=false;var dl=$("ov9").querySelector(".dlg");dl.scrollTop=0;$("ov9").scrollTop=0;
   var t=$("dt9");t.setAttribute("tabindex","-1");try{t.focus({preventScroll:true})}catch(e){t.focus()}
   avAbertoAte=Date.now();renderAlert();if(db)db.doc("config/avisos").set({abertoAte:avAbertoAte},{merge:true}).catch(function(){});
 });

@@ -204,7 +204,22 @@ function plAbertura(pg){
   [["longo","Longo prazo"],["curto","Curto prazo"]].forEach(function(x){gm.appendChild(plLista("ano-"+plAno,"metas_"+x[0],x[1],(A["metas_"+x[0]]||[]),"Nova meta","Meta salva"))});
   mt.appendChild(gm);pg.appendChild(mt);
 }
+/* celular (v1.5.0): os dias do calendário do ano ficavam pequenos demais para o dedo.
+   No celular cada mês vira um bloco grande que abre o mês no Planejamento. */
+function plCelular(){return window.matchMedia("(max-width:700px)").matches}
+try{window.matchMedia("(max-width:700px)").addEventListener("change",function(){renderPlanner()})}catch(e){}
+function plMesBloco(m){
+  var t=today(),ini=plIso(plAno,m,1),fim=plIso(plAno,m,plDim(plAno,m)),n=0,imp=false;
+  for(var d=1;d<=plDim(plAno,m);d++){var evs=evDoDia(plIso(plAno,m,d));n+=evs.length;if(evs.some(function(e){return e.imp}))imp=true}
+  var atual=t.getFullYear()===plAno&&t.getMonth()===m;
+  var b=plBtn("plmesb"+(atual?" hoje":"")+(n?" ev":""),null,function(){plMes=m;plPag="meses";plSub="abertura";renderPlanner();window.scrollTo(0,0)},"Abrir "+MESES[m]+(n?": "+plural(n,"evento","eventos"):""));
+  b.appendChild(el("b",null,MESES[m]));
+  var sub=el("small",null,n?plural(n,"evento","eventos"):"sem eventos");if(imp){var e=el("span","plmesb-imp","★");e.setAttribute("aria-hidden","true");sub.appendChild(e)}
+  b.appendChild(sub);b.dataset.ini=ini;b.dataset.fim=fim;
+  return b;
+}
 function plMini(m){
+  if(plCelular())return plMesBloco(m);
   var c=el("div","plmini"),tIso=isoD(today());
   var tb=plBtn("plmini-t",MESES[m],function(){plMes=m;plPag="meses";plSub="abertura";renderPlanner();window.scrollTo(0,0)},"Abrir "+MESES[m]);c.appendChild(tb);
   var g=el("div","plmini-g");PL_SEM1.forEach(function(l){g.appendChild(el("span","plmini-h",l))});
@@ -245,7 +260,9 @@ function plPixels(pg){
         if(hid&&cor[hid])b.style.background=cor[hid];
         var hn=H.filter(function(h){return h.id===hid})[0];b.setAttribute("aria-label",d+" de "+MESES[m]+(hn?": "+hn.nome:": sem cor"));g.appendChild(b)})((m+1)+"-"+d,plIso(plAno,m,d),d,m);
     }}
-  w.appendChild(g);
+  /* celular: a grade fica com quadradinhos maiores e desliza para o lado; abre no mês atual */
+  var rol=el("div","plpix-rol");rol.appendChild(g);w.appendChild(rol);
+  if(plCelular()&&plAno===today().getFullYear())setTimeout(function(){var mc=today().getMonth();if(mc>5)rol.scrollLeft=rol.scrollWidth},0);
   var lg=el("div","plleg");lg.appendChild(el("h3",null,"Legenda"));
   H.forEach(function(h,i){var r=el("div","plleg-i"+(h.id===plHumorSel?" sel":""));
     var sw=plBtn("plleg-c",null,function(){plHumorSel=h.id;renderPlanner()},"Pintar com "+h.nome);sw.style.background=h.cor;sw.setAttribute("aria-pressed",String(h.id===plHumorSel));r.appendChild(sw);

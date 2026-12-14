@@ -6,6 +6,19 @@ use tauri::{
     Manager, WindowEvent,
 };
 
+/// v1.5.0: o Aurum lembra o tamanho e a posição da janela (e se estava maximizada).
+/// A visibilidade fica de fora, para "abrir junto com o Windows" continuar começando escondido.
+#[cfg(desktop)]
+fn estado_janela() -> tauri_plugin_window_state::StateFlags {
+    use tauri_plugin_window_state::StateFlags;
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+#[cfg(desktop)]
+fn guarda_janela(app: &tauri::AppHandle) {
+    use tauri_plugin_window_state::AppHandleExt;
+    let _ = app.save_window_state(estado_janela());
+}
+
 fn mostrar(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -27,7 +40,8 @@ pub fn run() {
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 Some(vec!["--oculto"]),
             ))
-            .plugin(tauri_plugin_updater::Builder::new().build());
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(estado_janela()).build());
     }
 
     builder
@@ -50,7 +64,11 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id.as_ref() {
                     "abrir" => mostrar(app),
-                    "sair" => app.exit(0),
+                    "sair" => {
+                        #[cfg(desktop)]
+                        guarda_janela(app);
+                        app.exit(0)
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, ev| {
@@ -72,6 +90,8 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = ev {
                 // fechar = esconder (o Aurum continua perto do relógio para avisar dos prazos)
                 api.prevent_close();
+                #[cfg(desktop)]
+                guarda_janela(janela.app_handle());
                 let _ = janela.hide();
             }
         })

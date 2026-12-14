@@ -42,6 +42,9 @@ pub fn run() {
             ))
             .plugin(tauri_plugin_updater::Builder::new().build())
             .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(estado_janela()).build());
+        // v1.6.0: a janela não tem mais a barra padrão do Windows; os botões ficam na barra do app.
+        // Este complemento devolve o menu de layouts do Windows 11 ao botão maximizar (id "janMax").
+        builder = builder.plugin(tauri_plugin_snap_layout::init().button_id("janMax").build());
     }
 
     builder

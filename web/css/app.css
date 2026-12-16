@@ -1368,3 +1368,53 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
   /* com o mural mais estreito, as notas encolhem um pouco para não ficarem umas por cima das outras */
   #oHome > .mural .mquadro.livre .nota{width:min(200px,22%)}
 }
+
+/* ===== Investimentos por mês e ano (v1.7.0) ===== */
+.iperio.so{background:transparent;padding:0}
+.iperio.so .note{display:none}
+.iperio .pernav b{min-width:9em}
+.iflow{display:grid;gap:8px}
+.fr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.6em;align-items:center;gap:8px;font-size:14px}
+.fr > span{color:var(--muted)}
+.fr b{font-weight:600;text-align:right;white-space:nowrap}
+.fr .t{height:22px;background:var(--line);border-radius:6px;position:relative;overflow:hidden}
+.fr .t i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--area);transition:left var(--dur-lenta) var(--ease-saida),width var(--dur-lenta) var(--ease-saida)}
+.fr.ap .t i{background:var(--area-pop)}.fr.rs .t i,.fr.rd.neg .t i{background:var(--bad)}.fr.rd .t i{background:var(--good)}
+.fr.est .t i{background:repeating-linear-gradient(135deg,var(--warn) 0 5px,transparent 5px 9px);outline:1px solid var(--warn)}
+.icallout{background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.icallout b{color:var(--warn)}
+.chip.est{background:var(--warn-soft);color:var(--warn)}
+.icr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.icr:nth-child(2){border-top:0}
+.icr .n,.icr .s{font-weight:600}.icr .s{text-align:right;white-space:nowrap}
+.icr .d{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.ich{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:190px;padding-top:12px}
+.icol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:0;background:none;padding:0;gap:4px;border-radius:6px;min-width:0}
+.icol i{display:block;width:100%;max-width:34px;background:var(--area);border-radius:5px 5px 2px 2px;transition:height var(--dur-lenta) var(--ease-saida)}
+.icol.est i{background:repeating-linear-gradient(135deg,var(--area) 0 5px,color-mix(in srgb,var(--area) 30%,transparent) 5px 9px)}
+.icol.sel i{outline:3px solid var(--area-pop);outline-offset:1px}
+.icol span{font-size:11px;color:var(--muted)}
+.icol:disabled{cursor:default}
+.irh{font-size:13px;color:var(--muted);margin-top:14px}
+.irend{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:70px;margin-top:6px;position:relative}
+.irend::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.irend > div{position:relative}
+.irend i{position:absolute;left:15%;right:15%;border-radius:3px;background:var(--area-pop);outline:1px solid var(--area)}
+.irend .neg i{background:var(--bad);outline-color:var(--bad)}
+.irend .est i{background:repeating-linear-gradient(135deg,var(--area-pop) 0 4px,transparent 4px 7px)}
+.ileg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.ileg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--area)}
+.ileg .e::before{background:repeating-linear-gradient(135deg,var(--area) 0 3px,transparent 3px 5px);outline:1px solid var(--area)}
+.ileg .g::before{background:var(--area-pop);outline:1px solid var(--area)}.ileg .b::before{background:var(--bad)}
+.itab{overflow-x:auto}
+.itab table{width:100%;border-collapse:collapse;font-size:14px}
+.itab th,.itab td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.itab th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
+.itab th:first-child,.itab td:first-child{text-align:left}
+.itab tr.itot td{font-weight:700;border-top:2px solid var(--area)}
+.itab tr.go{cursor:pointer}
+@media (hover:hover){.itab tr.go:hover td{background:var(--area-tint)}}
+.itab td.neg{color:var(--bad)}
+.itab .icu,#iPer .note.icu{display:none}
+.itab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:3px;vertical-align:1px}
+@media (max-width:600px){.itab table{font-size:13px}.itab th,.itab td{padding:7px 3px}.itab .ilg{display:none}.itab .icu,#iPer .note.icu{display:inline}.fr{grid-template-columns:6.6em minmax(0,1fr) auto}}

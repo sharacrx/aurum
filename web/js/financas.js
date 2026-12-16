@@ -143,7 +143,7 @@ function renderInv(){
   TIPOS.slice(0,3).concat(["Sem tipo"]).forEach(function(k){
     if(!tp[k])return;var h=el("div","hbar");h.appendChild(el("span",null,k));var t=el("div","t"),f=el("i");f.style.width=(tp[k]/tt*100)+"%";t.appendChild(f);h.appendChild(t);
     h.appendChild(el("span","amt",money(tp[k])+" · "+PCT.format(tp[k]/tt)));tb.appendChild(h);
-  });
+  });  if(typeof renderInvPer==="function")renderInvPer();
 }
 function openAtivo(x){
   ativoEd=x||null;$("err3").textContent="";$("dt3").textContent=x?"Editar investimento":"Novo investimento";

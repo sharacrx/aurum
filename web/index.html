@@ -157,6 +157,10 @@
     <button class="btn" id="addAtivo" type="button">+ Investimento</button>
   </div>
   <p class="note idxst" id="iIdx" hidden></p>
+  <div class="perio iperio so" id="iPerio"><div class="perseg" role="group" aria-label="Como ver os investimentos"><button type="button" id="iVTudo" aria-pressed="true">Tudo</button><button type="button" id="iVMes" aria-pressed="false">Mês</button><button type="button" id="iVAno" aria-pressed="false">Ano</button></div>
+    <div class="pernav" id="iPerNav" hidden><button type="button" class="ic sm" id="iPerP" aria-label="Período anterior">‹</button><b id="iPerM" aria-live="polite"></b><button type="button" class="ic sm" id="iPerN" aria-label="Próximo período">›</button></div>
+    <span class="note" id="iPerS"></span></div>
+  <div id="iPer" class="view" hidden></div>
   <div id="iGeral" class="view">
   <section class="hero eq4" aria-label="Resumo dos investimentos">
     <div class="card big"><div class="lbl">Saldo atual</div><div class="val" id="iSaldo"></div><div class="note" id="iSaldoN"></div></div>
@@ -734,6 +738,7 @@
 <script src="js/menu-contexto.js"></script>
 <script src="js/financas.js"></script>
 <script src="js/indices.js"></script>
+<script src="js/invest-periodo.js"></script>
 <script src="js/sugestoes.js"></script>
 <script src="js/feriados-estados.js"></script>
 <script src="js/cronograma.js"></script>

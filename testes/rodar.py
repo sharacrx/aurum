@@ -50,6 +50,13 @@ def rota(route):
         return route.fulfill(status=200,body=json.dumps(body),content_type='application/json',headers={'access-control-allow-origin':'*'})
     return route.continue_()
 
+INV_FAKE="""(function(){window._invBk=[docs,hist,cinv,carteira];
+  cinv={saldoInicial:1000};hist={'2026-01':1110,'2026-03':1330};carteira=[];
+  var L=function(id,tipo,cat,v,mes,extra){return Object.assign({id:id,tipo:tipo,categoria:cat,valor:v,mes:mes,dia:5,status:'pago',descricao:'x'},extra||{})};
+  docs=[L('t1','saida','Investimento',100,'2026-01'),L('t2','entrada','Investimentos',20,'2026-01',{natureza:'provento'}),L('t3','saida','Investimento',100,'2026-02'),
+        L('t4','saida','Investimento',100,'2026-03'),L('t5','entrada','Investimentos',50,'2026-03',{natureza:'resgate'}),L('t6','saida','Investimento',999,'2026-03',{status:'pendente'})];
+  invPerMes=null;invPerAno=2026;renderInv();})()"""
+INV_VOLTA="(function(){var b=window._invBk;docs=b[0];hist=b[1];cinv=b[2];carteira=b[3];invModo='tudo';invPerMes=null;invPerAno=null;renderInv()})()"
 with sync_playwright() as p:
     b=p.chromium.launch()
     for vp,nome in [((1280,860),'pc'),((390,844),'cel')]:
@@ -334,6 +341,34 @@ with sync_playwright() as p:
             ok(not pg.is_disabled('#iS0b'),'pc: botão salvar do saldo de 2025 liga ao digitar')
             pg.click('#iS0b');pg.wait_for_timeout(800)
             ok(pg.evaluate("cinv.saldoInicial")==12345.67 and 'Salvo' in pg.inner_text('#iS0n'),'pc: saldo de 2025 salvo com confirmação → '+pg.inner_text('#iS0n'))
+            # v1.7.0 · Investimentos por mês e ano
+            ok(pg.get_attribute('#iVTudo','aria-pressed')=='true' and pg.is_visible('#iGeral') and not pg.is_visible('#iPer') and not pg.is_visible('#iPerNav'),'pc: Investimentos abre na visão Tudo, como antes')
+            pg.evaluate(INV_FAKE)
+            sr=pg.evaluate("(function(){var M=invSerie().M;return ['2026-01','2026-02','2026-03'].map(function(k){var d=M[k];return [Math.round(d.ini*100)/100,Math.round(d.fim*100)/100,d.ap,d.rs,d.prov,Math.round(d.rd*100)/100,d.estRd,d.estSaldo]})})()")
+            ok(sr[0]==[1000,1110,100,0,20,10,False,False],'pc: mês com saldo atualizado: rendimento = final − inicial − aportes + resgates (provento e pendente fora) '+str(sr[0]))
+            ok(sr[1]==[1110,1245,100,0,0,35,True,True] and sr[2]==[1245,1330,100,50,0,35,True,False],'pc: mês sem atualização: rendimento dividido igualmente e marcado como estimado '+str(sr[1:]))
+            ok(pg.evaluate("invSerie().M['2026-04']")is None,'pc: depois do último saldo guardado não inventa meses')
+            pg.click('#iVMes');pg.wait_for_timeout(300)
+            ok(not pg.is_visible('#iGeral') and pg.is_visible('#iPer') and pg.inner_text('#iPerM')=='Março 2026','pc: visão Mês abre no último mês com dados → '+pg.inner_text('#iPerM'))
+            ok(pg.is_disabled('#iPerN'),'pc: não avança para meses sem dados')
+            pg.click('#iPerP');pg.wait_for_timeout(200)
+            t=pg.inner_text('#iPer')
+            ok(pg.inner_text('#iPerM')=='Fevereiro 2026' and 'Rendimento estimado' in t and 'fevereiro' in t and 'estimado' in pg.inner_text('#iPerS').lower(),'pc: fevereiro sem atualização mostra o aviso de estimado')
+            ok(money_ok(pg.inner_text('#iPer .hero .big .val'),1245) and money_ok(pg.inner_text('#iPer .hero .card:nth-child(4) .val'),35),'pc: cartões do mês com saldo e rendimento')
+            pg.click('#iPerP');pg.wait_for_timeout(200)
+            t=pg.inner_text('#iPer')
+            ok('Rendimento estimado' not in t and 'Proventos do mês' in t and 'Sem investimento ligado' in t and pg.is_disabled('#iPerP'),'pc: janeiro com saldo informado, proventos explicados, sem voltar antes do começo')
+            pg.click('#iVAno');pg.wait_for_timeout(300)
+            ok(pg.inner_text('#iPerM')=='2026' and pg.locator('#iPer .itab tbody tr.go').count()==3 and pg.locator('#iPer .icol').count()==12 and pg.locator('#iPer .icol.est').count()==1,'pc: visão Ano com 12 barras, 3 meses na tabela e 1 saldo estimado')
+            ok(money_ok(pg.inner_text('#iPer .hero .card:nth-child(4) .val'),80) and '31/12/2025' in pg.inner_text('#iPer .hero'),'pc: rendimento do ano comparado com 31/12/2025')
+            pg.click('#iPer .icol >> nth=1');pg.wait_for_timeout(300)
+            ok(pg.get_attribute('#iVMes','aria-pressed')=='true' and pg.inner_text('#iPerM')=='Fevereiro 2026','pc: tocar numa barra do ano abre o mês')
+            pg.click('#iVAno');pg.wait_for_timeout(200);pg.click('#iPer .itab tbody tr.go >> nth=0');pg.wait_for_timeout(300)
+            ok(pg.inner_text('#iPerM')=='Janeiro 2026','pc: tocar numa linha da tabela abre o mês')
+            pg.click('#iVAno');pg.wait_for_timeout(300);pg.screenshot(path=os.path.join(RAIZ,'testes','tela-invest-ano.png'),full_page=True)
+            pg.click('#iVTudo');pg.wait_for_timeout(200)
+            ok(pg.is_visible('#iGeral') and not pg.is_visible('#iPer'),'pc: voltar para Tudo mostra a tela de sempre')
+            pg.evaluate(INV_VOLTA)
             # integração: aporte ligado a um investimento muda o saldo; editar e excluir corrigem
             pg.click('#addAtivo');pg.fill('#aNome','Caixinha Nubank');pg.fill('#aSaldo','1.000,00');pg.fill('#aData','2026-11-01');pg.click('#salvar3');pg.wait_for_timeout(900)
             pg.evaluate("irPara('receitas')");pg.wait_for_timeout(300)
@@ -873,6 +908,13 @@ with sync_playwright() as p:
                 pg.keyboard.press('Escape');pg.wait_for_timeout(250)
                 pg.evaluate("[].forEach.call(document.querySelectorAll('.ov'),function(o){o.hidden=true})")
             ok(pg.evaluate("document.documentElement.scrollWidth")<=360,'cel 360: nada vaza para o lado')
+            pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(400);pg.evaluate(INV_FAKE)
+            for vv in ['Mes','Ano']:
+                pg.click('#iV'+vv);pg.wait_for_timeout(400)
+                cab=pg.evaluate("(function(){var t=document.querySelector('#iPer .itab');return [document.documentElement.scrollWidth,t?t.scrollWidth-t.clientWidth:0]})()")
+                ok(cab[0]<=360 and cab[1]<=0,'cel 360: Investimentos › '+vv+' cabe na tela, tabela sem rolar para o lado '+str(cab))
+                pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-invest-'+vv.lower()+'.png'),full_page=True)
+            pg.evaluate(INV_VOLTA)
             pg.evaluate("irPara('desejos')");pg.wait_for_timeout(500)
             ok(pg.evaluate("document.documentElement.scrollWidth")<=360,'cel 360: lista de desejos cabe na tela')
             pg.screenshot(path=os.path.join(RAIZ,'testes','tela-cel-desejos.png'),full_page=True)

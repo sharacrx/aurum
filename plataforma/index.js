@@ -528,7 +528,7 @@ async function voltarAndroid() {
   const { App } = await import("@capacitor/app");
   App.addListener("backButton", () => {
     const abertos = [...document.querySelectorAll(".ov")].filter((o) => !o.hidden);
-    if (abertos.length) { const f = abertos[abertos.length - 1].querySelector("[id^=canc],button.ghost"); if (f) f.click(); else abertos[abertos.length - 1].hidden = true; return; }
+    if (abertos.length) { const d = abertos[abertos.length - 1], f = d.querySelector("[id^=canc]") || d.querySelector("button.ghost"); if (f) f.click(); else abertos[abertos.length - 1].hidden = true; return; }
     if ((location.hash || "#inicio") !== "#inicio") { location.hash = "inicio"; return; }
     App.minimizeApp();
   });

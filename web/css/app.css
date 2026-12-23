@@ -1516,3 +1516,19 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .plbarra::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--area-soft)}
 .plbarra::-webkit-slider-thumb{-webkit-appearance:none;width:var(--pega,80px);height:12px;border-radius:6px;background:var(--area);border:0}
 .plbarra:focus-visible{outline:2px solid var(--area-deep);outline-offset:0;border-radius:8px}
+/* painel de conquistas */
+.cnqv{display:grid;place-items:center;padding:0;color:var(--area-deep)}.cnqv svg{width:18px;height:18px}
+.gcnq>.head h2{flex:1}
+.cqd{max-width:560px}.cqh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cqd .gbar{margin:8px 0 0}
+.cqn{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.cqn form{display:flex;flex-direction:column;gap:8px;margin-top:12px}.cqn form[hidden]{display:none}
+.cqu{list-style:none;margin:0;padding:0}
+.cql{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cql:last-child{border-bottom:0}
+.cql .cnqi{width:36px;height:36px;flex:none;font-size:14px}.cql .cnqi svg{width:22px;height:22px}.cql.ok .cnqi{border:0;background:var(--g,var(--area))}
+.cqt{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.cqt b{font-weight:600}.cqt .gbar{height:8px;margin:6px 0 4px}
+.cqa{display:flex;align-items:center;gap:4px;flex:none}
+#cqL .cfh{margin:16px 0 4px}
+.gcnq>.head{flex-wrap:nowrap}.gcnq>.head .note{text-align:right}.gcnq>.head .cnqv{flex:none}
+/* no celular a comemoração sobe quando há um balão embaixo, para não cobrir o Desfazer */
+@media (max-width:700px){body:has(#toast.on) .celebra{bottom:calc(148px + var(--sa-bottom))}}

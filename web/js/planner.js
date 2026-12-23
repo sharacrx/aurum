@@ -540,6 +540,6 @@ function plResumo(c,y,m){
 function plAssina(){
   if(!db)return;
   db.collection("eventos").onSnapshot(function(sn){eventos=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});evCache=null;renderPlanner();if(typeof renderCal==="function")renderCal()},function(){});
-  db.collection("planner").onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()||{}});plDocs=o;plLido=true;renderPlanner()},function(){});
+  db.collection("planner").onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()||{}});plDocs=o;plLido=true;renderPlanner();cqPlannerMudou()},function(){});
   db.doc("config/planner").onSnapshot(function(sn){plCfg=sn.exists?(sn.data()||{}):{};renderPlanner()},function(){});
 }

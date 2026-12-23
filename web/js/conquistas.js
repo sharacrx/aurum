@@ -70,18 +70,19 @@ var CONQUISTAS=[
   {id:"backup",nome:"Primeiro backup",area:"geral",t:function(){return !!(perfil&&perfil.ultimoBackup)}},
   {id:"desafio",nome:"Primeiro desafio cumprido",area:"geral",t:function(){return mesesGam().some(desafioCumprido)}}
 ];
-function conqLiberada(c){return !!(gam.conq&&gam.conq[c.id])}
+function conqData(c){return c.minha?c.feita:(gam.conq||{})[c.id]}
+function conqLiberada(c){return !!conqData(c)}
 
 /* estrelas: 5 por hábito cumprido (em cada mês com lançamentos), 10 por conquista, 15 por desafio cumprido */
 function estrelas(){
   var e=0;mesesGam().forEach(function(m){e+=habitos(m).filter(function(h){return h.ok}).length*5;if(gamOn("gamDesafio")&&desafioCumprido(m))e+=15});
-  e+=CONQUISTAS.filter(conqLiberada).length*10;
+  e+=cqTodas().filter(conqLiberada).length*10;
   var n=Math.floor(e/EST_NIVEL)+1;return {e:e,nivel:n,nome:NIVEIS[Math.min(n,NIVEIS.length)-1],falta:n*EST_NIVEL-e};
 }
 /* confere conquistas novas: grava a data e comemora (na primeira leitura, só registra sem festa) */
 var gamConfTm=null,GAM_T0=Date.now();
 function confereConquistas(){
-  if(!db||!gamLido||!ready)return;
+  if(!db||!gamLido||!ready)return;cqConfere(gam.iniciado&&Date.now()-GAM_T0>8000);
   var novas=CONQUISTAS.filter(function(c){return !conqLiberada(c)&&c.t()});if(!novas.length&&gam.iniciado)return;
   var C=Object.assign({},gam.conq||{}),h=isoHoje();novas.forEach(function(c){C[c.id]=h});
   /* nos primeiros segundos os dados ainda estão chegando: só registra, sem festa */
@@ -109,19 +110,19 @@ function renderGam(){
     $("gDesB").style.width=Math.min(100,Math.max(0,p.pct*100))+"%";$("gDesB").parentNode.classList.toggle("menor",!!p.menor);$("gDesB").parentNode.classList.toggle("passou",!!p.menor&&!p.ok);
     $("gDesN").textContent=p.tx+" · vale 15 estrelas"}
   // conquistas
-  cnqRender("ini",CONQUISTAS,$("gCnq"),$("gCnqL"),$("gCnqN"),$("gCnqP"),$("gCnqX"));
-  cnqRender("inv",CONQUISTAS.filter(function(c){return c.area==="inv"}),$("iCnq"),$("iCnqL"),$("iCnqN"),$("iCnqP"),$("iCnqX"));
+  cnqRender("ini",cqTodas(),$("gCnq"),$("gCnqL"),$("gCnqN"),$("gCnqP"),$("gCnqX"));
+  cnqRender("inv",cqTodas().filter(function(c){return c.area==="inv"}),$("iCnq"),$("iCnqL"),$("iCnqN"),$("iCnqP"),$("iCnqX"));
 }
 function porPagina(){return window.innerWidth<=700?3:6}
 function cnqRender(k,L,card,box,nota,bp,bx){
   if(!card)return;card.hidden=!gamOn("gamEstrelas");if(card.hidden)return;
   /* liberadas primeiro (mais recentes antes), depois as que faltam */
-  var lib=L.filter(conqLiberada).sort(function(a,b){return String(gam.conq[b.id]).localeCompare(String(gam.conq[a.id]))}),fal=L.filter(function(c){return !conqLiberada(c)}),T=lib.concat(fal);
+  var lib=L.filter(conqLiberada).sort(function(a,b){return String(conqData(b)).localeCompare(String(conqData(a)))}),fal=L.filter(function(c){return !conqLiberada(c)}),T=lib.concat(fal);
   var pp=porPagina(),pags=Math.max(1,Math.ceil(T.length/pp));cnqPag[k]=Math.min(cnqPag[k],pags-1);var i0=cnqPag[k]*pp;
   nota.textContent=lib.length+" de "+L.length+" · mostrando "+(i0+1)+" a "+Math.min(T.length,i0+pp);
   box.textContent="";T.slice(i0,i0+pp).forEach(function(c){var ok=conqLiberada(c),d=el("div","cnq"+(ok?" ok":""));
     var ic=el("span","cnqi");if(ok)ic.appendChild(estrelaSvg());else ic.textContent="?";d.appendChild(ic);d.appendChild(el("span","cnqn",c.nome));
-    d.title=ok?c.nome+": liberada em "+brD(gam.conq[c.id]):c.nome+": ainda não";box.appendChild(d)});
+    d.title=ok?c.nome+": liberada em "+brD(conqData(c)):c.nome+": ainda não";box.appendChild(d)});
   bp.disabled=cnqPag[k]<=0;bx.disabled=cnqPag[k]>=pags-1;
 }
 /* estrela rechonchuda, a mesma do ícone do app */

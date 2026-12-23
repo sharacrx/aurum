@@ -43,7 +43,7 @@ function abreSub(s){
   $("subDel").hidden=!s;$("subDel").dataset.sure="";$("subDel").textContent="Excluir";$("ovSub").hidden=false;$("subNome").focus();
 }
 function fechaSub(){$("ovSub").hidden=true;subEd=null}
-$("subCanc").addEventListener("click",fechaSub);
+$("cancSub").addEventListener("click",fechaSub);
 $("ovSub").addEventListener("click",function(e){if(e.target===$("ovSub"))fechaSub()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovSub").hidden)fechaSub()});
 $("subForm").addEventListener("submit",function(e){
@@ -243,6 +243,6 @@ function abreCor(titulo,cor,fn){
   pinta();$("ovCor").hidden=false;area.focus();
 }
 function fechaCor(){$("ovCor").hidden=true;corFim=null}
-$("corCanc").addEventListener("click",fechaCor);$("ovCor").addEventListener("click",function(e){if(e.target===$("ovCor"))fechaCor()});
+$("cancCor").addEventListener("click",fechaCor);$("ovCor").addEventListener("click",function(e){if(e.target===$("ovCor"))fechaCor()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCor").hidden)fechaCor()});
 $("corForm").addEventListener("submit",function(e){e.preventDefault();var f=corFim,c=$("ovCor").dataset.cor;fechaCor();if(f)f(c)});

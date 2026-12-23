@@ -720,10 +720,10 @@ function abreCxEd(){
     if(x[2]){var bt=el("button","btn sm"+(fora?"":" ghost"),fora?"Mostrar de novo":"Remover de "+ano+" em diante");bt.type="button";bt.id="cxEdObra";bt.addEventListener("click",function(){var v=fora?null:ano;cfg=Object.assign({},cfg,{semObraDe:v});if(fora)cxView="obra";
       guard(db.doc("config/contrato").set({semObraDe:v},{mergeFields:["semObraDe"]})).then(function(){toast(v?"Evolução de obra removida de "+v+" em diante":"Evolução de obra de volta")}).catch(function(){});renderFin();abreCxEd()});r.appendChild(bt)}
     b.appendChild(r)});
-  $("ovCx").hidden=false;($("cxEdObra")||$("cxEdOk")).focus();
+  $("ovCx").hidden=false;($("cxEdObra")||$("cancCx")).focus();
 }
 $("cxEd").addEventListener("click",abreCxEd);
-$("cxEdOk").addEventListener("click",function(){$("ovCx").hidden=true});$("ovCx").addEventListener("click",function(e){if(e.target===$("ovCx"))$("ovCx").hidden=true});
+$("cancCx").addEventListener("click",function(){$("ovCx").hidden=true});$("ovCx").addEventListener("click",function(e){if(e.target===$("ovCx"))$("ovCx").hidden=true});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCx").hidden)$("ovCx").hidden=true});
 $("addAmort").addEventListener("click",function(){openCx("amortizacao")});
 $("canc7").addEventListener("click",closeCx);$("ov7").addEventListener("click",function(e){if(e.target===$("ov7"))closeCx()});

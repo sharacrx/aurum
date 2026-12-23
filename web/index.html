@@ -87,7 +87,7 @@
   </section>
   </div>
   <section class="card gcnq" id="gCnq" aria-labelledby="gCnqT" hidden>
-    <div class="head"><h2 id="gCnqT">Conquistas</h2><span class="note" id="gCnqN"></span></div>
+    <div class="head"><h2 id="gCnqT">Conquistas</h2><span class="note" id="gCnqN"></span><button type="button" class="ic sm cnqv" id="gCnqV" aria-label="Ver todas as conquistas" title="Ver todas as conquistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.4 4M17 6h3v1a4 4 0 0 1-3.4 4M12 15v4M8 20h8"/></svg></button></div>
     <div class="cnqw"><button type="button" class="ic sm" id="gCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="gCnqL"></div><button type="button" class="ic sm" id="gCnqX" aria-label="Próximas conquistas">›</button></div>
   </section>
 </div>
@@ -181,7 +181,7 @@
   </section>
   <section class="card"><h2>Aportes por tipo (agrupados pelo nome do lançamento)</h2><div id="iTipos"></div><div class="note" style="margin-top:8px">Soma de todos os aportes pagos. Lançamentos que só dizem "Investimento" entram em "Sem tipo".</div></section>
   <section class="card gcnq" id="iCnq" aria-labelledby="iCnqT" hidden>
-    <div class="head"><h2 id="iCnqT">Conquistas</h2><span class="note" id="iCnqN"></span></div>
+    <div class="head"><h2 id="iCnqT">Conquistas</h2><span class="note" id="iCnqN"></span><button type="button" class="ic sm cnqv" id="iCnqV" aria-label="Ver todas as conquistas" title="Ver todas as conquistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.4 4M17 6h3v1a4 4 0 0 1-3.4 4M12 15v4M8 20h8"/></svg></button></div>
     <div class="cnqw"><button type="button" class="ic sm" id="iCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="iCnqL"></div><button type="button" class="ic sm" id="iCnqX" aria-label="Próximas conquistas">›</button></div>
   </section>
   <details class="sugd" id="iSugD"><summary><span class="sumt">Sugestões</span></summary><div id="iSug">
@@ -423,7 +423,7 @@
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cxEdT"><h2 id="cxEdT">Editar Pagamentos à Caixa</h2>
     <div id="cxEdL"></div>
     <p class="note" style="margin:0">Remover tira o tópico desta área. O que já foi lançado continua em Receitas e despesas e no total do apartamento.</p>
-    <div class="acts"><div class="r"><button type="button" class="btn" id="cxEdOk">Concluir</button></div></div></div>
+    <div class="acts"><div class="r"><button type="button" class="btn" id="cancCx">Concluir</button></div></div></div>
 </div>
 <div class="ov" id="ovSub" hidden>
   <form class="dlg" id="subForm" role="dialog" aria-modal="true" aria-labelledby="subTit" autocomplete="off"><h2 id="subTit">Nova subárea</h2>
@@ -431,7 +431,18 @@
     <fieldset class="plfuns"><legend>Função</legend><div id="subFun"></div></fieldset>
     <label class="plsw" for="subAnual"><input type="checkbox" id="subAnual"><span><b>Levar para o próximo ano</b><small>Sem isso, ela fica só no ano em que foi criada</small></span></label>
     <div class="err" id="subErr" role="alert"></div>
-    <div class="acts"><button type="button" class="btn ghost" id="subDel" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="subCanc">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+    <div class="acts"><button type="button" class="btn ghost" id="subDel" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="cancSub">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+</div>
+<div class="ov" id="ovCnq" hidden>
+  <div class="dlg cqd" role="dialog" aria-modal="true" aria-labelledby="cqTit"><div class="cqh"><h2 id="cqTit">Conquistas</h2><button type="button" class="ic sm" id="cancCnq" aria-label="Fechar">×</button></div>
+    <div><span class="note" id="cqN"></span><div class="gbar"><i id="cqB"></i></div></div>
+    <button type="button" class="btn" id="cqMais">+ Nova conquista</button>
+    <section class="cqn" id="cqNova" aria-label="Nova conquista" hidden>
+      <div class="cqh"><span class="seg2" role="group" aria-label="Como criar"><button type="button" id="cqApp" aria-pressed="true">Sugeridas</button><button type="button" id="cqMao" aria-pressed="false">Criar a minha</button></span><button type="button" class="ic sm" id="cqFecha" aria-label="Fechar nova conquista">×</button></div>
+      <div id="cqSug"><ul class="cqu" id="cqSugL"></ul><button type="button" class="btn ghost sm" id="cqOutras">Sortear outras</button></div>
+      <form id="cqForm" autocomplete="off" hidden><label class="f" for="cqNome">Conquista<input id="cqNome" maxlength="80" placeholder="ex.: Expor meu trabalho em uma feira" enterkeyhint="done"></label><div class="err" id="cqErr" role="alert"></div><button type="submit" class="btn">✓ Salvar</button></form>
+    </section>
+    <div id="cqL"></div></div>
 </div>
 <div class="ov" id="ovCor" hidden>
   <form class="dlg" id="corForm" role="dialog" aria-modal="true" aria-labelledby="corTit" autocomplete="off"><h2 id="corTit">Cor</h2>
@@ -441,7 +452,7 @@
       <label for="corR">R<input id="corR" type="number" min="0" max="255"></label><label for="corG">G<input id="corG" type="number" min="0" max="255"></label><label for="corB">B<input id="corB" type="number" min="0" max="255"></label>
       <label class="corh" for="corHex">Código<input id="corHex" maxlength="7" spellcheck="false"></label></div>
     <div id="corSw" role="group" aria-label="Cores prontas"></div>
-    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="corCanc">Cancelar</button><button type="submit" class="btn">Usar esta cor</button></div></div></form>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancCor">Cancelar</button><button type="submit" class="btn">Usar esta cor</button></div></div></form>
 </div>
 <div class="ov" id="ov7" hidden>
   <form class="dlg" id="form7" role="dialog" aria-modal="true" aria-labelledby="dt7" autocomplete="off">
@@ -778,6 +789,7 @@
 <script src="js/planner.js"></script>
 <script src="js/planner-subareas.js"></script>
 <script src="js/conquistas.js"></script>
+<script src="js/conquistas-minhas.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>
 <script src="js/telas.js"></script>

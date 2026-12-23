@@ -90,12 +90,17 @@ function origemCli(c){
   else if(trCfg&&trCfg.clienteId===c.id)return {o:"trello",q:"__unico"};
   return {o:c.origem||"aurum"};
 }
+/* opções de um cliente: na aba e na lista de clientes */
+function menuCli(c){
+  var meu=clientes.some(function(x){return x.id===c.id}),ids=cliList().map(function(x){return x.id});
+  return {titulo:c.nome,itens:[{t:"Abrir",fn:function(){orgSel=c.id;renderOrg()}},{t:"+ Demanda para "+c.nome,fn:function(){openDem(null,c.id)}}].concat(meu?[{t:"Editar cliente",fn:function(){openCli(c)}},{t:"Mudar cor",cores:CORES_CLI,atual:corCli(c),fn:function(k){guard(db.doc("clientes/"+c.id).update({cor:k})).then(function(){toast("Cor salva")}).catch(function(){})}}]:[],mtMover(ids,c.id,salvaOrdemCli))};
+}
 function renderOrg(){
   if(!$("oTabs"))return;if(!$("v-inicio").hidden)renderIni();cuSel();trSel();renderAlert();if(typeof renderPlanner==="function")renderPlanner();
   var tb=$("oTabs");tb.textContent="";
   var h=el("button","stab",txt("v-organizacao|Apresentação","Apresentação"));h.type="button";h.setAttribute("aria-pressed",orgSel==="home");h.addEventListener("click",function(){orgSel="home";renderOrg()});tb.appendChild(h);
   cliList().filter(function(c){return c.ativo!==false||c.id===orgSel}).forEach(function(c){
-    var b=el("button","stab tabcli");b.type="button";b.dataset.id=c.id;b.title="Arraste para mudar a ordem";var pt=el("span","pcor");pt.style.background=corCli(c);pt.setAttribute("aria-hidden","true");b.appendChild(pt);b.appendChild(document.createTextNode(c.nome));b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});tb.appendChild(b)});
+    var b=el("button","stab tabcli");b.type="button";b.dataset.id=c.id;b.title="Arraste para mudar a ordem";var pt=el("span","pcor");pt.style.background=corCli(c);pt.setAttribute("aria-hidden","true");b.appendChild(pt);b.appendChild(document.createTextNode(c.nome));b.setAttribute("aria-pressed",orgSel===c.id);b.addEventListener("click",function(){orgSel=c.id;renderOrg()});defMenu(b,function(){return menuCli(c)});b._proprio=true;tb.appendChild(b)});
   ligaArrastoAbas(tb);
   var mais=el("button","stab tabmais","+");mais.type="button";mais.title="Adicionar cliente";mais.setAttribute("aria-label","Adicionar cliente");mais.addEventListener("click",function(){openCli(null)});tb.appendChild(mais);
   var cli=cliList().filter(function(c){return c.id===orgSel})[0];if(orgSel!=="home"&&orgSel!=="busca"&&!cli)orgSel="home";
@@ -187,7 +192,7 @@ function renderOrgHome(){
   var cb=$("oClis");cb.textContent="";
   if(!clientes.length)cb.appendChild(el("div","vazio","Ainda não tem cliente aqui. Toca em “+ Novo cliente” pra começar!"));
   clientes.slice().sort(porOrdemCli).forEach(function(c){
-    var r=el("div","cli"),n=allDem().filter(function(d){return d.clienteId===c.id&&ativa(d)}).length;
+    var r=defMenu(el("div","cli"),function(){return menuCli(c)}),n=allDem().filter(function(d){return d.clienteId===c.id&&ativa(d)}).length;
     var b=el("div"),nb=el("b",null,"");var pc=el("span","pcor");pc.style.background=corCli(c);pc.setAttribute("aria-hidden","true");nb.appendChild(pc);nb.appendChild(document.createTextNode(c.nome));if(c.ativo===false)nb.appendChild(el("span","chip","Inativo"));b.appendChild(nb);
     b.appendChild(el("div","note",[c.servico,n+(n===1?" demanda aberta":" demandas abertas")].filter(Boolean).join(" · ")));
     var bt=el("div","nav"),o=el("button","btn ghost sm","Abrir");o.type="button";o.addEventListener("click",function(){orgSel=c.id;renderOrg()});

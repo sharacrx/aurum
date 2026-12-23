@@ -113,7 +113,7 @@ function abreSemana(iso){
 }
 /* menus de clique direito (ou segurar no celular), usados em todos os calendários */
 function menuDiaCal(iso){var d=pIso(iso);return {titulo:d.getDate()+" de "+MESES[d.getMonth()],itens:[{t:"+ Novo evento",forte:true,fn:function(){abreEvento(null,iso)}},{t:"Abrir a semana",fn:function(){abreSemana(iso)}}]}}
-function menuEvento(ev){return {titulo:ev.t,itens:[{t:"Editar",fn:function(){abreEvento(ev)}},{sep:true},{t:"Excluir",perigo:true,fn:function(){excluiEvento(ev)}}]}}
+function menuEvento(ev){return {titulo:ev.t,itens:[{t:"Editar",fn:function(){abreEvento(ev)}},{t:ev.imp?"Tirar de importantes":"Marcar como importante",fn:function(){if(db)guard(db.doc("eventos/"+ev.id).set({imp:!ev.imp},{mergeFields:["imp"]})).then(function(){toast("Evento salvo")}).catch(function(){})}},{sep:true},{t:"Excluir",perigo:true,fn:function(){excluiEvento(ev)}}]}}
 /* etiqueta de evento (estrela quando é importante, ↻ quando repete) */
 function chipEvento(ev,cls){
   var b=el("button","plev"+(cls?" "+cls:""));b.type="button";
@@ -174,15 +174,14 @@ function plTopo(){
     var sb=plSubDe(k),b=plBtn("stab plaba",sb?sb.nome:PL_PAGS[k]);b.dataset.k=k;b.setAttribute("aria-pressed",String(k===plPag));
     b.addEventListener("click",function(e){if(b.dataset.moveu){delete b.dataset.moveu;return}
       /* celular: tocar de novo na subárea aberta mostra as opções (no computador, botão direito) */
-      if(sb&&plPag===k&&plCelular()){var r=b.getBoundingClientRect(),m=menuSub(sb);abreMenuCtx(r.left,r.bottom+4,m.itens,m.titulo);return}
+      if(sb&&plPag===k&&plCelular()){var r=b.getBoundingClientRect(),m=menuAba(k);abreMenuCtx(r.left,r.bottom+4,m.itens,m.titulo);return}
       plPag=k;renderPlanner()});
-    if(sb){b.addEventListener("contextmenu",function(e){e.preventDefault();if(b.dataset.moveu)return;var m=menuSub(plSubDe(k));abreMenuCtx(e.clientX,e.clientY,m.itens,m.titulo)});
-      b.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=b.getBoundingClientRect(),m=menuSub(plSubDe(k));abreMenuCtx(r.left+12,r.bottom-4,m.itens,m.titulo)}})}
-    plSegura(b,function(){return {lista:abas,sel:".plaba",fim:function(ks){/* subáreas de outros anos não estão na tela: continuam na ordem guardada */
-      var fora=(plCfg.ordem||[]).filter(function(x){return ks.indexOf(x)<0});plCfgGrava({ordem:ks.concat(fora)},"Ordem das páginas salva")}}});
+    {b.addEventListener("contextmenu",function(e){e.preventDefault();if(b.dataset.moveu)return;var m=menuAba(k);abreMenuCtx(e.clientX,e.clientY,m.itens,m.titulo)});
+      b.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=b.getBoundingClientRect(),m=menuAba(k);abreMenuCtx(r.left+12,r.bottom-4,m.itens,m.titulo)}})}
+    plSegura(b,function(){return {lista:abas,sel:".plaba",fim:plGravaOrdem /* subáreas de outros anos não estão na tela: continuam na ordem guardada */}});
     abas.appendChild(b);
   });
-  abas.appendChild(plBtn("stab plaba-n","+ Subárea",function(){abreSub(null)}));t.appendChild(abas);
+  abas.appendChild(plBtn("stab plaba-n","+ Subárea",function(){abreSub(null)}));var aw=el("div","plabas-w");aw.appendChild(abas);aw.appendChild(plBarraRol(abas,"Mover as abas para o lado"));t.appendChild(aw);
   var sa=plSubDe(plPag);if(sa&&!sa.anual)return t; /* sem "Levar para o próximo ano", a subárea só existe no ano dela */
   var an=el("div","planosel");
   var pv=plBtn("ic sm","‹",function(){if(plAno>2026){plAno--;renderPlanner()}},"Ano anterior");pv.disabled=plAno<=2026;
@@ -191,8 +190,16 @@ function plTopo(){
   an.appendChild(pv);an.appendChild(lb);an.appendChild(nx);t.appendChild(an);
   return t;
 }
+/* opções de uma aba: as da subárea (ou "+ Subárea" nas páginas fixas) e mover */
+function plGravaOrdem(ks){var fora=(plCfg.ordem||[]).filter(function(x){return ks.indexOf(x)<0});plCfgGrava({ordem:ks.concat(fora)},"Ordem das páginas salva")}
+function menuAba(k){
+  var s=plSubDe(k),mv=mtMover(plOrdem(),k,plGravaOrdem),m=s?menuSub(s):{titulo:PL_PAGS[k],itens:[{t:"+ Subárea",fn:function(){abreSub(null)}}]};
+  var i=m.itens.length;while(i>0&&!m.itens[i-1].sep)i--;if(!s)i=m.itens.length;else i--;
+  m.itens=m.itens.slice(0,i).concat(mv.filter(Boolean),m.itens.slice(i));return m;
+}
 /* segurar ~0,5 s e arrastar para mudar a ordem (abas e listas de leitura) */
 function plSegura(alvo,conf){
+  alvo._proprio=true;
   var tm=null,x0=0,y0=0,ativo=false,cf=null;
   function move(e){
     if(!ativo)return;e.preventDefault();
@@ -300,7 +307,9 @@ function plPixels(pg){
   H.forEach(function(h,i){var r=el("div","plleg-i"+(h.id===plHumorSel?" sel":""));
     var sw=plBtn("plleg-c",null,function(){plHumorSel=h.id;renderPlanner()},"Pintar com "+h.nome);sw.style.background=h.cor;sw.setAttribute("aria-pressed",String(h.id===plHumorSel));r.appendChild(sw);
     var mudaCor=function(){abreCor("Cor de “"+h.nome+"”",h.cor,function(c){plHumorMuda(h.id,{cor:c},"Cor salva")})};
-    ligaMenuCtx(sw,function(){return {titulo:h.nome,itens:[{t:"Mudar cor",fn:mudaCor}]}});
+    var gH=function(L,m){plGrava("legenda",{humores:L},m)},porId=function(ids){return ids.map(function(x){return plHumores().filter(function(y){return y.id===x})[0]})};
+    var mnH=function(){return {titulo:h.nome,itens:[{t:"Renomear",fn:function(){pedeTexto("Renomear sentimento",h.nome,function(t){plHumorMuda(h.id,{nome:t.slice(0,30)},"Legenda salva")})}},{t:"Mudar cor",fn:mudaCor}].concat(mtMover(H.map(function(x){return x.id}),h.id,function(ids){gH(porId(ids),"Ordem salva")},true),H.length>1?[{sep:true},{t:"Remover",perigo:true,fn:function(){gH(plHumores().filter(function(x){return x.id!==h.id}),"Sentimento removido")}}]:[]).filter(Boolean)}};defMenu(r,mnH);
+    ligaMenuCtx(sw,function(){return mnH()});
     var nm=el("input");nm.value=h.nome;nm.maxLength=30;nm.setAttribute("aria-label","Nome do sentimento");
     var atual=function(){return (plHumores().filter(function(x){return x.id===h.id})[0]||h).nome};
     nm.addEventListener("change",function(){var t=nm.value.trim();if(!t){nm.value=atual();return}if(t!==atual())plHumorMuda(h.id,{nome:t},"Legenda salva")});
@@ -354,7 +363,9 @@ function plLeitura(pg){
     /* ao mover segurando, o elemento que anda é o cartão inteiro */
     var ul=el("ul","pllivros"),itens=L.itens||[];
     if(!itens.length)ul.appendChild(el("li","note",L.id==="lidos"?"Os livros que você terminar aparecem aqui.":"Nenhum livro ainda."));
-    itens.forEach(function(b,j){var it=el("li","pllivro"),tx=el("div","pllivro-t");tx.appendChild(el("b",null,b.t));if(b.a)tx.appendChild(el("small",null,b.a));it.appendChild(tx);
+    itens.forEach(function(b,j){var it=el("li","pllivro"),tx=el("div","pllivro-t");
+      defMenu(it,function(){var g=function(I,m){plGravaLista(L,{itens:I},m)},ix=itens.map(function(_,n){return n});return {titulo:b.t,itens:[L.id!=="lidos"&&{t:"Marcar como lido",fn:function(){it.querySelector(".pllivro-a .btn").click()}},{t:"Renomear",fn:function(){pedeTexto("Renomear livro",b.t,function(t){var I=itens.slice();I[j]=Object.assign({},b,{t:t});g(I,"Livro salvo")})}},{t:"Mudar autor(a)",fn:function(){pedeTexto("Autor(a) de "+b.t,b.a||"",function(t){var I=itens.slice();I[j]=Object.assign({},b,{a:t});g(I,"Livro salvo")})}}]
+        .concat(mtMover(ix,j,function(o){g(o.map(function(n){return itens[n]}),"Ordem salva")},true),[{sep:true},{t:"Remover",perigo:true,fn:function(){g(itens.filter(function(_,n){return n!==j}),"Livro removido")}}])}});tx.appendChild(el("b",null,b.t));if(b.a)tx.appendChild(el("small",null,b.a));it.appendChild(tx);
       var ac=el("div","pllivro-a");
       if(L.id==="lidos"){
         var es=el("div","plestrelas");es.setAttribute("role","radiogroup");es.setAttribute("aria-label","Nota de "+b.t);

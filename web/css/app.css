@@ -1302,7 +1302,7 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .evimp:focus-visible{outline:2px solid var(--area)}
 @media (max-width:900px){.plmeses{grid-template-columns:repeat(3,minmax(0,1fr))}.plres{grid-template-columns:1fr 1fr}.plmes-lin{grid-template-columns:1fr}}
 @media (max-width:700px){
-  .pltopo{flex-wrap:wrap}.plabas{flex:1 1 100%}.planosel{margin-left:auto}
+  .pltopo{flex-wrap:wrap}.plabas-w{flex:1 1 100%}.planosel{margin-left:auto}
   .plano{font-size:64px;gap:10px}.plano .plest{font-size:30px}.plfrase{font-size:15px}
   .plmeses{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .plmini{padding:6px}.plmini-d{line-height:20px;font-size:10px}
@@ -1532,3 +1532,17 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .gcnq>.head{flex-wrap:nowrap}.gcnq>.head .note{text-align:right}.gcnq>.head .cnqv{flex:none}
 /* no celular a comemoração sobe quando há um balão embaixo, para não cobrir o Desfazer */
 @media (max-width:700px){body:has(#toast.on) .celebra{bottom:calc(148px + var(--sa-bottom))}}
+/* abas do Planner: a barra aparece só quando não cabem todas */
+.plabas-w{flex:1;min-width:0}.plabas-w .plbarra{height:28px;margin:0 0 -4px}
+.plabas-w .plbarra::-webkit-slider-runnable-track,.plabas-w .plbarra::-webkit-slider-thumb{height:8px}
+/* Contrato e financiamento Caixa: linhas com cores intercaladas */
+#fKv{gap:0;border-radius:10px;overflow:hidden}#fKv dt,#fKv dd{padding:9px 12px}#fKv dd{padding-left:8px}
+#fKv dt:nth-of-type(odd),#fKv dd:nth-of-type(odd){background:color-mix(in srgb,var(--area-soft) 62%,transparent)}
+/* imóvel quitado */
+.quitcx{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}.quitcx p{margin:8px 0 0}
+.fquit{text-align:center;padding:36px 20px;margin-bottom:16px}.fquit[hidden]{display:none}.fquit svg{width:132px;height:auto}
+.fquit>h2:first-of-type{font-size:28px;margin:12px 0 6px}.fquit>p{margin:0 auto;max-width:560px;font-size:16px;text-wrap:balance}
+.yr .ic:disabled,.planosel .ic:disabled{opacity:.4;cursor:default}
+.fquitk{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 36px;margin:24px 0}.fquitk>div{display:flex;flex-direction:column;gap:2px}.fquitk b{font:700 20px var(--display);color:var(--area-deep)}
+#v-financiamento.quitado>section:not(#fQuit){display:none}
+#fCxAm.quit{display:none}

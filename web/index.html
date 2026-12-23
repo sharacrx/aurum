@@ -444,6 +444,11 @@
     </section>
     <div id="cqL"></div></div>
 </div>
+<div class="ov" id="ovTx" hidden>
+  <form class="dlg" id="txForm" role="dialog" aria-modal="true" aria-labelledby="txTit" autocomplete="off"><h2 id="txTit">Renomear</h2>
+    <label class="f" for="txVal">Nome<input id="txVal" maxlength="200" required enterkeyhint="done"></label>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancTx">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+</div>
 <div class="ov" id="ovCor" hidden>
   <form class="dlg" id="corForm" role="dialog" aria-modal="true" aria-labelledby="corTit" autocomplete="off"><h2 id="corTit">Cor</h2>
     <div id="corArea" tabindex="0" role="application" aria-label="Intensidade e brilho da cor. Use as setas"><i id="corPto"></i></div>
@@ -577,6 +582,9 @@
   </section>
   <div class="perbar"><div class="subtabs" role="group" aria-label="Período"><button type="button" class="stab" id="fv-ano" aria-pressed="true">Por ano</button><button type="button" class="stab" id="fv-all" aria-pressed="false">Tudo</button></div>
   <div class="yr" id="fAnoBox"><button type="button" class="ic sm" id="fAnoP" aria-label="Ano anterior">‹</button><b id="fAno" aria-live="polite"></b><button type="button" class="ic sm" id="fAnoN" aria-label="Próximo ano">›</button><button type="button" class="btn ghost sm" id="fAnoH">Voltar para o ano atual</button></div><span class="note" id="fvN"></span></div>
+  <section class="card fquit" id="fQuit" aria-labelledby="fQuitH" hidden>
+    <svg viewBox="0 0 120 104" aria-hidden="true"><path d="M14 54L60 14l46 40" fill="none" stroke="var(--area)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 50v42a4 4 0 0 0 4 4h60a4 4 0 0 0 4-4V50L60 21z" fill="var(--area-soft)"/><polygon points="60,40 66,48.5 76,52 69.5,60.5 69.6,71 60,67.8 50.4,71 50.5,60.5 44,52 54,48.5" fill="#f6c945" stroke="#f6c945" stroke-width="5" stroke-linejoin="round"/></svg>
+    <h2 id="fQuitH">Imóvel quitado!</h2><p id="fQuitT"></p><div class="fquitk" id="fQuitK"></div><button type="button" class="btn ghost" id="fQuitV"></button></section>
   <section class="two">
     <div class="card"><h2>Evolução dos pagamentos do apartamento</h2><div class="prog" id="fProg"><div class="fl" id="fProgFl"></div></div><div class="note" id="fProgN"></div><div class="mscroll" id="fMcW"><div class="mchart" id="fMc"></div></div><div class="leg"><span class="g">Pago</span><span class="mv">A pagar</span></div></div>
     <div class="card"><div class="head"><h2>Parcelas da entrada</h2><span class="lbl" id="fPN"></span></div><div class="scroll"><div class="list" id="fList"></div></div></div>
@@ -763,6 +771,8 @@
       <label class="f" for="cChaves">Entrega das chaves (mês)<input id="cChaves" type="month"></label>
       <label class="f" for="cEnc">Primeiro encargo da Caixa<input id="cEnc" type="date"></label>
     </div>
+    <div class="quitcx"><label class="plsw" for="cQuit"><input type="checkbox" id="cQuit"><span><b>Imóvel quitado</b><small>Encerra as cobranças do imóvel em todo o app</small></span></label>
+      <div id="lQuit" hidden><label class="f" for="cQuitD">Data da quitação<input id="cQuitD" type="date" min="2026-01-01"></label><p class="note" id="cQuitN"></p></div></div>
     <div class="err" id="err2" role="alert"></div>
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc2">Cancelar</button><button type="submit" class="btn" id="salvar2">Salvar</button></div></div>
   </form>
@@ -793,6 +803,7 @@
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>
 <script src="js/telas.js"></script>
+<script src="js/menu-telas.js"></script>
 <script src="js/inicializacao.js"></script>
 </body>
 </html>

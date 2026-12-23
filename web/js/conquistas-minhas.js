@@ -86,7 +86,7 @@ function cqLinha(c){
   if(ok)t.appendChild(el("span","note",brD(conqData(c))));
   else if(p){var g=el("div","gbar"),i=el("i");i.style.width=p.pct*100+"%";g.appendChild(i);t.appendChild(g);t.appendChild(el("span","note",p.tx))}
   r.appendChild(t);
-  if(c.minha){var ac=el("div","cqa");
+  if(c.minha){var ac=el("div","cqa");defMenu(r,function(){return {titulo:c.nome,itens:[!ok&&c.modo==="mao"&&{t:"Consegui!",fn:function(){cqMarca(c)}},{t:"Renomear",fn:function(){pedeTexto("Renomear conquista",c.nome,function(t){plGrava(c.id,{nome:t.slice(0,80)},"Conquista salva");cqAtualiza()})}},{sep:true},{t:"Excluir",perigo:true,fn:function(){cqExclui(c)}}]}});
     if(!ok&&c.modo==="mao"){ac.appendChild(cqBtn("plok","✓",function(){cqMarca(c)},"Consegui: "+c.nome));ac.appendChild(cqBtn("plx","✎",function(){cqAbreNova("mao",c)},"Editar "+c.nome))}
     ac.appendChild(cqBtn("plx","×",function(){cqExclui(c)},"Excluir "+c.nome));r.appendChild(ac)}
   return r;

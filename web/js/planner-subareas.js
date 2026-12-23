@@ -67,13 +67,14 @@ function plLigaAno(s){
 }
 function menuSub(s){return {titulo:s.nome,itens:[
   {t:(s.anual?"✓ ":"")+"Levar para o próximo ano",forte:!!s.anual,fn:function(){plLigaAno(s)}},
-  {t:"Configurar",fn:function(){abreSub(s)}},{sep:true},
+  {t:"Renomear",fn:function(){pedeTexto("Renomear subárea",s.nome,function(t){plGrava(s.k,{nome:t.slice(0,40)},"Subárea salva")})}},{t:"Configurar",fn:function(){abreSub(s)}},{sep:true},
   {t:"Excluir",perigo:true,fn:function(){plExcluiSub(s)}}]}}
 
 /* ---------- página da subárea ---------- */
 function plSubPagina(pg,s){
   var h=el("section","plhero plsubh");
   if(s.anual){var tt=el("div","plano");tt.appendChild(plEstrela("plest"));tt.appendChild(el("span",null,String(plAno)));tt.appendChild(plEstrela("plest"));h.appendChild(tt)}
+  defMenu(pg,function(){return menuAba(s.k)});
   var l=el("div","plsub-n");l.appendChild(plIcone(s.func));l.appendChild(el("h2",null,s.nome));
   var mb=plBtn("plx plsub-m","⋯",function(){var r=mb.getBoundingClientRect(),m=menuSub(s);abreMenuCtx(r.left,r.bottom+4,m.itens,m.titulo)},"Opções de "+s.nome);l.appendChild(mb);h.appendChild(l);pg.appendChild(h);
   ({lista:plSubLista,habitos:plSubHabitos,diario:plSubDiario,vision:plSubVision,livre:plSubLivre}[s.func]||plSubLivre)(pg,s);
@@ -89,8 +90,9 @@ function plAdd(ph,fn){
   f.addEventListener("submit",function(e){e.preventDefault();var t=i.value.trim();if(!t)return;i.value="";i.blur();fn(t);var n=document.querySelector('#v-planner .pladd input[placeholder="'+ph+'"]');if(n&&!plCelular())n.focus()});return f;
 }
 function plItens(box,itens,grava){
-  var ul=el("ul");
+  var ul=el("ul"),ix=itens.map(function(_,n){return n});
   itens.forEach(function(it,i){var li=el("li"),lb=el("label"),cb=el("input");cb.type="checkbox";cb.checked=!!it.ok;
+    defMenu(li,function(){return {titulo:it.t,itens:[{t:it.ok?"Desmarcar":"Marcar",fn:function(){cb.click()}},{t:"Renomear",fn:function(){pedeTexto("Renomear item",it.t,function(t){var L=itens.slice();L[i]=Object.assign({},it,{t:t});grava(L)})}}].concat(mtMover(ix,i,function(o){grava(o.map(function(n){return itens[n]}))},true),[{sep:true},{t:"Remover",perigo:true,fn:function(){grava(itens.filter(function(_,n){return n!==i}))}}])}});
     cb.addEventListener("change",function(){var L=itens.slice();L[i]=Object.assign({},it,{ok:cb.checked});if(cb.checked)som("concluir");grava(L)});
     lb.appendChild(cb);lb.appendChild(el("span",it.ok?"ok":null,it.t));li.appendChild(lb);
     li.appendChild(plBtn("plx","×",function(){var L=itens.slice();L.splice(i,1);grava(L)},"Remover "+it.t));ul.appendChild(li)});
@@ -101,7 +103,8 @@ function plItens(box,itens,grava){
 function plSubLista(pg,s){
   var C=plSubConteudo(s),L=C.listas&&C.listas.length?C.listas:[{id:"l1",nome:"Minha lista",itens:[]}],w=el("div","plleit");
   var troca=function(i,p,msg){var A=plSubConteudo(s).listas,N=(A&&A.length?A:L).map(function(x){return x.id===L[i].id?Object.assign({},x,p):x});plSubGrava(s,{listas:N},msg)};
-  L.forEach(function(l,i){var c=el("section","card plcard plchk"),h=el("div","head");h.appendChild(plCampoNome("pltit",l.nome,"Nome da lista",function(t){troca(i,{nome:t},"Lista salva")}));
+  L.forEach(function(l,i){var c=el("section","card plcard plchk"),h=el("div","head");
+    defMenu(c,function(){return {titulo:l.nome,itens:[{t:"Renomear lista",fn:function(){pedeTexto("Renomear lista",l.nome,function(t){troca(i,{nome:t.slice(0,60)},"Lista salva")})}}].concat(mtMover(L.map(function(x){return x.id}),l.id,function(ids){plSubGrava(s,{listas:ids.map(function(q){return L.filter(function(x){return x.id===q})[0]})},"Ordem salva")}),L.length>1?[{t:"Excluir lista",perigo:true,fn:function(){plSubGrava(s,{listas:L.filter(function(x){return x.id!==l.id})});toast("Lista excluída",function(){plSubGrava(s,{listas:L})})}}]:[],[{sep:true}],menuSub(s).itens.map(function(x){return x.sep?x:Object.assign({},x,{t:x.t==="Renomear"?"Renomear subárea":x.t==="Excluir"?"Excluir subárea":x.t})}))}});h.appendChild(plCampoNome("pltit",l.nome,"Nome da lista",function(t){troca(i,{nome:t},"Lista salva")}));
     if(l.itens.length)h.appendChild(el("span","note",l.itens.filter(function(x){return x.ok}).length+"/"+l.itens.length));
     if(L.length>1)h.appendChild(plBtn("plx","×",function(){var N=L.slice();N.splice(i,1);plSubGrava(s,{listas:N});toast("Lista excluída",function(){plSubGrava(s,{listas:L})})},"Excluir a lista "+l.nome));
     c.appendChild(h);plItens(c,l.itens,function(I){troca(i,{itens:I})});c.appendChild(plAdd("Novo item em "+l.nome,function(t){troca(i,{itens:l.itens.concat([{t:t,ok:false}])},"Item salvo")}));w.appendChild(c)});
@@ -135,6 +138,7 @@ function plSubHabitos(pg,s){
     g.appendChild(el("span","plhab-n"));for(var d=1;d<=n;d++){var iso0=plIso(y,m,d),hd=el("span","plhab-d"+(iso0===tI?" hoje":""));hd.appendChild(el("small",null,PL_SEM1[new Date(y,m,d).getDay()]));hd.appendChild(document.createTextNode(d));g.appendChild(hd)}g.appendChild(el("span","plhab-t","Total"));
     H.forEach(function(h,i){
       var nm=el("div","plhab-n");nm.appendChild(plCampoNome("plhab-i",h.nome,"Nome do hábito",function(t){plSubGrava(s,{habitos:(plSubConteudo(s).habitos||[]).map(function(x){return x.id===h.id?Object.assign({},x,{nome:t}):x})},"Hábito salvo")}));
+      defMenu(nm,function(){return {titulo:h.nome,itens:[{t:"Renomear hábito",fn:function(){pedeTexto("Renomear hábito",h.nome,function(t){plSubGrava(s,{habitos:H.map(function(x){return x.id===h.id?Object.assign({},x,{nome:t.slice(0,60)}):x})},"Hábito salvo")})}}].concat(mtMover(H.map(function(x){return x.id}),h.id,function(ids){plSubGrava(s,{habitos:ids.map(function(q){return H.filter(function(x){return x.id===q})[0]})},"Ordem salva")},true),[{sep:true},{t:"Remover hábito",perigo:true,fn:function(){plSubGrava(s,{habitos:H.filter(function(x){return x.id!==h.id})});toast("Hábito removido",function(){plSubGrava(s,{habitos:H})})}}])}});
       nm.appendChild(plBtn("plx","×",function(){plSubGrava(s,{habitos:H.filter(function(x){return x.id!==h.id})});toast("Hábito removido",function(){plSubGrava(s,{habitos:H})})},"Remover "+h.nome));g.appendChild(nm);
       var F=M[h.id]||{},tot=0;
       for(var d=1;d<=n;d++)(function(d){var iso=plIso(y,m,d),on=!!F[d];if(on)tot++;
@@ -197,6 +201,7 @@ function plSubVision(pg,s){
     var muda=function(p,msg){grava((plSubConteudo(s).itens||[]).map(function(x){return x.id===it.id?Object.assign({},x,p):x}),msg)};
     if(it.img){f.appendChild(plImg(it.img,it.leg));f.appendChild(plCampoLegenda(it.leg||"","Legenda",function(t){muda({leg:t},"Legenda salva")}))}
     else{var ta=el("textarea");ta.value=it.txt;ta.rows=3;ta.maxLength=200;ta.setAttribute("aria-label","Frase");ta.enterKeyHint="done";ta.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ta.blur()}});ta.addEventListener("change",function(){muda({txt:ta.value.trim()||it.txt},"Frase salva")});f.appendChild(ta)}
+    defMenu(f,function(){return {titulo:it.img?it.leg||"Imagem":"Frase",itens:[it.img?{t:"Editar legenda",fn:function(){pedeTexto("Legenda",it.leg||"",function(t){muda({leg:t.slice(0,80)},"Legenda salva")})}}:{t:"Editar frase",fn:function(){ta.focus()}},it.img&&{t:"Trocar imagem",fn:function(){plLeImagem(function(id){muda({img:id},"Imagem salva")})}}].concat(mtMover(I.map(function(x){return x.id}),it.id,function(ids){grava(ids.map(function(q){return I.filter(function(x){return x.id===q})[0]}),"Ordem salva")}),[{sep:true},{t:"Remover do quadro",perigo:true,fn:function(){grava(I.filter(function(x){return x.id!==it.id}));toast("Removido do quadro",function(){grava(I)})}}])}});
     f.appendChild(plBtn("plx plv-x","×",function(){grava(I.filter(function(x){return x.id!==it.id}));toast("Removido do quadro",function(){grava(I)})},"Remover"));
     plSegura(f.firstChild,function(){return {lista:w,item:f,sel:".plv",fim:function(ks){grava(ks.map(function(k){return I.filter(function(x){return x.id===k})[0]}),"Ordem salva")}}});
     w.appendChild(f)});
@@ -216,6 +221,7 @@ function plSubLivre(pg,s){
     w.appendChild(co);
     var ac=el("div","pllv-a"),mv=function(n){var N=B.slice();N.splice(i,1);N.splice(i+n,0,b);grava(N)};
     var up=plBtn("plx","↑",function(){mv(-1)},"Subir"),dn=plBtn("plx","↓",function(){mv(1)},"Descer");up.disabled=!i;dn.disabled=i===B.length-1;
+    defMenu(w,function(){return {titulo:"Bloco",itens:[i>0&&{t:"Mover para cima",fn:function(){mv(-1)}},i<B.length-1&&{t:"Mover para baixo",fn:function(){mv(1)}},{t:"Duplicar bloco",fn:function(){var N=B.slice();N.splice(i+1,0,Object.assign({},b,{id:plNovoId("b")}));grava(N,"Bloco duplicado")}},{sep:true},{t:"Remover bloco",perigo:true,fn:function(){grava(B.filter(function(x){return x.id!==b.id}));toast("Bloco removido",function(){grava(B)})}}]}});
     ac.appendChild(up);ac.appendChild(dn);ac.appendChild(plBtn("plx","×",function(){var N=B.slice();N.splice(i,1);grava(N);toast("Bloco removido",function(){grava(B)})},"Remover bloco"));w.appendChild(ac);c.appendChild(w)});
   pg.appendChild(c);
   var l=el("div","pllin");[["+ Título",{tipo:"titulo",t:"Novo título"}],["+ Texto",{tipo:"texto",t:""}],["+ Checklist",{tipo:"check",itens:[]}]].forEach(function(x){l.appendChild(plBtn("btn ghost",x[0],function(){grava(B.concat([Object.assign({id:plNovoId("b")},x[1])]))}))});

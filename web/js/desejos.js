@@ -81,7 +81,7 @@ function renderDesejos(){
   var L=listaAtual(),its=itensDe(L.id),r=resumoDes(its);
   /* abas das listas + botão de nova lista */
   var tb=$("dTabs");tb.textContent="";
-  listasDes().forEach(function(x){var b=el("button","stab",x.nome);b.type="button";b.setAttribute("aria-pressed",String(x.id===L.id));b.addEventListener("click",function(){desSel=x.id;try{localStorage.setItem("aurum-desejos-lista",x.id)}catch(e){}desFiltro={status:"",grupo:""};renderDesejos()});tb.appendChild(b)});
+  listasDes().forEach(function(x){var b=el("button","stab",x.nome);b.type="button";b.setAttribute("aria-pressed",String(x.id===L.id));b.addEventListener("click",function(){desSel=x.id;try{localStorage.setItem("aurum-desejos-lista",x.id)}catch(e){}desFiltro={status:"",grupo:""};renderDesejos()});defMenu(b,function(){return {titulo:x.nome,itens:[{t:"Abrir",fn:function(){b.click()}},{t:"Editar lista",fn:function(){openLista(x)}},{t:"+ Item em "+x.nome,fn:function(){if(x.id!==desSel)b.click();openItem(null)}}]}});tb.appendChild(b)});
   var mais=el("button","stab tabmais","+");mais.type="button";mais.title="Nova lista";mais.setAttribute("aria-label","Nova lista");mais.addEventListener("click",function(){openLista(null)});tb.appendChild(mais);
   /* cartões */
   $("dTot").textContent=money(r.total);$("dTotN").textContent=plural(r.n,"item","itens")+(Math.abs(r.total-r.est)>0.004?" · estimativa inicial "+money(r.est):"");
@@ -119,6 +119,7 @@ function renderTabela(L,its){
   gruposDe(vis).forEach(function(gk){
     var I=vis.filter(function(x){return (x.ambiente||"Sem "+(L.grupo||"grupo").toLowerCase())===gk}),rr=resumoDes(I);
     var gh=el("div","dg");gh.appendChild(el("b",null,gk));gh.appendChild(el("span","note",plural(I.length,"item","itens")+" · "+money(rr.total)+(rr.com?" · "+money(rr.com)+" comprado":"")));t.appendChild(gh);
+    defMenu(gh,function(){var sem=!I.some(function(x){return x.ambiente});return {titulo:gk,itens:[{t:"+ Item em "+gk,fn:function(){openItem(null,sem?"":gk)}},!sem&&{t:"Renomear "+gk,fn:function(){pedeTexto("Renomear "+gk,gk,function(n){guard(Promise.all(its.filter(function(x){return x.ambiente===gk}).map(function(x){return db.doc("desejos/"+x.id).update({ambiente:n})}))).then(function(){toast("Nome salvo")}).catch(function(){})})}}]}});
     I.forEach(function(x){t.appendChild(linhaItem(x,L))});
     /* + no fim de cada grupo: novo item já nesse ambiente, sem voltar ao topo */
     var semG=gk.indexOf("Sem ")===0&&!I.some(function(x){return x.ambiente}),ad=el("button","dadd","+ Adicionar em "+gk);ad.type="button";
@@ -140,6 +141,7 @@ function campo(x,k,tipo,rot){
 }
 function linhaItem(x,L){
   var r=el("div","dr"+(comprado(x)?" ok":""));r.setAttribute("role","row");
+  defMenu(r,function(){return {titulo:x.nome,itens:[{t:"Editar item",fn:function(){openItem(x)}},{t:comprado(x)?"Editar compra":"Marcar como comprado",fn:function(){openCompra(x)}},x.link&&/^https?:\/\//i.test(x.link)&&{t:"Abrir link",fn:function(){window.open(x.link,"_blank","noopener")}},{sep:true},{t:"Excluir item",perigo:true,fn:function(){excluir([{path:"desejos/"+x.id,data:semId(x)}],"Item “"+x.nome+"” excluído").catch(function(){})}}]}});
   var c1=el("span","dn");c1.setAttribute("role","cell");c1.appendChild(campo(x,"nome","txt","Produto"));
   if(x.link&&/^https?:\/\//i.test(x.link)){var a=el("a","dlink","↗");a.href=x.link;a.target="_blank";a.rel="noopener";a.title="Abrir opção";a.setAttribute("aria-label","Abrir link de "+x.nome);c1.appendChild(a)}
   r.appendChild(c1);

@@ -133,7 +133,7 @@ function renderInv(){
     if(falta>0&&meses>0)txt+=" · faltam "+money(falta)+": cerca de "+money(precisa)+" por mês (ritmo recente: "+money(rit)+")";
     else if(falta>0)txt+=" · faltam "+money(falta);
     box.appendChild(el("div","note",txt));mb.appendChild(box);
-    if(typeof ligaMenuCtx==="function")ligaMenuCtx(box,function(){return {titulo:g.nome,itens:[{t:"Editar meta",fn:function(){openMeta(g)}},av?{t:"Abrir "+av.nome,fn:function(){openAtivo(av)}}:{t:"Escolher o investimento",fn:function(){openMeta(g);$("mAtv").focus()}}]}});
+    if(typeof ligaMenuCtx==="function")ligaMenuCtx(box,function(){return {titulo:g.nome,itens:[{t:"Editar meta",fn:function(){openMeta(g)}},av?{t:"Abrir "+av.nome,fn:function(){openAtivo(av)}}:{t:"Escolher o investimento",fn:function(){openMeta(g);$("mAtv").focus()}},{sep:true},{t:"Excluir meta",perigo:true,fn:function(){excluir([{path:"metas/"+g.id,data:sem(g)}],"Meta “"+g.nome+"” excluída").catch(function(){})}}]}});
     marcosMeta(g,pc0);
   });
   // aportes por tipo
@@ -172,10 +172,10 @@ $("aRende").addEventListener("change",function(){if($("aRende").value==="cdi"&&!
 $("aTaxa").addEventListener("input",rendeCampos);$("aSaldo").addEventListener("input",rendeCampos);$("aData").addEventListener("change",rendeCampos);
 /* menu de clique direito de um investimento */
 function menuAtivo(x){
-  return {titulo:x.nome,itens:[{t:"Atualizar saldo do banco",fn:function(){openAtivo(x)}},
+  return {titulo:x.nome,itens:[{t:"Renomear",fn:function(){pedeTexto("Renomear investimento",x.nome,function(t){guard(db.doc("carteira/"+x.id).update({nome:t})).then(function(){toast("Investimento salvo")}).catch(function(){})})}},{t:"Atualizar saldo do banco",fn:function(){openAtivo(x)}},
     {t:"Nova aplicação",fn:function(){openDlg(null,false,null,"saida");$("fCat").value="Investimento";$("fDesc").value=x.nome;camposLigados();$("fAtv").value=x.id}},
     {t:"Novo resgate ou provento",fn:function(){openDlg(null,false,null,"entrada");$("fCat").value="Investimentos";camposLigados();$("fAtv").value=x.id}},
-    {sep:true},{t:"Editar “Como rende”",fn:function(){openAtivo(x);$("aRende").focus()}}]};
+    {sep:true},{t:"Editar “Como rende”",fn:function(){openAtivo(x);$("aRende").focus()}},{t:"Excluir…",perigo:true,fn:function(){openAtivo(x);$("del3").click();$("del3").focus()}}]};
 }
 function guardarHist(lista,mesSaldo){
   var tot=lista.reduce(function(t,x){return t+saldoHoje(x)},0),m=mesSaldo||nowMes();
@@ -378,7 +378,27 @@ function renderAlert(){
 }
 
 function kvRow(dl,k,v,nd){dl.appendChild(el("dt",null,k));dl.appendChild(el("dd",nd?"nd":null,v))}
+/* imóvel quitado (cfg.quitadoEm = AAAA-MM-DD): as cobranças do imóvel que ficaram em aberto saem de todas as telas, avisos e
+   calendários. Nada é apagado: elas continuam guardadas (docsTodos) e voltam se a opção for desmarcada. */
+var FIN_ANO0=2026,quitDet=false;
+function quitado(){return /^\d{4}-\d{2}-\d{2}$/.test(cfg.quitadoEm||"")}
+function doImovel(d){return GRUPOS_APT.indexOf(d.grupo)>-1}
+function filtraQuitado(){docs=quitado()?docsTodos.filter(function(d){return !doImovel(d)||isPago(d)}):docsTodos}
+function finAnoMax(){return quitado()?+cfg.quitadoEm.slice(0,4):9999}
+function finAnoHoje(){return Math.max(FIN_ANO0,Math.min(new Date().getFullYear(),finAnoMax()))}
+/* tela de conclusão, no ano da quitação */
+function renderQuitado(){
+  var q=quitado(),on=q&&finVis==="ano"&&finAno===finAnoMax();$("fQuit").hidden=!on;$("v-financiamento").classList.toggle("quitado",on&&!quitDet);if(!on)return;
+  var P=docs.filter(function(d){return doImovel(d)&&isPago(d)}).sort(byMes),dt=cfg.quitadoEm.split("-"),temS=P.some(function(d){return d.grupo==="sinal"}),tot=sum(P)+(!temS&&typeof cfg.sinal==="number"?cfg.sinal:0),nome=((perfil&&perfil.nome)||"").trim().split(" ")[0];
+  $("fQuitT").textContent="Parabéns"+(nome?", "+nome:"")+"! O imóvel é todo seu desde "+(+dt[2])+" de "+MESES[+dt[1]-1].toLowerCase()+" de "+dt[0]+".";
+  var k=$("fQuitK");k.textContent="";
+  var itens=[["Total pago",money(tot)],["Pagamentos feitos",String(P.length)]];
+  if(P.length){var a=P[0].mes.split("-"),n=(+dt[0]-+a[0])*12+(+dt[1]-+a[1]);if(n>0)itens.push(["Do primeiro pagamento à quitação",plural(n,"mês","meses")])}
+  itens.forEach(function(x){var b=el("div");b.appendChild(el("b",null,x[1]));b.appendChild(el("span","note",x[0]));k.appendChild(b)});
+  $("fQuitV").textContent=quitDet?"Esconder os pagamentos":"Ver os pagamentos de "+finAno;
+}
 function renderFin(){
+  finAno=Math.max(FIN_ANO0,Math.min(finAno,finAnoMax()));var qt=quitado();renderQuitado();
   var mens=docs.filter(function(d){return d.grupo==="entrada_mensal"}).sort(byMes);
   var anu=docs.filter(function(d){return d.grupo==="entrada_anual"}).sort(byMes);
   var ent=mens.concat(anu).sort(byMes);
@@ -389,16 +409,16 @@ function renderFin(){
   // resumo
   $("fPago").textContent=money(pagoE);
   $("fPagoN").textContent=totE?PCT.format(Math.min(1,pagoE/totE))+" de "+money(totE):"Sem parcelas lançadas";
-  $("fFalta").textContent=money(Math.max(0,totE-pagoE));
-  $("fFaltaN").textContent=temTot?"Pelo total da entrada informado":"Só considera o que está lançado";
+  $("fFalta").textContent=money(qt?0:Math.max(0,totE-pagoE));
+  $("fFaltaN").textContent=qt?"Imóvel quitado":temTot?"Pelo total da entrada informado":"Só considera o que está lançado";
   var pend=ent.concat(ob).concat(docs.filter(function(d){return d.grupo==="financiamento"})).filter(function(d){return !isPago(d)&&d.dia!=null}).sort(function(a,b){return dueDate(a)-dueDate(b)});
   if(pend.length){var p=pend[0];$("fProx").textContent=fdate(p).slice(0,5);$("fProxN").textContent=curto(p)+" · "+quandoVence(daysTo(dueDate(p)))}
-  else{$("fProx").textContent="—";$("fProxN").textContent="Nenhum boleto pendente"}
+  else{$("fProx").textContent="—";$("fProxN").textContent=qt?"Imóvel quitado":"Nenhum boleto pendente"}
   // progresso e gráfico da entrada
   $("fProgFl").style.width=(totE?Math.min(100,pagoE/totE*100):0)+"%";
   $("fProgN").textContent=money(pagoE)+" pagos de "+money(totE)+(temTot?"":" lançados (informe o total da entrada em Dados do contrato)");
   var mc=$("fMc");mc.textContent="";
-  var anoAt=String(finAno);$("fAno").textContent=anoAt;$("fAnoBox").hidden=finVis!=="ano";$("fAnoH").hidden=finAno===new Date().getFullYear();
+  var anoAt=String(finAno);$("fAno").textContent=anoAt;$("fAnoBox").hidden=finVis!=="ano";$("fAnoH").hidden=finAno===finAnoHoje();$("fAnoP").disabled=finAno<=FIN_ANO0;$("fAnoN").disabled=finAno>=finAnoMax();$("addPagFin").hidden=qt;$("addAmort").parentNode.classList.toggle("quit",qt);
   var apt=docs.filter(function(d){return d.grupo==="entrada_mensal"||d.grupo==="entrada_anual"||d.grupo==="sinal"||d.grupo==="obra"||d.grupo==="financiamento"||d.grupo==="amortizacao"});
   var por={};apt.forEach(function(d){if(finVis==="ano"&&d.mes.slice(0,4)!==anoAt)return;var o=por[d.mes]||(por[d.mes]={t:0,p:0});o.t+=num(d.valor);if(isPago(d))o.p+=num(d.valor)});
   var ks=Object.keys(por).sort(),lista=[],mx=0;
@@ -422,7 +442,7 @@ function renderFin(){
   var tm=mens.length?mens[0].total:0,ta=anu.length?anu[0].total:0,parts=[];
   if(tm-mens.length>0)parts.push((tm-mens.length)+" mensais");
   if(ta-anu.length>0)parts.push((ta-anu.length)+" anuais");
-  $("fPN").textContent=parts.length?"Faltam lançar: "+parts.join(" e "):"";
+  $("fPN").textContent=parts.length&&!qt?"Faltam lançar: "+parts.join(" e "):"";
   // contrato
   var cm=$("fComp");cm.textContent="";
   if(typeof cfg.valorImovel==="number"&&cfg.valorImovel>0){
@@ -443,7 +463,8 @@ function renderFin(){
   put("Parcela móvel (construtora, paga com o financiamento)",cfg.parcelaMovel,money);put("Parcela condicionada (dispensada se adimplente)",cfg.condicionada,money);put("Seguro mensal (MIP e DFI)",cfg.seguro,money);
   if(cfg.primeiroEncargo)kvRow(kv,"Primeiro encargo (juros de obra)",cfg.primeiroEncargo.split("-").reverse().join("/"),false);
   kvRow(kv,"Entrega das chaves",cfg.chaves?label(cfg.chaves):"Não informado",!cfg.chaves);
-  if(typeof cfg.parcelaEstimada==="number"&&typeof cfg.prazo==="number")kvRow(kv,"Total estimado a pagar à Caixa",money((cfg.parcelaEstimada+num(cfg.seguro))*cfg.prazo),false);
+  if(qt)kvRow(kv,"Quitado em",brD(cfg.quitadoEm),false);
+  else if(typeof cfg.parcelaEstimada==="number"&&typeof cfg.prazo==="number")kvRow(kv,"Total estimado a pagar à Caixa",money((cfg.parcelaEstimada+num(cfg.seguro))*cfg.prazo),false);
   // pagamentos Caixa
   function vis(d){return finVis!=="ano"||d.mes.slice(0,4)===anoAt}
   var obraL=docs.filter(function(d){return d.grupo==="obra"}).sort(byMes);
@@ -467,17 +488,17 @@ function renderFin(){
     var feitas=Math.min(prz||1e9,pagas+nAm);
     kvRow(k2,"Parcelas pagas",prz?pagas+" de "+prz:String(pagas),false);
     kvRow(k2,"Parcelas quitadas por amortização",pc?"≈ "+nAm:"informe a parcela em Dados do contrato",!pc);
-    if(prz)kvRow(k2,"Parcelas restantes",String(Math.max(0,prz-feitas)),false);
+    if(prz)kvRow(k2,"Parcelas restantes",qt?"0":String(Math.max(0,prz-feitas)),false);
     kvRow(k2,"Total pago em parcelas",money(sum(finL.filter(isPago))),false);
     kvRow(k2,"Total amortizado",money(totAm),false);
-    if(pc&&prz)kvRow(k2,"Falta pagar, estimativa (com seguro)",money(Math.max(0,prz-feitas)*(pc+num(cfg.seguro))),false);
-    $("fCxFl").style.width=(prz?Math.min(100,feitas/prz*100):0)+"%";
+    if(pc&&prz&&!qt)kvRow(k2,"Falta pagar, estimativa (com seguro)",money(Math.max(0,prz-feitas)*(pc+num(cfg.seguro))),false);
+    $("fCxFl").style.width=(qt?100:prz?Math.min(100,feitas/prz*100):0)+"%";
     lst=finL.concat(amL).sort(byMes).filter(vis);
     if(!lst.length)cl.appendChild(el("div","vazio",finL.length+amL.length?"Nada do financiamento em "+anoAt+". Veja a visão geral.":"Nenhuma parcela ou amortização registrada ainda."));
     $("fCxN").textContent="Amortização: o valor dividido pela parcela estimada dá o número aproximado de parcelas quitadas, que contam como pagas. O número exato vem do extrato da Caixa.";
   }
   lst.forEach(function(d){cl.appendChild(row(d,true))});
-  $("fKvN").textContent="As parcelas do financiamento só começam depois da entrega das chaves. Quando você informar a parcela e a data, elas entram aqui.";
+  $("fKvN").textContent=qt?"":"As parcelas do financiamento só começam depois da entrega das chaves. Quando você informar a parcela e a data, elas entram aqui.";
 }
 
 var CFGMAP={cImovel:"valorImovel",cSinal:"sinal",cEntrada:"entradaTotal",cSaldo:"saldoFinanciado",cParcela:"parcelaEstimada",cSub:"subsidios",cSeg:"seguro",cMovel:"parcelaMovel",cCond:"condicionada"};
@@ -485,8 +506,14 @@ function openCfg(){
   $("err2").textContent="";
   Object.keys(CFGMAP).forEach(function(id){var v=cfg[CFGMAP[id]];$(id).value=typeof v==="number"?String(v).replace(".",","):""});
   $("cPrazo").value=typeof cfg.prazo==="number"?cfg.prazo:"";$("cChaves").value=cfg.chaves||"";$("cEnc").value=cfg.primeiroEncargo||"";
+  $("cQuit").checked=quitado();$("cQuitD").value=quitado()?cfg.quitadoEm:"";$("cQuitD").max=isoHoje();quitCampos();
   $("ov2").hidden=false;$("cImovel").focus();
 }
+function quitCampos(){
+  var on=$("cQuit").checked,A=docsTodos.filter(function(d){return doImovel(d)&&!isPago(d)});$("lQuit").hidden=!on;$("cQuitD").disabled=!on;if(on&&!$("cQuitD").value)$("cQuitD").value=isoHoje();
+  $("cQuitN").textContent=A.length?plural(A.length,"cobrança em aberto será encerrada","cobranças em aberto serão encerradas")+" ("+money(sum(A))+"). O que já foi pago continua.":"Não há cobranças em aberto.";
+}
+$("cQuit").addEventListener("change",quitCampos);
 function closeCfg(){$("ov2").hidden=true}
 $("editCfg").addEventListener("click",openCfg);
 $("canc2").addEventListener("click",closeCfg);
@@ -499,8 +526,10 @@ $("form2").addEventListener("submit",function(ev){
   if(bad){$("err2").textContent="Algum valor está inválido. Use o formato 1.234,56.";return}
   var pz=$("cPrazo").value?Number($("cPrazo").value):null;if(pz!==null&&(!isFinite(pz)||pz<1)){$("err2").textContent="Prazo inválido.";return}
   o.prazo=pz;o.chaves=$("cChaves").value||null;o.primeiroEncargo=$("cEnc").value||null;
-  $("salvar2").disabled=true;
-  guard(db.doc("config/contrato").set(Object.assign({},cfg,o))).then(closeCfg).catch(function(){}).then(function(){$("salvar2").disabled=false});
+  var q0=quitado()?cfg.quitadoEm:null,q1=$("cQuit").checked?$("cQuitD").value:null;
+  if(q1!==null&&(!/^\d{4}-\d{2}-\d{2}$/.test(q1)||q1>isoHoje()||+q1.slice(0,4)<FIN_ANO0)){$("err2").textContent="Escolha a data da quitação, de "+FIN_ANO0+" até hoje.";return}
+  o.quitadoEm=q1;$("salvar2").disabled=true;
+  guard(db.doc("config/contrato").set(Object.assign({},cfg,o))).then(function(){closeCfg();if(q1&&!q0){quitDet=false;finVis="ano";$("fv-ano").setAttribute("aria-pressed",true);$("fv-all").setAttribute("aria-pressed",false);finAno=+q1.slice(0,4);renderFin();window.scrollTo(0,0);celebra("Imóvel quitado!")}else toast(q0&&!q1?"Quitação desfeita: as cobranças voltaram":"Dados do contrato salvos")}).catch(function(){}).then(function(){$("salvar2").disabled=false});
 });
 
 function aviso(t){var a=$("aviso");a.textContent=t||"";a.hidden=!t}
@@ -508,6 +537,7 @@ function guard(p){return p.catch(function(e){toast("Não foi possível salvar ag
 function isoHoje(){var t=today();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 function toggle(d){
   if(!db)return;if(!d||!d.id){aviso("Não foi possível identificar este lançamento. Recarregue a página.");return}
+  if(quitado()&&doImovel(d)&&isPago(d)){toast("O imóvel já está quitado","erro");return}
   var novo=d.status==="pago"?"pendente":"pago";
   guard(db.doc("lancamentos/"+d.id).update({status:novo,pagoEm:novo==="pago"?isoHoje():""})).then(function(){if(novo==="pago")som("pago");toast(novo==="pago"?(d.tipo==="entrada"?"Marcado como recebido":"Marcado como pago"):"Voltou para em aberto")}).catch(function(){});
 }
@@ -609,6 +639,7 @@ $("form").addEventListener("submit",function(ev){
   if(tipo==="entrada")o.clienteId=$("fCli").value||"";
   if(!$("lGrp").hidden){if($("fGrp").value)o.grupo=$("fGrp").value;else if(editing&&GRUPOS_APT.indexOf(editing.grupo)>-1)o.grupo=""}
   if(!o.descricao){$("err").textContent="Escreva uma descrição.";return}
+  if(quitado()&&o.grupo&&!(editing&&isPago(editing))){$("err").textContent="O imóvel já está quitado. Desmarque em Financiamento › Dados do contrato para lançar cobranças dele.";return}
   var nt=lerNat();if(nt)o.natureza=nt;else if(editing&&editing.natureza)o.natureza="";
   var pgEm=null;if(!$("lPagoEm").hidden){pgEm=$("fPagoEm").value||isoHoje();if(!/^\d{4}-\d{2}-\d{2}$/.test(pgEm)){$("err").textContent="Confira a data de pagamento.";return}if(editing)o.pagoEm=pgEm}
   var novoAtv=null;
@@ -712,7 +743,7 @@ function obraFora(ano){return typeof cfg.semObraDe==="number"&&ano>=cfg.semObraD
 function semObraEm(){return finVis==="ano"&&obraFora(finAno)}
 function cxVer(){return semObraEm()?"fin":cxView}
 function abreCxEd(){
-  var ano=finVis==="ano"?finAno:new Date().getFullYear(),fora=obraFora(ano);
+  var ano=finVis==="ano"?finAno:finAnoHoje(),fora=obraFora(ano);
   var b=$("cxEdL");b.textContent="";var ob=docs.filter(function(d){return d.grupo==="obra"}),pend=ob.filter(function(d){return !isPago(d)}).length;
   var info=typeof cfg.semObraDe==="number"?"Removida de "+cfg.semObraDe+" em diante":ob.length?plural(ob.length,"lançamento","lançamentos")+" · "+money(sum(ob.filter(isPago)))+" pagos"+(pend?" · "+pend+" a pagar":""):"Nenhum lançamento";
   [["Evolução de obra",info,true],["Valores do financiamento","Parcelas e amortizações",false]].forEach(function(x){
@@ -741,7 +772,8 @@ $("form7").addEventListener("submit",function(ev){
 });
 $("fAnoP").addEventListener("click",function(){finAno--;renderFin()});
 $("fAnoN").addEventListener("click",function(){finAno++;renderFin()});
-$("fAnoH").addEventListener("click",function(){finAno=new Date().getFullYear();renderFin()});
+$("fQuitV").addEventListener("click",function(){quitDet=!quitDet;renderFin()});
+$("fAnoH").addEventListener("click",function(){finAno=finAnoHoje();renderFin()});
 $("fv-ano").addEventListener("click",function(){finVis="ano";$("fv-ano").setAttribute("aria-pressed",true);$("fv-all").setAttribute("aria-pressed",false);renderFin()});
 $("fv-all").addEventListener("click",function(){finVis="all";$("fv-all").setAttribute("aria-pressed",true);$("fv-ano").setAttribute("aria-pressed",false);renderFin()});
 $("cx-obra").addEventListener("click",function(){cxView="obra";renderFin()});

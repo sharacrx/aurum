@@ -998,6 +998,8 @@ with sync_playwright() as p:
             tc.close()
         ok(not erros,nome+': sem erros de código '+str(erros[:3]))
         ctx.close()
+    # caça aos bugs: defeitos corrigidos depois da v1.7.0 (testes/bugs.py)
+    import bugs;bugs.roda(b,URL,ok)
     # v1.6.0: no Windows a barra padrão da janela saiu; minimizar, maximizar e fechar ficam na barra do app
     sc=b.new_context(viewport={'width':1280,'height':800});sc.add_init_script("localStorage.setItem('teste-logado','1')");sp=sc.new_page()
     sp.add_init_script("window.__TAURI_INTERNALS__=undefined");sp.goto(URL);sp.wait_for_timeout(1500)

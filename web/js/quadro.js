@@ -120,7 +120,6 @@ $("tgNome").addEventListener("keydown",function(e){if(e.key==="Enter"){e.prevent
 function fechaTags(){$("ov10").hidden=true;tgDem=null}
 $("canc10").addEventListener("click",fechaTags);
 $("ov10").addEventListener("click",function(e){if(e.target===$("ov10"))fechaTags()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov10").hidden)fechaTags()});
 $("salvar10").addEventListener("click",function(){
   if(!db||!tgDem)return;var validos={};tagsDoCliente().forEach(function(t){validos[t.nome]=1});var d=tgDem,lista=Object.keys(tgSel).filter(function(k){return validos[k]}),ps=[];
   if(tgNovas.length)ps.push(db.doc("tags_cliente/"+tgCli.id).set({tags:(tagsCli[tgCli.id]||[]).concat(tgNovas)}));

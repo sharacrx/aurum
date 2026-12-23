@@ -68,19 +68,27 @@ function brData(iso){return iso.split("-").reverse().join("/")}
 function atualizaIndices(forca){
   if(!db||idxAtualizando||!usaIndice())return Promise.resolve(false);
   var N=window.AurumNativo,desde=idxDesde();
-  var velho=!indices.atualizadoEm||Date.now()-indices.atualizadoEm>12*3600000,falta=!indices.desde||indices.desde>desde;
+  var velho=!indices.atualizadoEm||Date.now()-indices.atualizadoEm>((indices.faltou||[]).length?1:12)*3600000,falta=!indices.desde||indices.desde>desde;
   if(!forca&&!velho&&!falta)return Promise.resolve(false);
   var busca=N&&typeof N.bcb==="function"?N.bcb:function(s,a,b){return fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs."+s+"/dados?formato=json&dataInicial="+encodeURIComponent(a)+"&dataFinal="+encodeURIComponent(b)).then(function(r){if(!r.ok)throw new Error("bcb");return r.json()})};
-  /* IPCA e poupança são mensais: pede desde o começo do mês */
-  var ini=brData(desde),iniM="01/"+desde.slice(5,7)+"/"+desde.slice(0,4),fim=brData(isoHoje());
+  /* pede com folga para trás: num fim de semana ou no começo do mês o Banco Central ainda não publicou o valor de hoje.
+     CDI e Selic: 10 dias antes. IPCA e poupança (mensais): desde o começo de 3 meses antes. Sem passar dos 10 anos. */
+  var q0=desde.split("-"),lim=isoDe(new Date(today().getFullYear()-10,today().getMonth(),today().getDate()));
+  var folga=function(dt){var s=isoDe(dt);return brData(s<lim?lim:s)};
+  var ini=folga(new Date(+q0[0],+q0[1]-1,+q0[2]-10)),iniM=folga(new Date(+q0[0],+q0[1]-4,1)),fim=brData(isoHoje());
   idxAtualizando=true;
-  var novo={atualizadoEm:Date.now(),desde:desde};
+  var novo={atualizadoEm:Date.now(),desde:desde},faltou=[];
   return Promise.all(Object.keys(SERIES_BCB).map(function(k){
     return busca(SERIES_BCB[k],k==="ipca"||k==="poup"?iniM:ini,fim).then(function(L){
       var M={};(L||[]).forEach(function(x){var p=String(x.data||"").split("/"),v=parseFloat(String(x.valor).replace(",","."));if(p.length===3&&isFinite(v))M[p[2]+"-"+p[1]+"-"+p[0]]=v});
       novo[k]=M;
+    }).catch(function(){
+      /* um índice que falha não derruba os outros: fica o último valor guardado e tenta de novo em 1 hora */
+      faltou.push(k);if(indices[k])novo[k]=indices[k];
     });
   })).then(function(){
+    if(faltou.length===Object.keys(SERIES_BCB).length)throw new Error("bcb");
+    novo.faltou=faltou;
     return db.doc("config/indices").set(novo).then(function(){return true});
   }).catch(function(){
     $("iIdx")&&($("iIdx").dataset.erro="1",renderIdxStatus());return false;

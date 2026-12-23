@@ -419,8 +419,13 @@ async function notificarAgora({ titulo, corpo }) {
   return false;
 }
 /* no computador o app fica aberto perto do relógio (bandeja) e confere a agenda a cada 30 s */
+let conferindo = false;
 async function verificaDesktop() {
-  if (!TAURI) return;
+  if (!TAURI || conferindo) return; /* duas conferidas ao mesmo tempo mandariam o mesmo aviso em dobro */
+  conferindo = true;
+  try { await confereAgenda(); } finally { conferindo = false; }
+}
+async function confereAgenda() {
   let lista = [], env = {};
   try { lista = JSON.parse(localStorage.getItem(AGENDA) || "[]"); env = JSON.parse(localStorage.getItem(ENVIADAS) || "{}"); } catch (e) { }
   const agora = Date.now();
@@ -523,8 +528,9 @@ async function voltarAndroid() {
   if (!CAP) return;
   const { App } = await import("@capacitor/app");
   App.addListener("backButton", () => {
-    const abertos = [...document.querySelectorAll(".ov")].filter((o) => !o.hidden);
-    if (abertos.length) { const f = abertos[abertos.length - 1].querySelector("[id^=canc],button.ghost"); if (f) f.click(); else abertos[abertos.length - 1].hidden = true; return; }
+    /* fecha o menu ou a janela de cima (web/js/inicializacao.js); antes tocava no primeiro botão da janela,
+       que em Avisos era "Marcar todas como lidas" */
+    if (window.AurumVoltar && window.AurumVoltar()) return;
     if ((location.hash || "#inicio") !== "#inicio") { location.hash = "inicio"; return; }
     App.minimizeApp();
   });

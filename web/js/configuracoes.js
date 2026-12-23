@@ -68,7 +68,6 @@ function closeCats(){$("ovCat").hidden=true;catDepois=null}
 $("catsBtn").addEventListener("click",function(){openCats("saida")});
 $("cfCatsIr").addEventListener("click",function(){closeCfgTxt();irPara("receitas");openCats("saida")});
 $("cancCat").addEventListener("click",closeCats);
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCat").hidden)closeCats()});
 $("formCat").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("errCat").textContent="O banco de dados não está disponível agora.";return}
   ["catSaiN","catEntN"].forEach(function(id){if($(id).value.trim())catAdd(id==="catSaiN"?"saida":"entrada",id)});
@@ -100,7 +99,6 @@ $("cfgBtn").addEventListener("click",openCfgTxt);
 $("cfgArea").addEventListener("change",cfgLista);
 $("canc8").addEventListener("click",closeCfgTxt);$("canc8b").addEventListener("click",closeCfgTxt);
 $("ov8").addEventListener("click",function(e){if(e.target===$("ov8"))closeCfgTxt()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov8").hidden)closeCfgTxt()});
 function salvaTextos(map){
   var lista=Object.keys(map).map(function(k){return {k:k,v:map[k]}});
   return guard(db.doc("config/textos").set({lista:lista}));
@@ -114,7 +112,7 @@ $("form8").addEventListener("submit",function(ev){
   var dP=Math.round(Number($("cfDP").value)),dD=Math.round(Number($("cfDD").value));
     if(!(dP>=0&&dP<=30)||!(dD>=0&&dD<=30)){$("err8").textContent="Os dias de aviso devem ficar entre 0 e 30.";$("cfPrefSt").textContent="Use um número de 0 a 30.";cfAba("pers");$("cfDP").focus();$("salvar8").disabled=false;return}
   salvaTextos(novo)
-    .then(function(){return guard(db.doc("config/perfil").set(Object.assign({},perfil,{diasPag:dP,diasDem:dD,tema:$("cfTema").value,discreto:$("cfDisc").checked})))})
+    .then(function(){return salvaPerfil({diasPag:dP,diasDem:dD,tema:$("cfTema").value,discreto:$("cfDisc").checked})})
     .then(function(){$("err8").textContent="";closeCfgTxt();toast("Configurações salvas")})
     .catch(function(){$("err8").textContent="Parte das mudanças não foi salva. Tente de novo.";toast("Não foi possível salvar tudo","erro")})
     .then(function(){$("salvar8").disabled=false});
@@ -232,7 +230,6 @@ $("avLer").addEventListener("click",function(){
   guard(db.doc("config/avisos").set({lidos:todos,lidoAte:avLidoAte,abertoAte:avAbertoAte,vistos:avVistos},{mergeFields:["lidos","lidoAte","abertoAte","vistos"]})).then(function(){toast("Avisos marcados como lidos")}).catch(function(){});
 });
 $("ov9").addEventListener("click",function(e){if(e.target===$("ov9"))$("ov9").hidden=true});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov9").hidden)$("ov9").hidden=true});
 
 /* avisos de prazo, tema e modo discreto: salvam sozinhos ao mudar (não dependem do botão Salvar de outra aba) */
 var prefTm=null;

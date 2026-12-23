@@ -10,13 +10,14 @@ $("cfTema").addEventListener("change",function(){aplicaTema($("cfTema").value)})
 var fatAno=new Date().getFullYear();
 var FORA_FAT=["Investimentos","Outros"];
 function ehReceita(d){return d.tipo==="entrada"&&FORA_FAT.indexOf(d.categoria)<0&&typeof d.valor==="number"}
-var _cand=null,_candSig="";
+var _cand=null,_candD=null,_candC=null;
 function candidatos(){
-  var sig=docs.length+"|"+clientes.length;if(_cand&&_candSig===sig)return _cand;
+  /* as duas listas são trocadas a cada dado novo: comparar as próprias listas percebe até um nome editado */
+  if(_cand&&_candD===docs&&_candC===clientes)return _cand;
   var mapa={};
   clientes.forEach(function(c){var n=norm(c.nome);if(n)mapa[n]={nome:c.nome,cli:true}});
   docs.forEach(function(d){if(ehReceita(d)){var n=norm(d.descricao);if(n.length>=4&&!mapa[n])mapa[n]={nome:String(d.descricao).trim(),cli:false}}});
-  _cand=Object.keys(mapa).map(function(k){return {n:k,nome:mapa[k].nome,cli:mapa[k].cli}});_candSig=sig;return _cand;
+  _cand=Object.keys(mapa).map(function(k){return {n:k,nome:mapa[k].nome,cli:mapa[k].cli}});_candD=docs;_candC=clientes;return _cand;
 }
 function clienteDe(d){
   if(d.clienteId){var c=clientes.filter(function(x){return x.id===d.clienteId})[0];if(c)return c.nome}

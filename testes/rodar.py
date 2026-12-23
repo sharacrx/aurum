@@ -638,9 +638,9 @@ with sync_playwright() as p:
             ok(pg.locator('#gCnqL .cnq').count()==6 and pg.evaluate("!!gam.conq.lanc"),'pc: Conquistas mostra 6 por vez e registra as liberadas')
             pg.click('#gCnqX');pg.wait_for_timeout(200);ok(not pg.is_disabled('#gCnqP'),'pc: setas passam as conquistas')
             pg.evaluate("GAM_T0=0;for(var i=0;i<5;i++)db.collection('mural').add({mes:nowMes(),texto:'n'+i,cor:'#fdf1a8',x:5,y:5,criadaEm:Date.now()})");pg.wait_for_timeout(2500)
-            ok(pg.evaluate("!!gam.conq.mural") and 'Mural com 5 notas' in pg.inner_text('#celebra'),'pc: conquista nova comemora → '+pg.inner_text('#celebra'))
+            ok(pg.evaluate("!!gam.conq.mural") and 'Império dos post-its' in pg.inner_text('#celebra'),'pc: conquista nova comemora → '+pg.inner_text('#celebra'))
             pg.evaluate("irPara('investimentos')");pg.wait_for_timeout(300)
-            ok(pg.is_visible('#iCnq') and 'Mural' not in pg.inner_text('#iCnqL') and pg.locator('#iCnqL .cnq').count()>0,'pc: Investimentos mostra só as conquistas de investimento')
+            ok(pg.is_visible('#iCnq') and 'Império' not in pg.inner_text('#iCnqL') and pg.locator('#iCnqL .cnq').count()>0,'pc: Investimentos mostra só as conquistas de investimento')
             pg.click('#cfgBtn');pg.click('#cf-cnq');pg.wait_for_timeout(150);pg.uncheck('#gmEst');pg.wait_for_timeout(400)
             pg.keyboard.press('Escape');pg.evaluate("irPara('inicio')");pg.wait_for_timeout(300)
             ok(not pg.is_visible('#gEst') and not pg.is_visible('#gMes') and not pg.is_visible('#gCnq'),'pc: desligar Estrelas e conquistas esconde tudo')
@@ -681,11 +681,11 @@ with sync_playwright() as p:
             A=open(os.path.join(RAIZ,'android','app','src','main','res','xml','shortcuts.xml'),encoding='utf8').read();M=open(os.path.join(RAIZ,'android','app','src','main','AndroidManifest.xml'),encoding='utf8').read()
             ok(len(re.findall(r'<shortcut\s',A))==3 and all(x in A for x in ['aurum://novo-lancamento','aurum://nova-demanda','aurum://planner-hoje']) and '@xml/shortcuts' in M,'android: 3 atalhos no ícone ligados ao app')
             pk=json.load(open(os.path.join(RAIZ,'package.json'),encoding='utf8'))
-            ok(pk['aurum']['nativoMinimo']=='1.5.0','android: nativoMinimo 1.5.0 (atalhos no ícone; a v1.5.1 só mexe na parte web e chega sem APK novo)')
+            ok(pk['aurum']['nativoMinimo']=='1.8.0','android: nativoMinimo 1.8.0 (o backup automático do Android foi desligado no manifesto, para as chaves não saírem do aparelho; precisa do APK novo)')
             # 4) telas largas: listas e gráficos lado a lado
             pg.set_viewport_size({'width':1600,'height':900});pg.evaluate("mes=initialMes();irPara('receitas')");pg.wait_for_timeout(400)
-            bx=pg.evaluate("[document.querySelector('#recMes > .cols').getBoundingClientRect(),document.querySelector('#recMes > .two').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
-            ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4,'pc largo: Entradas/Saídas à esquerda e gráficos à direita '+str(bx))
+            bx=pg.evaluate("[...document.querySelectorAll('#recMes > .cols > .card'),...document.querySelectorAll('#recMes > .two > .card')].slice(0,4).map(function(e){var r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]})")
+            ok(abs(bx[0][1]-bx[1][1])<4 and bx[1][0]>=bx[0][2] and min(bx[2][1],bx[3][1])>=max(bx[0][3],bx[1][3]),'pc largo: Entradas e Saídas lado a lado, categorias e gastos x renda embaixo '+str(bx))
             pg.evaluate("irPara('organizacao')");pg.wait_for_timeout(400)
             bx=pg.evaluate("[document.getElementById('oCal').closest('section').getBoundingClientRect(),document.querySelector('#oCar').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
             ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4 and bx[0][2]>600,'pc largo: calendário grande ao lado do resumo da semana '+str(bx))
@@ -1000,6 +1000,8 @@ with sync_playwright() as p:
         ctx.close()
     # caça aos bugs: defeitos corrigidos depois da v1.7.0 (testes/bugs.py)
     import bugs;bugs.roda(b,URL,ok)
+    # novidades da v1.8.0 (testes/v18.py)
+    import v18;v18.roda(b,URL,ok)
     # v1.6.0: no Windows a barra padrão da janela saiu; minimizar, maximizar e fechar ficam na barra do app
     sc=b.new_context(viewport={'width':1280,'height':800});sc.add_init_script("localStorage.setItem('teste-logado','1')");sp=sc.new_page()
     sp.add_init_script("window.__TAURI_INTERNALS__=undefined");sp.goto(URL);sp.wait_for_timeout(1500)
@@ -1032,6 +1034,16 @@ with sync_playwright() as p:
         sob=wp.evaluate("(function(){var j=$('janBtns').getBoundingClientRect(),m=0;[].forEach.call(document.querySelectorAll('.wrap > .top button,.wrap > .top .sync'),function(e){var r=e.getBoundingClientRect();if(r.width&&r.right>j.left+1&&r.top<j.bottom)m++});return [m,document.documentElement.scrollWidth]})()")
         ok(sob[0]==0 and sob[1]<=lw,'janela %d px: nada da barra fica atrás dos botões da janela %s'%(lw,sob))
         if lw==1000: wp.screenshot(path=os.path.join(RAIZ,'testes','tela-janela-1000.png'),clip={'x':0,'y':0,'width':1000,'height':140})
+    # com o texto normal, grande e maior, em qualquer largura, sobra um espaço entre os botões do app e os da janela
+    MED="()=>{var j=$('janBtns').getBoundingClientRect(),n=[...document.querySelectorAll('.wrap > .top button,.wrap > .top .sync')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);return [Math.round(j.left-Math.max(...n.map(r=>r.right))),Math.round(Math.min(...n.map(r=>r.left))),Math.round(document.querySelector('.wrap > .top').offsetHeight)]}"
+    for tx in ('','grande','maior'):
+        wp.evaluate("t=>{document.body.classList.toggle('txt-grande',t==='grande');document.body.classList.toggle('txt-maior',t==='maior')}",tx);ruim=[]
+        for lw in (1920,1536,1366,1200,1000,900,880,790,710,700,560,420,380):
+            wp.set_viewport_size({'width':lw,'height':760});wp.wait_for_timeout(130);m=wp.evaluate(MED)
+            # entre 700 e 800 px com texto ampliado as áreas ocupam duas linhas, mas nada se sobrepõe
+            if m[0]<20 or m[1]<0 or (m[2]>90 and not(tx and 700<lw<800)): ruim.append((lw,m))
+        ok(not ruim,'janela: botões do app longe dos da janela com texto '+(tx or 'normal')+' '+str(ruim))
+    wp.evaluate("document.body.classList.remove('txt-maior')")
     wp.set_viewport_size({'width':1280,'height':800});wp.evaluate("irPara('inicio')");wp.wait_for_timeout(500)
     wp.screenshot(path=os.path.join(RAIZ,'testes','tela-janela-pc.png'),clip={'x':0,'y':0,'width':1280,'height':140})
     wp.evaluate("$('cfgBtn').click()");wp.wait_for_timeout(300)

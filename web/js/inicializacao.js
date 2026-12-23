@@ -41,9 +41,10 @@ document.addEventListener("keydown",function(e){
 
 /* Esc no computador e botão Voltar no Android: fecham só o que está por cima (o menu aberto ou a última janela).
    Antes cada janela cuidava do próprio Esc, e com duas abertas as duas fechavam, perdendo o que já estava preenchido. */
-var FECHA_DLG={ov:closeDlg,ov2:closeCfg,ov3:closeAtivo,ov4:closeMeta,ov5:closeCli,ov6:closeDem,ov7:closeCx,ov8:closeCfgTxt,ov9:function(){$("ov9").hidden=true},ov10:fechaTags,ovCat:closeCats,ovEv:fechaEvento,ovFm:fechaFm,ovD1:closeItem,ovD2:closeCompra,ovD3:closeLista};
+var FECHA_DLG={ov:closeDlg,ov2:closeCfg,ov3:closeAtivo,ov4:closeMeta,ov5:closeCli,ov6:closeDem,ov7:closeCx,ov8:closeCfgTxt,ov9:function(){$("ov9").hidden=true},ov10:fechaTags,ovCat:closeCats,ovEv:fechaEvento,ovFm:fechaFm,ovD1:closeItem,ovD2:closeCompra,ovD3:closeLista,ovSub:fechaSub,ovCor:fechaCor,ovTx:fechaTx,ovCnq:fechaConquistas};
 function fechaDeCima(){
   if(menuCtxEl){fechaMenuCtx();return true}
+  if(escudoFixo){fechaEscudo();return true}fechaEscudo();
   var ab=[].slice.call(document.querySelectorAll(".ov")).filter(function(o){return !o.hidden}),o=ab[ab.length-1];if(!o)return false;
   if(FECHA_DLG[o.id])FECHA_DLG[o.id]();else o.hidden=true;return true;
 }
@@ -76,7 +77,7 @@ claude.use("db").then(function(d){
   db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
-  db.collection("invest_hist").onSnapshot(function(sn){hist={};sn.docs.forEach(function(x){var d=x.data()||{};if(typeof d.saldo==="number")hist[x.id]=d.saldo});renderInv()},function(){});
+  db.collection("invest_hist").onSnapshot(function(sn){hist={};histIt={};sn.docs.forEach(function(x){var d=x.data()||{};if(typeof d.saldo==="number")hist[x.id]=d.saldo;if(d.itens&&typeof d.itens==="object")histIt[x.id]=d.itens});renderInv()},function(){});
   db.doc("config/invest").onSnapshot(function(sn){cinv=sn.exists?(sn.data()||{}):{};renderInv()},function(){});
   db.doc("config/textos").onSnapshot(function(sn){textos={};var L=sn.exists?((sn.data()||{}).lista||[]):[];L.forEach(function(x){if(x&&x.k&&x.v)textos[x.k]=String(x.v)});applyTextos();renderOrg()},function(){});
   db.doc("config/categorias").onSnapshot(function(sn){var c=sn.exists?(sn.data()||{}):{};if(Array.isArray(c.saida)&&c.saida.length)CATS_SAI=c.saida.slice();if(Array.isArray(c.entrada)&&c.entrada.length)CATS_ENT=c.entrada.slice();setTipo(tipo);render()},function(){});
@@ -95,11 +96,11 @@ claude.use("db").then(function(d){
   db.collection("demandas").onSnapshot(function(sn){demandas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderOrg()},function(){});
   db.doc("config/notas").onSnapshot(function(sn){var d=sn.exists?(sn.data()||{}):{};notasSalvas=d.texto||"";notasMigradas=!!d.migrado;notasCarregadas=true;migraNotas()},function(){});
   db.collection("mural").onSnapshot(function(sn){muralNotas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});muralCarregado=true;migraNotas();muralRedesenha()},function(){});
-  db.doc("config/contrato").onSnapshot(function(s){cfg=s.exists?(s.data()||{}):{};renderFin()},function(){});
+  db.doc("config/contrato").onSnapshot(function(s){var q0=cfg.quitadoEm||"";cfg=s.exists?(s.data()||{}):{};if((cfg.quitadoEm||"")!==q0){filtraQuitado();render()}else renderFin()},function(){});
   db.collection("lancamentos").onSnapshot(function(snap){
     ready=true;clearTimeout(timer);fechaSplash();
     if(!snap.metadata.fromCache)aviso("");
-    docs=snap.docs.map(function(s){return vinculaGrupo(Object.assign({},s.data()||{},{id:s.id}))});
+    docsTodos=snap.docs.map(function(s){return vinculaGrupo(Object.assign({},s.data()||{},{id:s.id}))});filtraQuitado();
     render();
   },function(e){clearTimeout(timer);fechaSplash();aviso("Não foi possível ler os dados ("+(e&&e.code||"erro")+").")});
 }).catch(function(){syncPronto=true;syncUi();clearTimeout(timer);fechaSplash();aviso("Banco de dados indisponível nesta visualização.")});

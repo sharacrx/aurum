@@ -31,15 +31,22 @@ document.body.classList.add("nativo","nativo-"+N.plataforma);
     m=!!m;document.body.classList.toggle("jan-max",m);
     var b=$("janMax"),t=m?"Restaurar":"Maximizar";b.setAttribute("aria-label",t);b.title=t;
   }).catch(function(){})}
-  /* altura da barra (para a faixa de arrastar) e espaço para os botões quando a janela é estreita */
-  function ajusta(){
-    var r=top.getBoundingClientRect(),livre=window.innerWidth-r.right,precisa=box.offsetWidth+8;
-    document.body.style.setProperty("--jan-alt",Math.round(r.height)+"px");
-    top.style.paddingRight=Math.max(0,Math.ceil(precisa-livre))+"px";
+  /* altura da barra (para a faixa de arrastar) e espaço livre entre os botões do app e os da janela.
+     Com o texto maior a página é ampliada: as medidas da tela são divididas por essa ampliação (z) para virar CSS.
+     Se não couber (janela estreita), a barra aperta aos poucos: some o texto, encolhem os botões, some o nome */
+  var FOLGA=28,nav=top.querySelector(".nav"),cl=document.body.classList;
+  function encaixa(){
+    var r=top.getBoundingClientRect(),bx=box.getBoundingClientRect(),z=bx.width/box.offsetWidth||1;
+    document.body.style.setProperty("--jan-alt",r.height/z+"px");
+    top.style.paddingRight=Math.max(0,Math.ceil((bx.width+FOLGA-(window.innerWidth-r.right))/z))+"px";
+    return nav.getBoundingClientRect().right<=bx.left-FOLGA+2;
   }
+  /* os nomes das áreas quebrando em mais de uma linha também pedem aperto, mas sem tirar a estrela */
+  function quebrou(){var L=[].filter.call(top.querySelectorAll(".tabs .tab"),function(t){return t.offsetParent}).map(function(t){return t.offsetTop});return L.length>1&&Math.max.apply(null,L)-Math.min.apply(null,L)>8}
+  function ajusta(){for(var i=1;i<4;i++)cl.remove("jan-aperta"+i);for(i=1;i<4&&(!encaixa()||(i<3&&quebrou()));i++)cl.add("jan-aperta"+i);encaixa()}
   J.aoMudar(function(){estado();ajusta()});estado();ajusta();
   window.addEventListener("resize",ajusta);
-  if(window.ResizeObserver)new ResizeObserver(ajusta).observe(top);
+  if(window.ResizeObserver){var ro=new ResizeObserver(ajusta);ro.observe(top);ro.observe(nav)};
 })();
 
 /* links externos abrem no navegador do sistema */

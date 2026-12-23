@@ -79,7 +79,7 @@ $("rsOk").addEventListener("click",function(){
     var ids={};(novos||[]).forEach(function(x){if(x&&x.id){ids[x.id]=1;jobs.push(function(){return db.doc(nome+"/"+x.id).set(semId(x))})}});
     atuais.forEach(function(x){if(!ids[x.id])jobs.push(function(){return db.doc(nome+"/"+x.id).delete()})});
   }
-  colecao("lancamentos",docs,o.lancamentos);colecao("carteira",carteira,o.carteira);colecao("metas",metas,o.metas);
+  colecao("lancamentos",docsTodos,o.lancamentos);colecao("carteira",carteira,o.carteira);colecao("metas",metas,o.metas);
   if(o.desejos)colecao("desejos",desItens,o.desejos);if(o.desejosListas)colecao("desejos_listas",desListas,o.desejosListas);
   colecao("clientes",clientes,o.clientes);colecao("demandas",demandas,o.demandas);
   if(Array.isArray(o.mural))colecao("mural",muralNotas,o.mural);

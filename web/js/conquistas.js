@@ -51,43 +51,44 @@ function desafioCumprido(m){return m<nowMes()&&desafioDe(m).prog().ok}
 function totalCarteira(){return typeof carteira!=="undefined"?carteira.reduce(function(t,x){return t+saldoHoje(x)},0):0}
 function seguidos(fn,n){var M=mesesGam().filter(function(m){return m<nowMes()}),s=0,best=0;M.forEach(function(m,i){if(i&&M[i-1]!==shift(m,-1))s=0;s=fn(m)?s+1:0;best=Math.max(best,s)});return best>=n}
 var CONQUISTAS=[
-  {id:"lanc",nome:"Primeiro lançamento pago",area:"fin",t:function(){return docs.some(isPago)}},
-  {id:"semAtraso",nome:"Mês sem nenhum atraso",area:"fin",t:function(){return mesesGam().some(function(m){return m<nowMes()&&habitos(m)[0].ok})}},
-  {id:"fechou",nome:"Primeiro mês fechado",area:"fin",t:function(){return mesesGam().some(function(m){return m<nowMes()&&habitos(m)[3].ok})}},
-  {id:"lucro3",nome:"Lucro positivo 3 meses seguidos",area:"fin",t:function(){return seguidos(function(m){var c=calc(m);return c.n&&c.sobra>0},3)}},
-  {id:"inv3",nome:"Investiu a meta 3 meses seguidos",area:"inv",t:function(){return seguidos(function(m){return habitos(m)[2].ok},3)}},
-  {id:"meta1",nome:"Primeira meta criada",area:"inv",t:function(){return metas.length>0}},
-  {id:"meta50",nome:"Uma meta na metade do caminho",area:"inv",t:function(){return metas.some(function(g){return (g.marcos||[]).indexOf(50)>-1})}},
-  {id:"metaOk",nome:"Primeira meta concluída",area:"inv",t:function(){return metas.some(function(g){return (g.marcos||[]).indexOf(100)>-1})}},
-  {id:"reserva",nome:"Reserva de emergência completa",area:"inv",t:function(){return metas.some(function(g){return /reserva/i.test(g.nome||"")&&(g.marcos||[]).indexOf(100)>-1})}},
-  {id:"prov",nome:"Primeiro provento recebido",area:"inv",t:function(){return docs.some(function(d){return ehProvento(d)&&isPago(d)})}},
-  {id:"inv10k",nome:"Primeiros R$ 10 mil investidos",area:"inv",t:function(){return totalCarteira()>=10000}},
-  {id:"inv50k",nome:"R$ 50 mil investidos",area:"inv",t:function(){return totalCarteira()>=50000}},
-  {id:"ent10",nome:"10 entregas feitas",area:"org",t:function(){return (typeof allDem==="function"?allDem():[]).filter(function(d){return !comigo(d)}).length>=10}},
-  {id:"ent50",nome:"50 entregas feitas",area:"org",t:function(){return (typeof allDem==="function"?allDem():[]).filter(function(d){return !comigo(d)}).length>=50}},
-  {id:"mural",nome:"Mural com 5 notas",area:"org",t:function(){return typeof muralNotas!=="undefined"&&muralNotas.length>=5}},
-  {id:"apto",nome:"Apartamento 100% mobiliado",area:"org",t:function(){if(typeof itensDe!=="function")return false;var L=itensDe("enxoval");return L.length>0&&L.every(comprado)}},
-  {id:"backup",nome:"Primeiro backup",area:"geral",t:function(){return !!(perfil&&perfil.ultimoBackup)}},
-  {id:"desafio",nome:"Primeiro desafio cumprido",area:"geral",t:function(){return mesesGam().some(desafioCumprido)}}
+  {id:"lanc",nome:"Primeira moedinha",desc:"Marcar o primeiro lançamento como pago.",area:"fin",t:function(){return docs.some(isPago)}},
+  {id:"semAtraso",nome:"Boleto não me pega",desc:"Passar um mês inteiro sem pagar nenhuma conta com atraso.",area:"fin",t:function(){return mesesGam().some(function(m){return m<nowMes()&&habitos(m)[0].ok})}},
+  {id:"fechou",nome:"Caixa fechado, café passado",desc:"Fechar o primeiro mês com todos os lançamentos marcados.",area:"fin",t:function(){return mesesGam().some(function(m){return m<nowMes()&&habitos(m)[3].ok})}},
+  {id:"lucro3",nome:"No azul e com estilo",desc:"Terminar 3 meses seguidos com lucro positivo.",area:"fin",t:function(){return seguidos(function(m){var c=calc(m);return c.n&&c.sobra>0},3)}},
+  {id:"inv3",nome:"Plantando dinheiro",desc:"Investir a meta do mês por 3 meses seguidos.",area:"inv",t:function(){return seguidos(function(m){return habitos(m)[2].ok},3)}},
+  {id:"meta1",nome:"Sonho com endereço",desc:"Criar a primeira meta.",area:"inv",t:function(){return metas.length>0}},
+  {id:"meta50",nome:"Meio caminho, fôlego inteiro",desc:"Chegar à metade do valor de uma meta.",area:"inv",t:function(){return metas.some(function(g){return (g.marcos||[]).indexOf(50)>-1})}},
+  {id:"metaOk",nome:"Prometi, cumpri",desc:"Concluir a primeira meta.",area:"inv",t:function(){return metas.some(function(g){return (g.marcos||[]).indexOf(100)>-1})}},
+  {id:"reserva",nome:"Colchão à prova de sustos",desc:"Completar a reserva de emergência.",area:"inv",t:function(){return metas.some(function(g){return /reserva/i.test(g.nome||"")&&(g.marcos||[]).indexOf(100)>-1})}},
+  {id:"prov",nome:"Meu dinheiro fez hora extra",desc:"Receber o primeiro provento de um investimento.",area:"inv",t:function(){return docs.some(function(d){return ehProvento(d)&&isPago(d)})}},
+  {id:"inv10k",nome:"Cofrinho turbinado",desc:"Chegar aos primeiros R$ 10 mil investidos.",area:"inv",t:function(){return totalCarteira()>=10000}},
+  {id:"inv50k",nome:"Porquinho de elite",desc:"Chegar a R$ 50 mil investidos.",area:"inv",t:function(){return totalCarteira()>=50000}},
+  {id:"ent10",nome:"Aquecendo os motores",desc:"Fazer 10 entregas.",area:"org",t:function(){return (typeof allDem==="function"?allDem():[]).filter(function(d){return !comigo(d)}).length>=10}},
+  {id:"ent50",nome:"Fábrica de entregas",desc:"Fazer 50 entregas.",area:"org",t:function(){return (typeof allDem==="function"?allDem():[]).filter(function(d){return !comigo(d)}).length>=50}},
+  {id:"mural",nome:"Império dos post-its",desc:"Ter 5 notas no mural.",area:"org",t:function(){return typeof muralNotas!=="undefined"&&muralNotas.length>=5}},
+  {id:"apto",nome:"Lar, doce lar completo",desc:"Comprar tudo da lista Enxoval e deixar o apartamento 100% mobiliado.",area:"org",t:function(){if(typeof itensDe!=="function")return false;var L=itensDe("enxoval");return L.length>0&&L.every(comprado)}},
+  {id:"backup",nome:"Seguro morreu de velho",desc:"Fazer o primeiro backup dos seus dados.",area:"geral",t:function(){return !!(perfil&&perfil.ultimoBackup)}},
+  {id:"desafio",nome:"Desafio aceito",desc:"Cumprir o primeiro desafio do mês.",area:"geral",t:function(){return mesesGam().some(desafioCumprido)}}
 ];
-function conqLiberada(c){return !!(gam.conq&&gam.conq[c.id])}
+function conqData(c){return c.minha?c.feita:(gam.conq||{})[c.id]}
+function conqLiberada(c){return !!conqData(c)}
 
 /* estrelas: 5 por hábito cumprido (em cada mês com lançamentos), 10 por conquista, 15 por desafio cumprido */
 function estrelas(){
   var e=0;mesesGam().forEach(function(m){e+=habitos(m).filter(function(h){return h.ok}).length*5;if(gamOn("gamDesafio")&&desafioCumprido(m))e+=15});
-  e+=CONQUISTAS.filter(conqLiberada).length*10;
+  e+=cqTodas().filter(conqLiberada).length*10;
   var n=Math.floor(e/EST_NIVEL)+1;return {e:e,nivel:n,nome:NIVEIS[Math.min(n,NIVEIS.length)-1],falta:n*EST_NIVEL-e};
 }
 /* confere conquistas novas: grava a data e comemora (na primeira leitura, só registra sem festa) */
 var gamConfTm=null,GAM_T0=Date.now();
 function confereConquistas(){
-  if(!db||!gamLido||!ready)return;
+  if(!db||!gamLido||!ready)return;cqConfere(gam.iniciado&&Date.now()-GAM_T0>8000);
   var novas=CONQUISTAS.filter(function(c){return !conqLiberada(c)&&c.t()});if(!novas.length&&gam.iniciado)return;
   var C=Object.assign({},gam.conq||{}),h=isoHoje();novas.forEach(function(c){C[c.id]=h});
   /* nos primeiros segundos os dados ainda estão chegando: só registra, sem festa */
   var festa=gam.iniciado&&novas.length&&Date.now()-GAM_T0>8000;gam.conq=C;gam.iniciado=true;
   db.doc("config/gamificacao").set({conq:C,iniciado:true},{mergeFields:["conq","iniciado"]}).catch(function(){});
-  if(festa&&gamOn("gamEstrelas"))celebra("Conquista: "+novas[novas.length-1].nome+"! +"+(novas.length*10)+" estrelas");
+  if(festa&&gamOn("gamEstrelas"))celebra("Conquista: "+novas[novas.length-1].nome+"! +"+(novas.length*10)+" estrelas",novas[novas.length-1].id);
   renderGam();
 }
 
@@ -109,19 +110,19 @@ function renderGam(){
     $("gDesB").style.width=Math.min(100,Math.max(0,p.pct*100))+"%";$("gDesB").parentNode.classList.toggle("menor",!!p.menor);$("gDesB").parentNode.classList.toggle("passou",!!p.menor&&!p.ok);
     $("gDesN").textContent=p.tx+" · vale 15 estrelas"}
   // conquistas
-  cnqRender("ini",CONQUISTAS,$("gCnq"),$("gCnqL"),$("gCnqN"),$("gCnqP"),$("gCnqX"));
-  cnqRender("inv",CONQUISTAS.filter(function(c){return c.area==="inv"}),$("iCnq"),$("iCnqL"),$("iCnqN"),$("iCnqP"),$("iCnqX"));
+  cnqRender("ini",cqTodas(),$("gCnq"),$("gCnqL"),$("gCnqN"),$("gCnqP"),$("gCnqX"));
+  cnqRender("inv",cqTodas().filter(function(c){return c.area==="inv"}),$("iCnq"),$("iCnqL"),$("iCnqN"),$("iCnqP"),$("iCnqX"));
 }
 function porPagina(){return window.innerWidth<=700?3:6}
 function cnqRender(k,L,card,box,nota,bp,bx){
   if(!card)return;card.hidden=!gamOn("gamEstrelas");if(card.hidden)return;
   /* liberadas primeiro (mais recentes antes), depois as que faltam */
-  var lib=L.filter(conqLiberada).sort(function(a,b){return String(gam.conq[b.id]).localeCompare(String(gam.conq[a.id]))}),fal=L.filter(function(c){return !conqLiberada(c)}),T=lib.concat(fal);
+  var lib=L.filter(conqLiberada).sort(function(a,b){return String(conqData(b)).localeCompare(String(conqData(a)))}),fal=L.filter(function(c){return !conqLiberada(c)}),T=lib.concat(fal);
   var pp=porPagina(),pags=Math.max(1,Math.ceil(T.length/pp));cnqPag[k]=Math.min(cnqPag[k],pags-1);var i0=cnqPag[k]*pp;
   nota.textContent=lib.length+" de "+L.length+" · mostrando "+(i0+1)+" a "+Math.min(T.length,i0+pp);
-  box.textContent="";T.slice(i0,i0+pp).forEach(function(c){var ok=conqLiberada(c),d=el("div","cnq"+(ok?" ok":""));
+  box.textContent="";T.slice(i0,i0+pp).forEach(function(c){var ok=conqLiberada(c),d=el("button","cnq"+(ok?" ok":""));d.type="button";d.dataset.cnq=c.id;
     var ic=el("span","cnqi");if(ok)ic.appendChild(estrelaSvg());else ic.textContent="?";d.appendChild(ic);d.appendChild(el("span","cnqn",c.nome));
-    d.title=ok?c.nome+": liberada em "+brD(gam.conq[c.id]):c.nome+": ainda não";box.appendChild(d)});
+    d.setAttribute("aria-label",c.nome+". "+escudoTx(c)+" "+escudoPe(c));box.appendChild(d)});
   bp.disabled=cnqPag[k]<=0;bx.disabled=cnqPag[k]>=pags-1;
 }
 /* estrela rechonchuda, a mesma do ícone do app */

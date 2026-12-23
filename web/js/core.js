@@ -6,6 +6,8 @@ var MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto
 var BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 var PCT=new Intl.NumberFormat("pt-BR",{style:"percent",maximumFractionDigits:1});
 var $=function(id){return document.getElementById(id)};
+/* docsTodos = tudo o que está guardado; docs = o que o app usa (sem as cobranças encerradas de um imóvel quitado) */
+var docsTodos=[];
 var db=null, docs=[], mes="", editing=null, tipo="saida", ready=false;
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}

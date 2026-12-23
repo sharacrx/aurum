@@ -2,10 +2,15 @@
    No computador abre com o botão direito; no celular, segurando o dedo no item (vira uma folha que sobe de baixo).
    Cada tela monta só as opções que fazem sentido para ela. */
 var menuCtxEl=null,menuCtxVolta=null;
+/* menu aberto segurando o dedo: soltar não pode clicar na opção que apareceu embaixo dele. Só o próximo toque vale */
+var mctxDedo=false,mctxEspera=false;
+document.addEventListener("pointerdown",function(e){mctxEspera=false;mctxDedo=e.pointerType!=="mouse"},true);
+["pointerup","pointercancel"].forEach(function(n){document.addEventListener(n,function(){mctxDedo=false},true)});
+document.addEventListener("click",function(e){if(mctxEspera&&e.isTrusted){mctxEspera=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 /* itens: [{t:"Editar",fn:function(){}}, {sep:true}, {t:"Excluir",perigo:true,fn:…}, {cores:[…],atual:"#…",fn:function(cor){}}] */
 function abreMenuCtx(x,y,itens,titulo){
   fechaMenuCtx();
-  menuCtxVolta=document.activeElement;
+  menuCtxVolta=document.activeElement;mctxEspera=mctxDedo;
   var cel=window.matchMedia("(max-width:700px)").matches;
   var fundo=el("div","mctx-fundo"+(cel?" folha":""));
   var m=el("div","mctx"+(cel?" folha":""));m.setAttribute("role","menu");if(titulo)m.setAttribute("aria-label",titulo);
@@ -45,7 +50,10 @@ window.addEventListener("scroll",function(){if(menuCtxEl&&!menuCtxEl.classList.c
 
 /* liga o menu a um elemento: botão direito no computador, toque longo no celular, e a tecla de menu / Shift+F10 no teclado */
 /* opc.semToque: a própria tela cuida do toque longo (o mural, que também arrasta a nota) */
+/* opções de um item para o menu geral (menu-telas.js), que também mostra as do tópico e as da tela */
+function defMenu(alvo,montar){alvo._menu=montar;return alvo}
 function ligaMenuCtx(alvo,montar,opc){
+  alvo._proprio=true;
   var tm=null,x0=0,y0=0;
   alvo.addEventListener("contextmenu",function(e){e.preventDefault();if(alvo.dataset.toque||alvo.dataset.segurou)return;
     /* no celular o próprio sistema também avisa do toque longo: vale quem chegar primeiro, sem abrir duas vezes */

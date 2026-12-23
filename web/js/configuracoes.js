@@ -77,7 +77,7 @@ $("formCat").addEventListener("submit",function(ev){
     catDraft[t].forEach(function(c){var v=c.nome.trim();if(!v){erro="Há uma categoria sem nome.";return}if(vistos[norm(v)]){erro="A categoria “"+v+"” aparece duas vezes.";return}vistos[norm(v)]=1;cats[t].push(v);if(c.orig&&c.orig!==v)ren.push({t:t,de:c.orig,para:v})});
   });
   if(erro){$("errCat").textContent=erro;return}
-  var afetados=[];ren.forEach(function(r){docs.filter(function(d){return d.tipo===r.t&&d.categoria===r.de}).forEach(function(d){afetados.push({id:d.id,para:r.para})})});
+  var afetados=[];ren.forEach(function(r){docsTodos.filter(function(d){return d.tipo===r.t&&d.categoria===r.de}).forEach(function(d){afetados.push({id:d.id,para:r.para})})});
   var novas={saida:cats.saida.filter(function(c){return CATS_SAI.indexOf(c)<0}),entrada:cats.entrada.filter(function(c){return CATS_ENT.indexOf(c)<0})};
   $("salvarCat").disabled=true;$("errCat").textContent=afetados.length?"Atualizando "+plural(afetados.length,"lançamento","lançamentos")+"…":"";
   guard(db.doc("config/categorias").set({saida:cats.saida,entrada:cats.entrada}))
@@ -143,7 +143,7 @@ var EXP={
   lanc:function(){var L=docs.slice().sort(byMes);return ["aurum-lancamentos.csv",csv(["Mês","Dia","Tipo","Descrição","Categoria","Valor (R$)","Status","Pago em","Vínculo","Série"],L.map(function(d){return [d.mes,d.dia,d.tipo==="entrada"?"Entrada":"Saída",d.descricao,d.categoria,typeof d.valor==="number"?d.valor:"",d.status,d.pagoEm||"",d.grupo||"",d.serie?d.numero+"/"+d.total:""]}))]},
   dem:function(){var et={a_fazer:"A fazer",andamento:"Em andamento",revisao:"Em revisão",entregue:"Entregue"};return ["aurum-demandas.csv",csv(["Cliente","Demanda","Detalhes","Entrega","Prioridade","Etapa","Origem"],allDem().slice().sort(porPrazo).map(function(d){return [cliNome(d.clienteId),d.titulo,d.detalhes||"",d.prazo||"",d.prioridade||"normal",et[d.status]||d.status,d.cu?(d.src||"ClickUp"):"Aurum"]}))]},
   inv:function(){var L=[];carteira.forEach(function(c){L.push(["Investimento",c.nome,c.tipo||"",typeof c.saldo==="number"?c.saldo:"",c.data||""])});metas.forEach(function(m){L.push(["Meta",m.nome,"",m.alvo,m.prazo])});Object.keys(hist).sort().forEach(function(k){L.push(["Saldo do mês",k,"",hist[k],""])});return ["aurum-investimentos.csv",csv(["Registro","Nome","Tipo","Valor (R$)","Data ou prazo"],L)]},
-  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docs.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos),avisosVistos:avVistos,mural:muralNotas,ordemClientes:ordemCli,gamificacao:gam,eventos:eventos,planner:Object.keys(plDocs).map(function(k){return Object.assign({id:k},plDocs[k])}),cfgPlanner:plCfg};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
+  json:function(){var o={app:"Aurum",geradoEm:new Date().toISOString(),lancamentos:docsTodos.map(function(d){return Object.assign({id:d.id},sem(d))}),contrato:cfg,carteira:carteira,metas:metas,desejos:desItens,desejosListas:desListas,saldosInvestimento:hist,configInvest:cinv,clientes:clientes,demandas:demandas,textos:textos,categorias:{saida:CATS_SAI,entrada:CATS_ENT},perfil:perfil,conta:conta,extEstado:extEst,tagsCliente:tagsCli,notas:notasSalvas,cfgClickup:cuCfg,cfgTrello:trCfg,avisosLidos:Object.keys(avLidos),avisosVistos:avVistos,mural:muralNotas,ordemClientes:ordemCli,gamificacao:gam,eventos:eventos,planner:Object.keys(plDocs).map(function(k){return Object.assign({id:k},plDocs[k])}),cfgPlanner:plCfg};return ["aurum-backup-"+isoD(today())+".json",JSON.stringify(o,null,2)]}
 };
 /* o backup completo também registra a data (para o lembrete mensal) */
 function baixarBackup(){var r=EXP.json();return baixar(r[0],r[1]).then(function(ok){if(ok&&typeof backupFeito==="function")backupFeito();return ok})}
@@ -151,14 +151,18 @@ document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("
 
 /* desfazer */
 var toastFn=null,toastTm=null;
+/* todos os avisos ficam o mesmo tempo na tela e somem sozinhos; com o mouse em cima, esperam */
+var AVISO_MS=4000;
 /* avisos rápidos: toast("Salvo") · toast("Falhou","erro") · toast("Excluído",desfazer) */
 function toast(t,b){
   var el=$("toast"),undo=typeof b==="function"?b:null,erro=b==="erro";
   clearTimeout(toastTm);toastFn=undo;$("toastT").textContent=t;$("toastU").hidden=!undo;
   el.className="toast"+(erro?" erro":"");el.hidden=false;if(typeof somDoToast==="function")somDoToast(erro);void el.offsetWidth;el.classList.add("on");
-  toastTm=setTimeout(fechaToast,undo?8000:3200);
+  toastTm=setTimeout(fechaToast,AVISO_MS);
 }
 function fechaToast(){var el=$("toast");el.classList.remove("on");toastFn=null;setTimeout(function(){if(!el.classList.contains("on"))el.hidden=true},280)}
+$("toast").addEventListener("pointerenter",function(e){if(e.pointerType==="mouse")clearTimeout(toastTm)});
+$("toast").addEventListener("pointerleave",function(e){if(e.pointerType==="mouse"){clearTimeout(toastTm);toastTm=setTimeout(fechaToast,AVISO_MS/2)}});
 $("toastU").addEventListener("click",function(){var f=toastFn;clearTimeout(toastTm);fechaToast();if(f)f()});
 function excluir(itens,rotulo,depois,aposDesfazer){
   // itens: [{path, data}]

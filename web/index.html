@@ -87,7 +87,7 @@
   </section>
   </div>
   <section class="card gcnq" id="gCnq" aria-labelledby="gCnqT" hidden>
-    <div class="head"><h2 id="gCnqT">Conquistas</h2><span class="note" id="gCnqN"></span></div>
+    <div class="head"><h2 id="gCnqT">Conquistas</h2><span class="note" id="gCnqN"></span><button type="button" class="ic sm cnqv" id="gCnqV" aria-label="Ver todas as conquistas" title="Ver todas as conquistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.4 4M17 6h3v1a4 4 0 0 1-3.4 4M12 15v4M8 20h8"/></svg></button></div>
     <div class="cnqw"><button type="button" class="ic sm" id="gCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="gCnqL"></div><button type="button" class="ic sm" id="gCnqX" aria-label="Próximas conquistas">›</button></div>
   </section>
 </div>
@@ -114,14 +114,14 @@
   </section>
 
   <section class="cols">
-    <div class="card"><div class="head"><div><h2>Entradas</h2><span class="lbl" id="entNote"></span></div><button class="btn ent sm" id="novoEnt" type="button">+ Entrada</button></div><div class="list" id="listEnt"></div><div class="tot" id="totEnt"></div></div>
-    <div class="card"><div class="head"><div><h2>Saídas</h2><span class="lbl" id="saiNote"></span></div><button class="btn sai sm" id="novoSai" type="button">+ Saída</button></div><div class="list" id="listSai"></div><div class="tot" id="totSai"></div></div>
+    <div class="card"><div class="head"><div><h2>Entradas</h2><span class="lbl" id="entNote"></span></div><button class="btn ent sm" id="novoEnt" type="button">+ Entrada</button></div><div class="list scroll" id="listEnt"></div><div class="tot" id="totEnt"></div></div>
+    <div class="card"><div class="head"><div><h2>Saídas</h2><span class="lbl" id="saiNote"></span></div><button class="btn sai sm" id="novoSai" type="button">+ Saída</button></div><div class="list scroll" id="listSai"></div><div class="tot" id="totSai"></div></div>
   </section>
 
   <section class="two">
     <div class="card"><div class="head"><h2>Saídas por categoria</h2><button type="button" class="btn ghost sm" id="catsBtn">Editar categorias</button></div><div id="cats"></div></div>
     <div class="card"><div class="head"><div><h2>Gastos x renda do mês</h2><span class="lbl" id="gRendaN"></span></div></div><div id="gRenda" class="gbars"></div><div id="gLeitura"></div></div>
-    <div class="card"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
+    <div class="card larga"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
   </section>
   </div>
   <div id="recCli" class="view" hidden>
@@ -131,8 +131,7 @@
       <div id="fatBars" style="margin-top:10px"></div>
       <div class="fleg"><span><i style="background:var(--area)"></i>Recebido</span><span><i style="background:var(--area-pop)"></i>A receber</span></div>
     </section>
-    <section class="card"><h2>Mês a mês</h2><div class="tscroll"><table class="fat" id="fatTab"></table></div>
-      <p class="note" id="fatN2" style="margin-top:8px"></p></section>
+    <section class="card"><h2>Mês a mês</h2><div class="tscroll"><table class="fat" id="fatTab"></table></div></section>
   </div>
   <div id="recBusca" class="view" hidden>
     <section class="card">
@@ -181,7 +180,7 @@
   </section>
   <section class="card"><h2>Aportes por tipo (agrupados pelo nome do lançamento)</h2><div id="iTipos"></div><div class="note" style="margin-top:8px">Soma de todos os aportes pagos. Lançamentos que só dizem "Investimento" entram em "Sem tipo".</div></section>
   <section class="card gcnq" id="iCnq" aria-labelledby="iCnqT" hidden>
-    <div class="head"><h2 id="iCnqT">Conquistas</h2><span class="note" id="iCnqN"></span></div>
+    <div class="head"><h2 id="iCnqT">Conquistas</h2><span class="note" id="iCnqN"></span><button type="button" class="ic sm cnqv" id="iCnqV" aria-label="Ver todas as conquistas" title="Ver todas as conquistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.4 4M17 6h3v1a4 4 0 0 1-3.4 4M12 15v4M8 20h8"/></svg></button></div>
     <div class="cnqw"><button type="button" class="ic sm" id="iCnqP" aria-label="Conquistas anteriores">‹</button><div class="cnql" id="iCnqL"></div><button type="button" class="ic sm" id="iCnqX" aria-label="Próximas conquistas">›</button></div>
   </section>
   <details class="sugd" id="iSugD"><summary><span class="sumt">Sugestões</span></summary><div id="iSug">
@@ -406,6 +405,7 @@
     </div>
   </form>
 </div>
+<div class="escudo" id="escudo" role="tooltip" hidden></div>
 <div class="celebra" id="celebra" role="status" aria-live="polite" hidden></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button type="button" class="btn sm" id="toastU">Desfazer</button></div>
 <div class="ov" id="ov9" hidden>
@@ -418,6 +418,46 @@
     <div class="avpn" id="avPn-bkp" role="tabpanel" aria-labelledby="avAba-bkp" hidden><h3 class="cfh">Backup</h3><div id="avBkp" class="list"></div></div>
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc9">Fechar</button></div></div>
   </div>
+</div>
+<div class="ov" id="ovCx" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cxEdT"><h2 id="cxEdT">Editar Pagamentos à Caixa</h2>
+    <div id="cxEdL"></div>
+    <p class="note" style="margin:0">Remover tira o tópico desta área. O que já foi lançado continua em Receitas e despesas e no total do apartamento.</p>
+    <div class="acts"><div class="r"><button type="button" class="btn" id="cancCx">Concluir</button></div></div></div>
+</div>
+<div class="ov" id="ovSub" hidden>
+  <form class="dlg" id="subForm" role="dialog" aria-modal="true" aria-labelledby="subTit" autocomplete="off"><h2 id="subTit">Nova subárea</h2>
+    <label class="f" for="subNome">Nome<input id="subNome" maxlength="40" placeholder="ex.: Autocuidado"></label>
+    <fieldset class="plfuns"><legend>Função</legend><div id="subFun"></div></fieldset>
+    <label class="plsw" for="subAnual"><input type="checkbox" id="subAnual"><span><b>Levar para o próximo ano</b><small>Sem isso, ela fica só no ano em que foi criada</small></span></label>
+    <div class="err" id="subErr" role="alert"></div>
+    <div class="acts"><button type="button" class="btn ghost" id="subDel" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="cancSub">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+</div>
+<div class="ov" id="ovCnq" hidden>
+  <div class="dlg cqd" role="dialog" aria-modal="true" aria-labelledby="cqTit"><div class="cqh"><h2 id="cqTit">Conquistas</h2><button type="button" class="ic sm" id="cancCnq" aria-label="Fechar">×</button></div>
+    <div><span class="note" id="cqN"></span><div class="gbar"><i id="cqB"></i></div></div>
+    <button type="button" class="btn" id="cqMais">+ Nova conquista</button>
+    <section class="cqn" id="cqNova" aria-label="Nova conquista" hidden>
+      <div class="cqh"><span class="seg2" role="group" aria-label="Como criar"><button type="button" id="cqApp" aria-pressed="true">Sugeridas</button><button type="button" id="cqMao" aria-pressed="false">Criar a minha</button></span><button type="button" class="ic sm" id="cqFecha" aria-label="Fechar nova conquista">×</button></div>
+      <div id="cqSug"><ul class="cqu" id="cqSugL"></ul><button type="button" class="btn ghost sm" id="cqOutras">Sortear outras</button></div>
+      <form id="cqForm" autocomplete="off" hidden><label class="f" for="cqNome">Título<input id="cqNome" maxlength="50" placeholder="ex.: Artista em cartaz" enterkeyhint="next"></label><label class="f" for="cqDesc">O que preciso fazer<input id="cqDesc" maxlength="120" placeholder="ex.: Expor meu trabalho em uma feira" enterkeyhint="done"></label><div class="err" id="cqErr" role="alert"></div><button type="submit" class="btn">✓ Salvar</button></form>
+    </section>
+    <div id="cqL"></div></div>
+</div>
+<div class="ov" id="ovTx" hidden>
+  <form class="dlg" id="txForm" role="dialog" aria-modal="true" aria-labelledby="txTit" autocomplete="off"><h2 id="txTit">Renomear</h2>
+    <label class="f" for="txVal">Nome<input id="txVal" maxlength="200" required enterkeyhint="done"></label>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancTx">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+</div>
+<div class="ov" id="ovCor" hidden>
+  <form class="dlg" id="corForm" role="dialog" aria-modal="true" aria-labelledby="corTit" autocomplete="off"><h2 id="corTit">Cor</h2>
+    <div id="corArea" tabindex="0" role="application" aria-label="Intensidade e brilho da cor. Use as setas"><i id="corPto"></i></div>
+    <input type="range" id="corMat" min="0" max="360" step="1" aria-label="Espectro de cores">
+    <div class="corn"><div class="corv" aria-hidden="true"><i id="corAntes"></i><i id="corAgora"></i></div>
+      <label for="corR">R<input id="corR" type="number" min="0" max="255"></label><label for="corG">G<input id="corG" type="number" min="0" max="255"></label><label for="corB">B<input id="corB" type="number" min="0" max="255"></label>
+      <label class="corh" for="corHex">Código<input id="corHex" maxlength="7" spellcheck="false"></label></div>
+    <div id="corSw" role="group" aria-label="Cores prontas"></div>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="cancCor">Cancelar</button><button type="submit" class="btn">Usar esta cor</button></div></div></form>
 </div>
 <div class="ov" id="ov7" hidden>
   <form class="dlg" id="form7" role="dialog" aria-modal="true" aria-labelledby="dt7" autocomplete="off">
@@ -542,12 +582,15 @@
   </section>
   <div class="perbar"><div class="subtabs" role="group" aria-label="Período"><button type="button" class="stab" id="fv-ano" aria-pressed="true">Por ano</button><button type="button" class="stab" id="fv-all" aria-pressed="false">Tudo</button></div>
   <div class="yr" id="fAnoBox"><button type="button" class="ic sm" id="fAnoP" aria-label="Ano anterior">‹</button><b id="fAno" aria-live="polite"></b><button type="button" class="ic sm" id="fAnoN" aria-label="Próximo ano">›</button><button type="button" class="btn ghost sm" id="fAnoH">Voltar para o ano atual</button></div><span class="note" id="fvN"></span></div>
+  <section class="card fquit" id="fQuit" aria-labelledby="fQuitH" hidden>
+    <svg viewBox="0 0 120 104" aria-hidden="true"><path d="M14 54L60 14l46 40" fill="none" stroke="var(--area)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 50v42a4 4 0 0 0 4 4h60a4 4 0 0 0 4-4V50L60 21z" fill="var(--area-soft)"/><polygon points="60,40 66,48.5 76,52 69.5,60.5 69.6,71 60,67.8 50.4,71 50.5,60.5 44,52 54,48.5" fill="#f6c945" stroke="#f6c945" stroke-width="5" stroke-linejoin="round"/></svg>
+    <h2 id="fQuitH">Imóvel quitado!</h2><p id="fQuitT"></p><div class="fquitk" id="fQuitK"></div><button type="button" class="btn ghost" id="fQuitV"></button></section>
   <section class="two">
     <div class="card"><h2>Evolução dos pagamentos do apartamento</h2><div class="prog" id="fProg"><div class="fl" id="fProgFl"></div></div><div class="note" id="fProgN"></div><div class="mscroll" id="fMcW"><div class="mchart" id="fMc"></div></div><div class="leg"><span class="g">Pago</span><span class="mv">A pagar</span></div></div>
     <div class="card"><div class="head"><h2>Parcelas da entrada</h2><span class="lbl" id="fPN"></span></div><div class="scroll"><div class="list" id="fList"></div></div></div>
   </section>
-  <section class="card" id="fCaixa"><div class="head"><h2>Pagamentos à Caixa</h2><button type="button" class="btn ghost" id="addPagFin">+ Registrar pagamento</button></div>
-    <div class="subtabs" role="group" aria-label="Tipo de pagamento"><button type="button" class="stab" id="cx-obra" aria-pressed="true">Evolução de obra</button><button type="button" class="stab" id="cx-fin" aria-pressed="false">Valores do financiamento</button></div>
+  <section class="card" id="fCaixa"><div class="head"><h2>Pagamentos à Caixa</h2><button type="button" class="btn ghost" id="cxEd">Editar</button><button type="button" class="btn ghost" id="addPagFin">+ Registrar pagamento</button></div>
+    <div class="subtabs" id="cxSub" role="group" aria-label="Tipo de pagamento"><button type="button" class="stab" id="cx-obra" aria-pressed="true">Evolução de obra</button><button type="button" class="stab" id="cx-fin" aria-pressed="false">Valores do financiamento</button></div>
     <div class="prog" id="fCxBar"><div class="fl" id="fCxFl" style="background:var(--accent)"></div></div><dl class="kv" id="fCxKv"></dl>
     <div class="acts" id="fCxAm" hidden style="margin:8px 0"><span class="note">Amortização reduz as parcelas restantes</span><button type="button" class="btn ghost" id="addAmort">+ Registrar amortização</button></div>
     <div class="list" id="fCxList"></div><div class="note" id="fCxN"></div></section>
@@ -728,6 +771,8 @@
       <label class="f" for="cChaves">Entrega das chaves (mês)<input id="cChaves" type="month"></label>
       <label class="f" for="cEnc">Primeiro encargo da Caixa<input id="cEnc" type="date"></label>
     </div>
+    <div class="quitcx"><label class="plsw" for="cQuit"><input type="checkbox" id="cQuit"><span><b>Imóvel quitado</b><small>Encerra as cobranças do imóvel em todo o app</small></span></label>
+      <div id="lQuit" hidden><label class="f" for="cQuitD">Data da quitação<input id="cQuitD" type="date" min="2026-01-01"></label><p class="note" id="cQuitN"></p></div></div>
     <div class="err" id="err2" role="alert"></div>
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc2">Cancelar</button><button type="submit" class="btn" id="salvar2">Salvar</button></div></div>
   </form>
@@ -739,6 +784,7 @@
 <script src="js/financas.js"></script>
 <script src="js/indices.js"></script>
 <script src="js/invest-periodo.js"></script>
+<script src="js/invest-previsao.js"></script>
 <script src="js/sugestoes.js"></script>
 <script src="js/feriados-estados.js"></script>
 <script src="js/cronograma.js"></script>
@@ -751,10 +797,14 @@
 <script src="js/clientes-recap.js"></script>
 <script src="js/desejos.js"></script>
 <script src="js/planner.js"></script>
+<script src="js/planner-subareas.js"></script>
 <script src="js/conquistas.js"></script>
+<script src="js/conquistas-minhas.js"></script>
+<script src="js/escudo.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>
 <script src="js/telas.js"></script>
+<script src="js/menu-telas.js"></script>
 <script src="js/inicializacao.js"></script>
 </body>
 </html>

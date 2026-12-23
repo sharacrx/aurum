@@ -112,8 +112,19 @@ def celular(b,URL,ok):
         E("$('iVTudo').click()");ok(not R,'bugs cel 360: texto "%s" cabe na tela em todas as áreas %s'%(tx,R or ''))
     ok(not pg.erros,'bugs cel: sem erros de código '+str(pg.erros[:3]));c.close()
 
+def tema(b,URL,ok):
+    # "Igual ao sistema" num aparelho escuro precisa ter as mesmas cores do tema Escuro, em todas as telas
+    c=b.new_context(viewport={'width':1200,'height':800},locale='pt-BR',timezone_id='America/Recife',color_scheme='dark');pg=c.new_page();pg.goto(URL);pg.wait_for_function("typeof VIEWS!=='undefined'&&typeof route==='function'")
+    CORES='''t=>{var r=document.documentElement;if(t)r.dataset.theme=t;else delete r.dataset.theme;var o={};VIEWS.forEach(v=>{document.body.dataset.view=v;['--bg','--card','--ink','--area','--area-soft','--area-pop','--bar'].forEach(k=>o[v+k]=getComputedStyle(document.body).getPropertyValue(k))});
+      ['--g','--g-soft','--g-tit'].forEach(k=>o[k]=getComputedStyle(document.getElementById('v-inicio')).getPropertyValue(k));return o}'''
+    a=pg.evaluate(CORES,None);e=pg.evaluate(CORES,'dark');l=pg.evaluate(CORES,'light')
+    ok(a==e and a!=l,'bugs tema: escuro do sistema tem as cores do tema Escuro '+str([k for k in a if a[k]!=e[k]][:4]))
+    BOLA='''t=>{document.documentElement.dataset.theme=t;return ['inicio','investimentos'].map(v=>{document.body.dataset.view=v;var d=document.createElement('div');d.innerHTML='<span class="cnq ok"><i class="cnqi"></i></span><span class="escudo"><svg class="esc-f"><path/></svg></span>';document.body.appendChild(d);
+      var o=[getComputedStyle(d.querySelector('.cnqi')).backgroundColor,getComputedStyle(d.querySelector('path')).fill].join();d.remove();return o})}'''
+    x=pg.evaluate(BOLA,'light');y=pg.evaluate(BOLA,'dark');ok(x==y and x[0]!=x[1],'bugs tema: bolinhas e escudos das conquistas iguais no claro e no escuro '+str(y));c.close()
+
 def roda(b,URL,ok):
-    computador(b,URL,ok);celular(b,URL,ok)
+    computador(b,URL,ok);celular(b,URL,ok);tema(b,URL,ok)
 
 if __name__=='__main__':
     # só estes testes: python3 testes/bugs.py (depois de npm run ... --teste)

@@ -104,7 +104,7 @@ function renderInvAno(box,S){
   var ch=el("div","ich"),rr=el("div","irend");rr.setAttribute("aria-hidden","true");
   ms.forEach(function(m,i){
     var d=S.M[m],b=el("button","icol"+(!d?" fut":d.estSaldo?" est":"")+(m===invPerMes?" sel":""));b.type="button";
-    var bar=el("i");bar.style.height=d?Math.max(2,(d.fim-mn)/(mx-mn)*100)+"%":"0";b.appendChild(bar);b.appendChild(el("span",null,MES3[i]));
+    var bar=el("i");bar.style.height=d?"calc((100% - 20px)*"+Math.max(.02,(d.fim-mn)/(mx-mn))+")":"0";b.appendChild(bar);b.appendChild(el("span",null,MES3[i]));
     if(d){b.setAttribute("aria-label",MESES[i]+": saldo "+money(d.fim)+(d.estSaldo?" (estimado)":"")+". Abrir o mês");b.title=MESES[i]+": "+money(d.fim);b.addEventListener("click",function(){invPerMes=m;invModo="mes";renderInvPer();window.scrollTo({top:0,behavior:"smooth"})})}
     else{b.disabled=true;b.setAttribute("aria-label",MESES[i]+": sem dados")}
     ch.appendChild(b);
@@ -132,7 +132,8 @@ function renderInvPer(){
   var box=$("iPer");if(!box)return;
   var S=invSerie(),cur=S.cur,anoCur=+S.ult.slice(0,4),anoPri=+S.prim.slice(0,4);
   if(!invPerMes||invPerMes>S.ult)invPerMes=S.ult;if(invPerMes<S.prim&&S.M[S.prim])invPerMes=S.prim;
-  if(!invPerAno||invPerAno>anoCur)invPerAno=anoCur;if(invPerAno<anoPri)invPerAno=anoPri;
+  var anoMax=carteira.length?+cur.slice(0,4)+PREV_ANOS:anoCur;
+  if(!invPerAno)invPerAno=anoCur;if(invPerAno>anoMax)invPerAno=anoMax;if(invPerAno<anoPri)invPerAno=anoPri;
   [["iVTudo","tudo"],["iVMes","mes"],["iVAno","ano"]].forEach(function(x){$(x[0]).setAttribute("aria-pressed",String(invModo===x[1]))});
   var tudo=invModo==="tudo";$("iGeral").hidden=!tudo;box.hidden=tudo;$("iPerNav").hidden=tudo;
   $("iPerio").classList.toggle("so",tudo);
@@ -140,11 +141,19 @@ function renderInvPer(){
   var mes=invModo==="mes";
   $("iPerM").textContent=mes?label(invPerMes):String(invPerAno);
   $("iPerP").disabled=mes?invPerMes<=S.prim:invPerAno<=anoPri;
-  $("iPerN").disabled=mes?invPerMes>=S.ult:invPerAno>=anoCur;
+  $("iPerN").disabled=mes?invPerMes>=S.ult:invPerAno>=anoMax;
   var dm=S.M[invPerMes];
-  $("iPerS").textContent=mes?(invPerMes===cur?"Mês em andamento, até hoje":!dm?"":dm.estRd?"Mês com rendimento estimado":"Saldo atualizado neste mês"):(invPerAno===+cur.slice(0,4)?"Comparando com 31/12/"+(invPerAno-1)+", até hoje":"Comparando com 31/12/"+(invPerAno-1));
+  $("iPerS").textContent=mes?(invPerMes===cur?"Mês em andamento, até hoje":!dm?"":dm.estRd?"Mês com rendimento estimado":"Saldo atualizado neste mês"):(invPerAno>+cur.slice(0,4)?"Previsão pelo tipo de cada investimento":invPerAno===+cur.slice(0,4)?"Comparando com 31/12/"+(invPerAno-1)+", até hoje":"Comparando com 31/12/"+(invPerAno-1));
   box.textContent="";
-  if(mes)renderInvMes(box,S);else renderInvAno(box,S);
+  if(mes){renderInvMes(box,S);
+    if(dm&&carteira.length){var Em=invEvolucao();box.appendChild(evTabela(Em,mesSoma(invPerMes,-1),invPerMes,"Cada investimento em "+MESES[+invPerMes.slice(5)-1].toLowerCase(),"Em "+mesFimTxt(mesSoma(invPerMes,-1)),invPerMes===cur?"Hoje":"Em "+mesFimTxt(invPerMes),false))}
+    return}
+  if(!carteira.length){renderInvAno(box,S);return}
+  var E=invEvolucao(),ya=+cur.slice(0,4),fut=invPerAno>ya,ini=(invPerAno-1)+"-12";if(ini<E.base)ini=E.base;
+  if(fut)renderInvFuturo(box,E);else renderInvAno(box,S);
+  var hero=box.querySelector(".hero"),tb=evTabela(E,ini,invPerAno===ya?cur:invPerAno+"-12","Cada investimento em "+invPerAno,"Em "+(fut?"31/12/"+(invPerAno-1):mesFimTxt(ini)),invPerAno===ya?"Hoje":"Em 31/12/"+invPerAno,fut),an=evAnos(E);
+  if(hero){hero.after(tb);tb.after(an)}else{box.appendChild(tb);box.appendChild(an)}
+  an.appendChild(evRitmo());an.after(evPremissas());
 }
 [["iVTudo","tudo"],["iVMes","mes"],["iVAno","ano"]].forEach(function(x){$(x[0]).addEventListener("click",function(){invModo=x[1];renderInvPer()})});
 $("iPerP").addEventListener("click",function(){if(invModo==="mes")invPerMes=mesSoma(invPerMes,-1);else invPerAno--;renderInvPer()});

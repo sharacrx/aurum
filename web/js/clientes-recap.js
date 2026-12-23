@@ -67,7 +67,6 @@ function renderFat(){
   if(L.length){var tf=el("tfoot"),fr=el("tr");fr.appendChild(el("td",null,"Total"));
     for(var j=0;j<12;j++){var s=L.reduce(function(t,x){return t+x.mes[j]+x.pm[j]},0);fr.appendChild(el("td",s?null:"z",s?num2(s):"–"))}
     fr.appendChild(el("td",null,money(totR+totP)));tf.appendChild(fr);tb.appendChild(tf)}
-  $("fatN2").textContent="Entram as entradas de todas as categorias, menos Investimentos e Outros. O cliente vem do campo “Cliente” da entrada; sem ele, o app procura o nome do cliente na descrição. Valores em ocre ainda não foram recebidos.";
 }
 $("fatP").addEventListener("click",function(){fatAno--;renderFat()});
 $("fatN").addEventListener("click",function(){fatAno++;renderFat()});

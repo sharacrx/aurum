@@ -34,21 +34,22 @@ var CQ_TIPOS={
 };
 function cqProg(c){var t=c.modo==="app"&&CQ_TIPOS[c.tipo];if(!t||!(c.alvo>0))return null;var v=t.v(c);return {v:v,ok:v>=c.alvo-0.005,pct:Math.max(0,Math.min(1,v/c.alvo)),tx:t.tx(v,c.alvo)}}
 
-/* títulos das sugeridas: cada nova do mesmo assunto usa o próximo, e a explicação fica na descrição */
+/* títulos das sugeridas: a explicação fica na descrição */
 var CQ_TITULOS={
   livros:["Devorando páginas","Traça de biblioteca","Só mais um capítulo"],diario:["Querido diário","Memórias em construção","Tinta que não acaba"],
-  pixels:["Arco-íris de emoções","Coração em alta definição","Um pixel por vez"],habito:["Embalo bom","Ninguém me segura","No piloto automático"],
+  pixels:["Arco-íris de emoções","Coração em alta definição","Um pixel por vez"],habito:["Embalo bom","Ninguém me segura","No piloto automático","Um dia de cada vez","Rotina de respeito","Corrente inquebrável","Já virou costume","Constância é meu charme"],
   entregas:["Entrega relâmpago","Cliente feliz, eu também","Prazo é meu sobrenome"],desejos:["Caça ao tesouro","Carrinho com propósito","Lista riscada"],
   carteira:["Montanha de moedas","Cofre com vista","Próximo degrau"],aportes:["Chuva de aportes","Regando o futuro","Presente para mim"],
   meta:["Rumo ao topo","Foguete sem ré","Falta só um pouquinho"],emdia:["Boletos sob controle","Agenda sem susto","Nada escapa"],
   lucro:["Maré azul","Verão no caixa","Onda boa"],clientes:["Agenda disputada","Portfólio na boca do povo","Fila na porta"]
 };
-function cqTitulo(tipo,i){var T=CQ_TITULOS[tipo],n=cqMinhas().filter(function(c){return c.tipo===tipo}).length+(i||0);return T[n%T.length]}
+/* o primeiro título do assunto que ainda não está em uso; se todos já foram, volta ao começo da lista */
+function cqTitulo(tipo,L){var T=CQ_TITULOS[tipo],us=cqMinhas().concat(L).map(function(c){return c.nome});return T.filter(function(t){return us.indexOf(t)<0})[0]||T[L.length%T.length]}
 
 /* ===== sugestões: olham o que já foi feito e propõem o próximo passo ===== */
 function cqIdeias(){
   var hj=today(),a0=hj.getFullYear(),fim=hj.getMonth()===11,ano=fim?a0+1:a0,L=[],resta=Math.round((new Date(a0,11,31)-new Date(a0,hj.getMonth(),hj.getDate()))/864e5);
-  var v=function(tipo,p){return CQ_TIPOS[tipo].v(Object.assign({ano:a0},p))},poe=function(tipo,alvo,desc,pq,p){if(alvo)L.push(Object.assign({tipo:tipo,alvo:alvo,nome:cqTitulo(tipo,L.filter(function(x){return x.tipo===tipo}).length),desc:desc,pq:pq},p))};
+  var v=function(tipo,p){return CQ_TIPOS[tipo].v(Object.assign({ano:a0},p))},poe=function(tipo,alvo,desc,pq,p){if(alvo)L.push(Object.assign({tipo:tipo,alvo:alvo,nome:cqTitulo(tipo,L),desc:desc,pq:pq},p))};
   /* em dezembro as metas "do ano" já são para o ano que vem, com base no que foi feito neste */
   var n=v("livros"),al=n?Math.max(n+2,Math.ceil(n*1.25)):3;poe("livros",al,"Ler "+al+" livros em "+ano,n?"Você leu "+plural(n,"livro","livros")+" em "+a0:"Nenhum livro registrado em "+a0,{ano:ano});
   if(plSubs().some(function(s){return s.func==="diario"&&plSubNoAno(s,ano)})){n=v("diario");al=cqProximo(n,[10,30,60,100,200,300]);if(fim||al<=n+resta+1)poe("diario",al,"Escrever "+al+" páginas de diário em "+ano,"Você escreveu "+plural(n,"página","páginas")+" em "+a0,{ano:ano})}

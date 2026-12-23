@@ -77,6 +77,9 @@ def conquistas(b,URL,ok):
     I=ev('cqIdeias()');
     ok(len(I)>=8 and all(ev('x=>{var p=cqProg(Object.assign({modo:"app"},x));return p&&!p.ok}',x) for x in I),'toda sugestão tem medida e ainda não foi cumprida')
     pg.click('#cqMais');w(150);N=lambda:pg.locator('#cqSugL .cqt b').all_inner_texts();a=N();pg.click('#cqOutras');b2=N();ok(len(a)==3 and not set(a)&set(b2),'sorteia 3 e troca as 3')
+    r=ev("""()=>{var ruim=0;for(var i=0;i<300;i++){var a=cqVez.map(x=>x.desc);cqSorteia();var t=cqVez.map(x=>x.nome);if(cqVez.length!==3||new Set(t).size!==3||cqVez.some(x=>a.includes(x.desc)))ruim++}cqPintaNova();return ruim}""");b2=N()
+    ok(r==0,'300 sorteios: sempre 3, sem repetir as anteriores nem o título (%d ruins)'%r)
+    n=ev("""()=>{var I=cqIdeias();return I.length-new Set(I.map(x=>x.nome)).size}""");ok(n==0,'nenhuma sugestão tem título repetido')
     pg.locator('#cqSugL .btn').first.click();w(300);ok(ev('cqMinhas().length')==1 and b2[0] in pg.inner_text('#cqL') and b2[0] not in N(),'adiciona a sugerida: '+b2[0]);ok(pg.locator('#cqL .cqt .gbar').count()==1,'mostra o andamento')
     pg.click('#cqMao');pg.click('#cqForm .btn');ok('Escreva' in pg.inner_text('#cqErr'),'nome vazio avisa');pg.fill('#cqNome','Expor em uma feira');pg.keyboard.press('Enter');w(300);ok('Expor em uma feira' in pg.inner_text('#cqL') and not pg.is_visible('#cqNova'),'cria a manual com Enter')
     pg.click('[aria-label="Editar Expor em uma feira"]');pg.fill('#cqNome','Expor na feira');pg.fill('#cqDesc','Levar meus desenhos');pg.click('#cqForm .btn');w(200);ok('Expor na feira' in pg.inner_text('#cqL') and ev('cqMinhas().length')==2,'edita o nome')

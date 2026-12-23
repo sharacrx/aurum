@@ -452,7 +452,7 @@ function renderFin(){
   finL.forEach(function(d,ix){d.parc=ix+1});
   var prz=typeof cfg.prazo==="number"?cfg.prazo:null,pc=typeof cfg.parcelaEstimada==="number"&&cfg.parcelaEstimada>0?cfg.parcelaEstimada:null;
   var totAm=sum(amL.filter(isPago)),nAm=pc?Math.floor(totAm/pc+1e-9):0,pagas=finL.filter(isPago).length;
-  var semObra=!!cfg.semObra;if(semObra)cxView="fin";$("cx-obra").hidden=semObra;$("cxSub").hidden=semObra;
+  var semObra=semObraEm(),cxView=cxVer();$("cx-obra").hidden=semObra;$("cxSub").hidden=semObra;
   $("cx-obra").setAttribute("aria-pressed",cxView==="obra");$("cx-fin").setAttribute("aria-pressed",cxView==="fin");
   $("fCxAm").hidden=cxView!=="fin";$("fCxBar").hidden=cxView!=="fin";
   var k2=$("fCxKv");k2.textContent="";var cl=$("fCxList");cl.textContent="";var lst;
@@ -695,7 +695,7 @@ $("novoEnt").addEventListener("click",function(){openDlg(null,false,null,"entrad
 $("novoSai").addEventListener("click",function(){openDlg(null,false,null,"saida")});
 function pad(n){return String(n).padStart(2,"0")}
 function openCx(tipoIni){
-  $("err7").textContent="";$("cxTipo").options[0].hidden=$("cxTipo").options[0].disabled=!!cfg.semObra;$("cxTipo").value=tipoIni;$("cxVal").value="";$("cxData").value=isoHoje();$("cxPago").checked=false;
+  $("err7").textContent="";$("cxTipo").options[0].hidden=$("cxTipo").options[0].disabled=semObraEm();$("cxTipo").value=tipoIni;$("cxVal").value="";$("cxData").value=tipoIni==="obra"&&obraFora(+isoHoje().slice(0,4))?"":isoHoje();$("cxPago").checked=false;
   $("dt7").textContent=tipoIni==="amortizacao"?"Registrar amortização":"Registrar pagamento";cxNota();$("ov7").hidden=false;$("cxVal").focus();
 }
 function closeCx(){$("ov7").hidden=true}
@@ -705,14 +705,20 @@ function cxNota(){
   var v=parseVal($("cxVal").value);n.textContent=(v&&!isNaN(v))?"≈ "+(Math.round(v/cfg.parcelaEstimada*10)/10).toString().replace(".",",")+" parcelas quitadas (valor ÷ parcela estimada de "+money(cfg.parcelaEstimada)+"). O número exato vem do extrato da Caixa.":"O valor ÷ a parcela estimada indica quantas parcelas serão quitadas.";
 }
 $("cxTipo").addEventListener("change",cxNota);$("cxVal").addEventListener("input",cxNota);
-$("addPagFin").addEventListener("click",function(){openCx(cxView==="fin"?"financiamento":"obra")});
-/* topicos de "Pagamentos à Caixa": a evolução de obra acaba na entrega das chaves, então pode sair da área (os lançamentos ficam) */
+$("addPagFin").addEventListener("click",function(){openCx(cxVer()==="fin"?"financiamento":"obra")});
+/* tópicos de "Pagamentos à Caixa": a evolução de obra acaba na entrega das chaves, então pode sair da área
+   do ano escolhido em diante (cfg.semObraDe). Os anos anteriores continuam com ela, e os lançamentos ficam. */
+function obraFora(ano){return typeof cfg.semObraDe==="number"&&ano>=cfg.semObraDe}
+function semObraEm(){return finVis==="ano"&&obraFora(finAno)}
+function cxVer(){return semObraEm()?"fin":cxView}
 function abreCxEd(){
+  var ano=finVis==="ano"?finAno:new Date().getFullYear(),fora=obraFora(ano);
   var b=$("cxEdL");b.textContent="";var ob=docs.filter(function(d){return d.grupo==="obra"}),pend=ob.filter(function(d){return !isPago(d)}).length;
-  [["Evolução de obra",ob.length?plural(ob.length,"lançamento","lançamentos")+" · "+money(sum(ob.filter(isPago)))+" pagos"+(pend?" · "+pend+" a pagar":""):"Nenhum lançamento",true],["Valores do financiamento","Parcelas e amortizações",false]].forEach(function(x){
-    var r=el("div","cxed"+(x[2]&&cfg.semObra?" fora":"")),t=el("div");t.appendChild(el("b",null,x[0]));t.appendChild(el("span","note",x[1]));r.appendChild(t);
-    if(x[2]){var bt=el("button","btn sm"+(cfg.semObra?"":" ghost"),cfg.semObra?"Mostrar de novo":"Remover");bt.type="button";bt.id="cxEdObra";bt.addEventListener("click",function(){var v=!cfg.semObra;cfg=Object.assign({},cfg,{semObra:v});if(!v)cxView="obra";
-      guard(db.doc("config/contrato").set({semObra:v},{mergeFields:["semObra"]})).then(function(){toast(v?"Evolução de obra removida":"Evolução de obra de volta")}).catch(function(){});renderFin();abreCxEd()});r.appendChild(bt)}
+  var info=typeof cfg.semObraDe==="number"?"Removida de "+cfg.semObraDe+" em diante":ob.length?plural(ob.length,"lançamento","lançamentos")+" · "+money(sum(ob.filter(isPago)))+" pagos"+(pend?" · "+pend+" a pagar":""):"Nenhum lançamento";
+  [["Evolução de obra",info,true],["Valores do financiamento","Parcelas e amortizações",false]].forEach(function(x){
+    var r=el("div","cxed"+(x[2]&&fora?" fora":"")),t=el("div");t.appendChild(el("b",null,x[0]));t.appendChild(el("span","note",x[1]));r.appendChild(t);
+    if(x[2]){var bt=el("button","btn sm"+(fora?"":" ghost"),fora?"Mostrar de novo":"Remover de "+ano+" em diante");bt.type="button";bt.id="cxEdObra";bt.addEventListener("click",function(){var v=fora?null:ano;cfg=Object.assign({},cfg,{semObraDe:v});if(fora)cxView="obra";
+      guard(db.doc("config/contrato").set({semObraDe:v},{mergeFields:["semObraDe"]})).then(function(){toast(v?"Evolução de obra removida de "+v+" em diante":"Evolução de obra de volta")}).catch(function(){});renderFin();abreCxEd()});r.appendChild(bt)}
     b.appendChild(r)});
   $("ovCx").hidden=false;($("cxEdObra")||$("cxEdOk")).focus();
 }
@@ -726,6 +732,7 @@ $("form7").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err7").textContent="O banco de dados não está disponível agora.";return}
   var v=parseVal($("cxVal").value);if(v===null||isNaN(v)||v<=0){$("err7").textContent="Informe o valor, ex.: 719,99.";return}
   var dt=$("cxData").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)){$("err7").textContent="Escolha a data.";return}
+  if($("cxTipo").value==="obra"&&obraFora(+dt.slice(0,4))){$("err7").textContent="A evolução de obra foi removida de "+cfg.semObraDe+" em diante. Escolha uma data anterior.";return}
   var tp=$("cxTipo").value,nomes={obra:"Evolução de obra (Caixa)",financiamento:"Parcela do financiamento (Caixa)",amortizacao:"Amortização do financiamento"};
   var o={tipo:"saida",categoria:"Apartamento",descricao:nomes[tp],valor:v,mes:dt.slice(0,7),dia:Number(dt.slice(8)),status:$("cxPago").checked?"pago":"pendente",fixo:false,grupo:tp};
   if($("cxPago").checked)o.pagoEm=dt;

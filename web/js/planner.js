@@ -23,7 +23,7 @@ function plHumorMuda(id,patch,msg){
   var L=plHumores().map(function(x){return x.id===id?Object.assign({},x,patch):x});
   plGrava("legenda",{humores:L},msg);
 }
-function plPags(){var P=Object.assign({},PL_PAGS);plSubs().forEach(function(s){P[s.k]=s.nome});return P}
+function plPags(){var P=Object.assign({},PL_PAGS);plSubs().forEach(function(s){if(plSubNoAno(s,plAno))P[s.k]=s.nome});return P}
 function plOrdem(){var P=plPags(),o=(Array.isArray(plCfg.ordem)?plCfg.ordem:[]).filter(function(k){return P[k]});Object.keys(P).forEach(function(k){if(o.indexOf(k)<0)o.push(k)});return o}
 function plDoc(id){return plDocs[id]||{}}
 /* grava só os campos que mudaram, cada um por inteiro: apagar um pixel vale na nuvem e o resto do documento não volta para uma cópia antiga */
@@ -178,11 +178,12 @@ function plTopo(){
       plPag=k;renderPlanner()});
     if(sb){b.addEventListener("contextmenu",function(e){e.preventDefault();if(b.dataset.moveu)return;var m=menuSub(plSubDe(k));abreMenuCtx(e.clientX,e.clientY,m.itens,m.titulo)});
       b.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=b.getBoundingClientRect(),m=menuSub(plSubDe(k));abreMenuCtx(r.left+12,r.bottom-4,m.itens,m.titulo)}})}
-    plSegura(b,function(){return {lista:abas,sel:".plaba",fim:function(ks){plCfgGrava({ordem:ks},"Ordem das páginas salva")}}});
+    plSegura(b,function(){return {lista:abas,sel:".plaba",fim:function(ks){/* subáreas de outros anos não estão na tela: continuam na ordem guardada */
+      var fora=(plCfg.ordem||[]).filter(function(x){return ks.indexOf(x)<0});plCfgGrava({ordem:ks.concat(fora)},"Ordem das páginas salva")}}});
     abas.appendChild(b);
   });
   abas.appendChild(plBtn("stab plaba-n","+ Subárea",function(){abreSub(null)}));t.appendChild(abas);
-  var sa=plSubDe(plPag);if(sa&&!sa.anual)return t; /* sem "Levar para o próximo ano", a subárea é uma página só */
+  var sa=plSubDe(plPag);if(sa&&!sa.anual)return t; /* sem "Levar para o próximo ano", a subárea só existe no ano dela */
   var an=el("div","planosel");
   var pv=plBtn("ic sm","‹",function(){if(plAno>2026){plAno--;renderPlanner()}},"Ano anterior");pv.disabled=plAno<=2026;
   var nx=plBtn("ic sm","›",function(){plAno++;renderPlanner()},"Próximo ano");

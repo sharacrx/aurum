@@ -1,7 +1,7 @@
 /* Aurum · Subáreas do Planner criadas pela pessoa (v1.8)
    Cada subárea tem nome, função (lista, hábitos, diário, vision board ou livre) e a opção "Levar para o próximo ano".
    Dados na coleção "planner":
-   - "sub-<id>"            nome, func, anual, anoBase
+   - "sub-<id>"            nome, func, anual, anoBase (ano em que foi criada: sem a opção, ela só aparece nesse ano)
    - "subc-<id>[-AAAA]"    conteúdo (com "Levar para o próximo ano", uma página por ano; o ano base usa o documento sem ano)
    - "subd-<id>-AAAA-MM"   marcas dos hábitos e textos do diário, por mês
    - "subi-<id>"           uma imagem reduzida do vision board ou da página livre */
@@ -19,8 +19,11 @@ var PL_ICONES={
   livre:'<path d="M5 19l1-4L16 5l3 3L9 18zM13.5 7.5l3 3"/>'};
 var plSubMes=null,plDiaSel=null;
 function plSubs(){return Object.keys(plDocs).filter(function(k){return k.indexOf("sub-")===0}).map(function(k){return Object.assign({id:k.slice(4),k:k},plDocs[k])}).sort(function(a,b){return (a.criada||0)-(b.criada||0)})}
+/* a subárea mora no ano em que foi criada; com "Levar para o próximo ano", aparece também nos seguintes */
+function plSubAno(s){return s.anoBase||2026}
+function plSubNoAno(s,ano){return s.anual?ano>=plSubAno(s):ano===plSubAno(s)}
 function plSubDe(k){return plSubs().filter(function(s){return s.k===k})[0]||null}
-function plSubDoc(s,ano){return !s.anual||(ano||plAno)===s.anoBase?"subc-"+s.id:"subc-"+s.id+"-"+(ano||plAno)}
+function plSubDoc(s,ano){return !s.anual||(ano||plAno)===plSubAno(s)?"subc-"+s.id:"subc-"+s.id+"-"+(ano||plAno)}
 /* ano novo sem conteúdo: a estrutura (hábitos, nomes das listas) vem do ano anterior, sem as marcas nem os itens */
 function plSubConteudo(s){
   var id=plSubDoc(s);if(plDocs[id])return plDocs[id];if(!s.anual)return {};
@@ -47,8 +50,7 @@ $("subForm").addEventListener("submit",function(e){
   e.preventDefault();var n=$("subNome").value.trim(),f=$("subFun").querySelector("input:checked").value,an=$("subAnual").checked,s=subEd;
   if(!n){$("subErr").textContent="Dê um nome à subárea.";return}
   var k=s?s.k:"sub-"+plNovoId("s"),o={nome:n,func:f,anual:an};
-  if(!s)o.criada=Date.now();
-  if(an&&!(s&&s.anual))o.anoBase=s&&s.anoBase||plAno;
+  if(!s){o.criada=Date.now();o.anoBase=plAno}else if(!an)plAno=plSubAno(s);
   fechaSub();plPag=k;plGrava(k,o,s?"Subárea salva":"Subárea criada");
 });
 $("subDel").addEventListener("click",function(){var b=$("subDel"),s=subEd;if(!s)return;if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Tem certeza?";return}fechaSub();plExcluiSub(s)});
@@ -60,8 +62,8 @@ function plExcluiSub(s){
   toast("Subárea excluída",function(){guarda.forEach(function(g){plDocs[g[0]]=g[1];if(db)db.doc("planner/"+g[0]).set(g[1]).catch(function(){})});plPag=s.k;renderPlanner()});
 }
 function plLigaAno(s){
-  if(s.anual)plGrava(s.k,{anual:false},"A subárea voltou a ser uma página só");
-  else plGrava(s.k,{anual:true,anoBase:s.anoBase||plAno},"Agora a subárea tem uma página por ano");
+  if(s.anual){plAno=plSubAno(s);plGrava(s.k,{anual:false},"A subárea fica só em "+plSubAno(s))}
+  else plGrava(s.k,{anual:true,anoBase:plSubAno(s)},"A subárea vai aparecer também em "+(plSubAno(s)+1));
 }
 function menuSub(s){return {titulo:s.nome,itens:[
   {t:(s.anual?"✓ ":"")+"Levar para o próximo ano",forte:!!s.anual,fn:function(){plLigaAno(s)}},
@@ -111,17 +113,17 @@ function plSubLista(pg,s){
   pg.appendChild(ac);
 }
 
-/* mês em uso nas funções por dia. Com uma página por ano, o mês fica dentro do ano escolhido */
+/* mês em uso nas funções por dia: fica sempre dentro do ano em que a subárea está */
 function plSubMesAtual(s){
   var n=nowMes();if(!plSubMes)plSubMes=n;
-  if(s.anual&&plSubMes.slice(0,4)!==String(plAno))plSubMes=n.slice(0,4)===String(plAno)?n:plAno+"-01";
+  if(plSubMes.slice(0,4)!==String(plAno))plSubMes=n.slice(0,4)===String(plAno)?n:plAno+"-01";
   return plSubMes;
 }
 function plNavMes(s){
   var k=plSubMesAtual(s),w=el("div","planosel plnavm"),vai=function(n){plSubMes=shift(k,n);plDiaSel=null;renderPlanner()};
   var a=plBtn("ic sm","‹",function(){vai(-1)},"Mês anterior"),b=plBtn("ic sm","›",function(){vai(1)},"Próximo mês");
-  a.disabled=k<=(s.anual?plAno:2026)+"-01";b.disabled=!!s.anual&&k>=plAno+"-12";
-  w.appendChild(a);w.appendChild(el("b",null,s.anual?MESES[+k.slice(5)-1]:label(k)));w.appendChild(b);return w;
+  a.disabled=k<=plAno+"-01";b.disabled=k>=plAno+"-12";
+  w.appendChild(a);w.appendChild(el("b",null,MESES[+k.slice(5)-1]));w.appendChild(b);return w;
 }
 /* Habit tracker: hábitos nas linhas, dias do mês nas colunas */
 function plSubHabitos(pg,s){

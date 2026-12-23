@@ -196,7 +196,7 @@ function plSubVision(pg,s){
   I.forEach(function(it){var f=el("figure","plv"+(it.img?"":" frase"));f.dataset.k=it.id;
     var muda=function(p,msg){grava((plSubConteudo(s).itens||[]).map(function(x){return x.id===it.id?Object.assign({},x,p):x}),msg)};
     if(it.img){f.appendChild(plImg(it.img,it.leg));f.appendChild(plCampoLegenda(it.leg||"","Legenda",function(t){muda({leg:t},"Legenda salva")}))}
-    else{var ta=el("textarea");ta.value=it.txt;ta.rows=3;ta.maxLength=200;ta.setAttribute("aria-label","Frase");ta.addEventListener("change",function(){muda({txt:ta.value.trim()||it.txt},"Frase salva")});f.appendChild(ta)}
+    else{var ta=el("textarea");ta.value=it.txt;ta.rows=3;ta.maxLength=200;ta.setAttribute("aria-label","Frase");ta.enterKeyHint="done";ta.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ta.blur()}});ta.addEventListener("change",function(){muda({txt:ta.value.trim()||it.txt},"Frase salva")});f.appendChild(ta)}
     f.appendChild(plBtn("plx plv-x","×",function(){grava(I.filter(function(x){return x.id!==it.id}));toast("Removido do quadro",function(){grava(I)})},"Remover"));
     plSegura(f.firstChild,function(){return {lista:w,item:f,sel:".plv",fim:function(ks){grava(ks.map(function(k){return I.filter(function(x){return x.id===k})[0]}),"Ordem salva")}}});
     w.appendChild(f)});

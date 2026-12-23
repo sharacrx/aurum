@@ -167,8 +167,12 @@ function plSubDiario(pg,s){
   c.appendChild(g);c.appendChild(el("p","note",plural(Object.keys(D).length,"dia escrito","dias escritos")+" em "+MESES[m].toLowerCase()));w.appendChild(c);
   var dd=+plDiaSel.slice(8),dt=pIso(plDiaSel),c2=plCard(["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][dt.getDay()]+", "+dd+" de "+MESES[m].toLowerCase()),ta=el("textarea","pldtx");
   ta.value=D[dd]||"";ta.rows=11;ta.maxLength=8000;ta.placeholder="Como foi o seu dia?";ta.setAttribute("aria-label","Texto do dia "+dd);ta.disabled=plDiaSel>tI;
-  ta.addEventListener("change",function(){var N=Object.assign({},(plDocs[id]||{}).dias||{}),t=ta.value.trim();if(t)N[dd]=t;else delete N[dd];plGrava(id,{dias:N},t?"Diário salvo":"Página apagada")});
-  c2.appendChild(ta);w.appendChild(c2);pg.appendChild(w);
+  /* salva ao sair do campo e também no botão; o botão não grava de novo o que já está salvo */
+  var salvo=function(){return ((plDocs[id]||{}).dias||{})[dd]||""},gravou=false;
+  var salva=function(){var N=Object.assign({},(plDocs[id]||{}).dias||{}),t=ta.value.trim();if(t===salvo())return false;if(t)N[dd]=t;else delete N[dd];plGrava(id,{dias:N},t?"Diário salvo":"Página apagada");return gravou=true};
+  ta.addEventListener("change",salva);
+  var bs=plBtn("btn pldsalva","✓ Salvar",function(){if(salva()||gravou){gravou=false;return}if(salvo())toast("Diário salvo");else ta.focus()},"Salvar o texto do dia "+dd);bs.disabled=ta.disabled;
+  c2.appendChild(ta);c2.appendChild(bs);w.appendChild(c2);pg.appendChild(w);
 }
 
 /* imagem escolhida no aparelho, reduzida antes de guardar */

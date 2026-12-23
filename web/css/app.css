@@ -1454,6 +1454,7 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .pldg-d.tem{background:var(--area-soft);color:var(--area-deep);font-weight:700}.pldg-d.hoje{box-shadow:inset 0 0 0 1.5px var(--area-deep)}
 .pldg-d.sel{background:var(--area);color:#fff;font-weight:700}.pldg-d:disabled{opacity:.4;cursor:default}.pldg-d:focus-visible{outline:2px solid var(--area-deep)}
 .pldtx{width:100%;box-sizing:border-box;font:inherit;line-height:1.6;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.pldsalva{display:block;margin:10px 0 0 auto;min-height:40px}
 .plvis{columns:4 220px;column-gap:14px}
 .plv{position:relative;margin:0 0 14px;break-inside:avoid;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .plimg{display:block;width:100%;height:auto;background:var(--area-tint);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

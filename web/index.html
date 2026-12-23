@@ -121,7 +121,7 @@
   <section class="two">
     <div class="card"><div class="head"><h2>Saídas por categoria</h2><button type="button" class="btn ghost sm" id="catsBtn">Editar categorias</button></div><div id="cats"></div></div>
     <div class="card"><div class="head"><div><h2>Gastos x renda do mês</h2><span class="lbl" id="gRendaN"></span></div></div><div id="gRenda" class="gbars"></div><div id="gLeitura"></div></div>
-    <div class="card"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
+    <div class="card larga"><h2>Lucro mês a mês em <span id="ano"></span></h2><div class="year" id="year"></div><div class="ynote" id="ynote"></div></div>
   </section>
   </div>
   <div id="recCli" class="view" hidden>
@@ -419,6 +419,30 @@
     <div class="acts"><div class="r"><button type="button" class="btn ghost" id="canc9">Fechar</button></div></div>
   </div>
 </div>
+<div class="ov" id="ovCx" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cxEdT"><h2 id="cxEdT">Editar Pagamentos à Caixa</h2>
+    <div id="cxEdL"></div>
+    <p class="note" style="margin:0">Remover tira o tópico desta área. O que já foi lançado continua em Receitas e despesas e no total do apartamento.</p>
+    <div class="acts"><div class="r"><button type="button" class="btn" id="cxEdOk">Concluir</button></div></div></div>
+</div>
+<div class="ov" id="ovSub" hidden>
+  <form class="dlg" id="subForm" role="dialog" aria-modal="true" aria-labelledby="subTit" autocomplete="off"><h2 id="subTit">Nova subárea</h2>
+    <label class="f" for="subNome">Nome<input id="subNome" maxlength="40" placeholder="ex.: Autocuidado"></label>
+    <fieldset class="plfuns"><legend>Função</legend><div id="subFun"></div></fieldset>
+    <label class="plsw" for="subAnual"><input type="checkbox" id="subAnual"><span><b>Levar para o próximo ano</b><small>Uma página para cada ano</small></span></label>
+    <div class="err" id="subErr" role="alert"></div>
+    <div class="acts"><button type="button" class="btn ghost" id="subDel" hidden>Excluir</button><div class="r"><button type="button" class="btn ghost" id="subCanc">Cancelar</button><button type="submit" class="btn">Salvar</button></div></div></form>
+</div>
+<div class="ov" id="ovCor" hidden>
+  <form class="dlg" id="corForm" role="dialog" aria-modal="true" aria-labelledby="corTit" autocomplete="off"><h2 id="corTit">Cor</h2>
+    <div id="corArea" tabindex="0" role="application" aria-label="Intensidade e brilho da cor. Use as setas"><i id="corPto"></i></div>
+    <input type="range" id="corMat" min="0" max="360" step="1" aria-label="Espectro de cores">
+    <div class="corn"><div class="corv" aria-hidden="true"><i id="corAntes"></i><i id="corAgora"></i></div>
+      <label for="corR">R<input id="corR" type="number" min="0" max="255"></label><label for="corG">G<input id="corG" type="number" min="0" max="255"></label><label for="corB">B<input id="corB" type="number" min="0" max="255"></label>
+      <label class="corh" for="corHex">Código<input id="corHex" maxlength="7" spellcheck="false"></label></div>
+    <div id="corSw" role="group" aria-label="Cores prontas"></div>
+    <div class="acts"><div class="r"><button type="button" class="btn ghost" id="corCanc">Cancelar</button><button type="submit" class="btn">Usar esta cor</button></div></div></form>
+</div>
 <div class="ov" id="ov7" hidden>
   <form class="dlg" id="form7" role="dialog" aria-modal="true" aria-labelledby="dt7" autocomplete="off">
     <h2 id="dt7">Registrar pagamento</h2>
@@ -546,8 +570,8 @@
     <div class="card"><h2>Evolução dos pagamentos do apartamento</h2><div class="prog" id="fProg"><div class="fl" id="fProgFl"></div></div><div class="note" id="fProgN"></div><div class="mscroll" id="fMcW"><div class="mchart" id="fMc"></div></div><div class="leg"><span class="g">Pago</span><span class="mv">A pagar</span></div></div>
     <div class="card"><div class="head"><h2>Parcelas da entrada</h2><span class="lbl" id="fPN"></span></div><div class="scroll"><div class="list" id="fList"></div></div></div>
   </section>
-  <section class="card" id="fCaixa"><div class="head"><h2>Pagamentos à Caixa</h2><button type="button" class="btn ghost" id="addPagFin">+ Registrar pagamento</button></div>
-    <div class="subtabs" role="group" aria-label="Tipo de pagamento"><button type="button" class="stab" id="cx-obra" aria-pressed="true">Evolução de obra</button><button type="button" class="stab" id="cx-fin" aria-pressed="false">Valores do financiamento</button></div>
+  <section class="card" id="fCaixa"><div class="head"><h2>Pagamentos à Caixa</h2><button type="button" class="btn ghost" id="cxEd">Editar</button><button type="button" class="btn ghost" id="addPagFin">+ Registrar pagamento</button></div>
+    <div class="subtabs" id="cxSub" role="group" aria-label="Tipo de pagamento"><button type="button" class="stab" id="cx-obra" aria-pressed="true">Evolução de obra</button><button type="button" class="stab" id="cx-fin" aria-pressed="false">Valores do financiamento</button></div>
     <div class="prog" id="fCxBar"><div class="fl" id="fCxFl" style="background:var(--accent)"></div></div><dl class="kv" id="fCxKv"></dl>
     <div class="acts" id="fCxAm" hidden style="margin:8px 0"><span class="note">Amortização reduz as parcelas restantes</span><button type="button" class="btn ghost" id="addAmort">+ Registrar amortização</button></div>
     <div class="list" id="fCxList"></div><div class="note" id="fCxN"></div></section>
@@ -739,6 +763,7 @@
 <script src="js/financas.js"></script>
 <script src="js/indices.js"></script>
 <script src="js/invest-periodo.js"></script>
+<script src="js/invest-previsao.js"></script>
 <script src="js/sugestoes.js"></script>
 <script src="js/feriados-estados.js"></script>
 <script src="js/cronograma.js"></script>
@@ -751,6 +776,7 @@
 <script src="js/clientes-recap.js"></script>
 <script src="js/desejos.js"></script>
 <script src="js/planner.js"></script>
+<script src="js/planner-subareas.js"></script>
 <script src="js/conquistas.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>

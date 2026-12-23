@@ -179,7 +179,9 @@ function menuAtivo(x){
 }
 function guardarHist(lista,mesSaldo){
   var tot=lista.reduce(function(t,x){return t+saldoHoje(x)},0),m=mesSaldo||nowMes();
-  return db.doc("invest_hist/"+m).set({mes:m,saldo:tot});
+  /* guarda também o saldo de cada investimento, para a evolução de cada um deixar de ser estimada */
+  var it={};lista.forEach(function(x){if(x.id)it[x.id]=Math.round(saldoHoje(x)*100)/100});
+  return db.doc("invest_hist/"+m).set({mes:m,saldo:tot,itens:it});
 }
 $("form3").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err3").textContent="O banco de dados não está disponível agora.";return}
@@ -218,7 +220,7 @@ var celebraTm=null;
 function celebra(txt){
   var c=$("celebra");if(!c)return;som("conquista");c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
   clearTimeout(celebraTm);c.hidden=false;void c.offsetWidth;c.classList.add("on");
-  celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},3800);
+  celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},4000);
 }
 function metaOpcoes(g){
   var s=$("mAtv");s.textContent="";var o0=el("option",null,"Toda a carteira");o0.value="";s.appendChild(o0);
@@ -450,6 +452,7 @@ function renderFin(){
   finL.forEach(function(d,ix){d.parc=ix+1});
   var prz=typeof cfg.prazo==="number"?cfg.prazo:null,pc=typeof cfg.parcelaEstimada==="number"&&cfg.parcelaEstimada>0?cfg.parcelaEstimada:null;
   var totAm=sum(amL.filter(isPago)),nAm=pc?Math.floor(totAm/pc+1e-9):0,pagas=finL.filter(isPago).length;
+  var semObra=!!cfg.semObra;if(semObra)cxView="fin";$("cx-obra").hidden=semObra;$("cxSub").hidden=semObra;
   $("cx-obra").setAttribute("aria-pressed",cxView==="obra");$("cx-fin").setAttribute("aria-pressed",cxView==="fin");
   $("fCxAm").hidden=cxView!=="fin";$("fCxBar").hidden=cxView!=="fin";
   var k2=$("fCxKv");k2.textContent="";var cl=$("fCxList");cl.textContent="";var lst;
@@ -501,7 +504,7 @@ $("form2").addEventListener("submit",function(ev){
 });
 
 function aviso(t){var a=$("aviso");a.textContent=t||"";a.hidden=!t}
-function guard(p){return p.catch(function(e){aviso("Não foi possível salvar agora ("+(e&&e.code||"erro")+"). Tente novamente em instantes.");throw e})}
+function guard(p){return p.catch(function(e){toast("Não foi possível salvar agora ("+(e&&e.code||"erro")+"). Tente de novo.","erro");throw e})}
 function isoHoje(){var t=today();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 function toggle(d){
   if(!db)return;if(!d||!d.id){aviso("Não foi possível identificar este lançamento. Recarregue a página.");return}
@@ -692,7 +695,7 @@ $("novoEnt").addEventListener("click",function(){openDlg(null,false,null,"entrad
 $("novoSai").addEventListener("click",function(){openDlg(null,false,null,"saida")});
 function pad(n){return String(n).padStart(2,"0")}
 function openCx(tipoIni){
-  $("err7").textContent="";$("cxTipo").value=tipoIni;$("cxVal").value="";$("cxData").value=isoHoje();$("cxPago").checked=false;
+  $("err7").textContent="";$("cxTipo").options[0].hidden=$("cxTipo").options[0].disabled=!!cfg.semObra;$("cxTipo").value=tipoIni;$("cxVal").value="";$("cxData").value=isoHoje();$("cxPago").checked=false;
   $("dt7").textContent=tipoIni==="amortizacao"?"Registrar amortização":"Registrar pagamento";cxNota();$("ov7").hidden=false;$("cxVal").focus();
 }
 function closeCx(){$("ov7").hidden=true}
@@ -703,6 +706,19 @@ function cxNota(){
 }
 $("cxTipo").addEventListener("change",cxNota);$("cxVal").addEventListener("input",cxNota);
 $("addPagFin").addEventListener("click",function(){openCx(cxView==="fin"?"financiamento":"obra")});
+/* topicos de "Pagamentos à Caixa": a evolução de obra acaba na entrega das chaves, então pode sair da área (os lançamentos ficam) */
+function abreCxEd(){
+  var b=$("cxEdL");b.textContent="";var ob=docs.filter(function(d){return d.grupo==="obra"}),pend=ob.filter(function(d){return !isPago(d)}).length;
+  [["Evolução de obra",ob.length?plural(ob.length,"lançamento","lançamentos")+" · "+money(sum(ob.filter(isPago)))+" pagos"+(pend?" · "+pend+" a pagar":""):"Nenhum lançamento",true],["Valores do financiamento","Parcelas e amortizações",false]].forEach(function(x){
+    var r=el("div","cxed"+(x[2]&&cfg.semObra?" fora":"")),t=el("div");t.appendChild(el("b",null,x[0]));t.appendChild(el("span","note",x[1]));r.appendChild(t);
+    if(x[2]){var bt=el("button","btn sm"+(cfg.semObra?"":" ghost"),cfg.semObra?"Mostrar de novo":"Remover");bt.type="button";bt.id="cxEdObra";bt.addEventListener("click",function(){var v=!cfg.semObra;cfg=Object.assign({},cfg,{semObra:v});if(!v)cxView="obra";
+      guard(db.doc("config/contrato").set({semObra:v},{mergeFields:["semObra"]})).then(function(){toast(v?"Evolução de obra removida":"Evolução de obra de volta")}).catch(function(){});renderFin();abreCxEd()});r.appendChild(bt)}
+    b.appendChild(r)});
+  $("ovCx").hidden=false;($("cxEdObra")||$("cxEdOk")).focus();
+}
+$("cxEd").addEventListener("click",abreCxEd);
+$("cxEdOk").addEventListener("click",function(){$("ovCx").hidden=true});$("ovCx").addEventListener("click",function(e){if(e.target===$("ovCx"))$("ovCx").hidden=true});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCx").hidden)$("ovCx").hidden=true});
 $("addAmort").addEventListener("click",function(){openCx("amortizacao")});
 $("canc7").addEventListener("click",closeCx);$("ov7").addEventListener("click",function(e){if(e.target===$("ov7"))closeCx()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov7").hidden)closeCx()});

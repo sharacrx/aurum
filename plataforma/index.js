@@ -450,12 +450,16 @@ function versaoMaior(a, b) {
   for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
   return false;
 }
-function barra(texto, botao, acao) {
+let barraTm = null;
+/* some sozinha como os outros avisos; com botão fica 10 s (a atualização continua em Configurações › Sobre). fica=true: só durante o download */
+function barra(texto, botao, acao, fica) {
+  clearTimeout(barraTm);
   let b = document.getElementById("aurumAtt");
   if (!b) { b = document.createElement("div"); b.id = "aurumAtt"; b.setAttribute("role", "status"); document.body.appendChild(b); }
   b.innerHTML = ""; const s = document.createElement("span"); s.textContent = texto; b.appendChild(s);
   if (botao) { const bt = document.createElement("button"); bt.type = "button"; bt.textContent = botao; bt.onclick = acao; b.appendChild(bt); }
   const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.setAttribute("aria-label", "Fechar"); x.textContent = "×"; x.onclick = () => b.remove(); b.appendChild(x);
+  if (!fica) barraTm = setTimeout(() => b.remove(), botao ? 10000 : 4000);
 }
 async function versaoApp() {
   if (TAURI) { const { getVersion } = await import("@tauri-apps/api/app"); return getVersion(); }
@@ -469,7 +473,7 @@ async function procurarAtualizacao(manual) {
       const u = await check();
       if (!u) { if (manual) barra("Você já está na versão mais nova."); return false; }
       barra("Nova versão do Aurum (" + u.version + ") disponível.", "Atualizar agora", async () => {
-        barra("Baixando a atualização…");
+        barra("Baixando a atualização…", null, null, true);
         await u.downloadAndInstall();
         const { relaunch } = await import("@tauri-apps/plugin-process");
         await relaunch();

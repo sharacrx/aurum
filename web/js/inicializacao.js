@@ -51,7 +51,7 @@ claude.use("db").then(function(d){
   db.collection("desejos_listas").onSnapshot(function(sn){desListas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("desejos").onSnapshot(function(sn){desItens=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderDesejos()},function(){});
   db.collection("metas").onSnapshot(function(sn){metas=sn.docs.map(function(x){return Object.assign({id:x.id},x.data()||{})});renderInv()},function(){});
-  db.collection("invest_hist").onSnapshot(function(sn){hist={};sn.docs.forEach(function(x){var d=x.data()||{};if(typeof d.saldo==="number")hist[x.id]=d.saldo});renderInv()},function(){});
+  db.collection("invest_hist").onSnapshot(function(sn){hist={};histIt={};sn.docs.forEach(function(x){var d=x.data()||{};if(typeof d.saldo==="number")hist[x.id]=d.saldo;if(d.itens&&typeof d.itens==="object")histIt[x.id]=d.itens});renderInv()},function(){});
   db.doc("config/invest").onSnapshot(function(sn){cinv=sn.exists?(sn.data()||{}):{};renderInv()},function(){});
   db.doc("config/textos").onSnapshot(function(sn){textos={};var L=sn.exists?((sn.data()||{}).lista||[]):[];L.forEach(function(x){if(x&&x.k&&x.v)textos[x.k]=String(x.v)});applyTextos();renderOrg()},function(){});
   db.doc("config/categorias").onSnapshot(function(sn){var c=sn.exists?(sn.data()||{}):{};if(Array.isArray(c.saida)&&c.saida.length)CATS_SAI=c.saida.slice();if(Array.isArray(c.entrada)&&c.entrada.length)CATS_ENT=c.entrada.slice();setTipo(tipo);render()},function(){});

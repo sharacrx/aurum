@@ -153,14 +153,18 @@ document.querySelectorAll("[data-exp]").forEach(function(b){b.addEventListener("
 
 /* desfazer */
 var toastFn=null,toastTm=null;
+/* todos os avisos ficam o mesmo tempo na tela e somem sozinhos; com o mouse em cima, esperam */
+var AVISO_MS=4000;
 /* avisos rápidos: toast("Salvo") · toast("Falhou","erro") · toast("Excluído",desfazer) */
 function toast(t,b){
   var el=$("toast"),undo=typeof b==="function"?b:null,erro=b==="erro";
   clearTimeout(toastTm);toastFn=undo;$("toastT").textContent=t;$("toastU").hidden=!undo;
   el.className="toast"+(erro?" erro":"");el.hidden=false;if(typeof somDoToast==="function")somDoToast(erro);void el.offsetWidth;el.classList.add("on");
-  toastTm=setTimeout(fechaToast,undo?8000:3200);
+  toastTm=setTimeout(fechaToast,AVISO_MS);
 }
 function fechaToast(){var el=$("toast");el.classList.remove("on");toastFn=null;setTimeout(function(){if(!el.classList.contains("on"))el.hidden=true},280)}
+$("toast").addEventListener("pointerenter",function(e){if(e.pointerType==="mouse")clearTimeout(toastTm)});
+$("toast").addEventListener("pointerleave",function(e){if(e.pointerType==="mouse"){clearTimeout(toastTm);toastTm=setTimeout(fechaToast,AVISO_MS/2)}});
 $("toastU").addEventListener("click",function(){var f=toastFn;clearTimeout(toastTm);fechaToast();if(f)f()});
 function excluir(itens,rotulo,depois,aposDesfazer){
   // itens: [{path, data}]

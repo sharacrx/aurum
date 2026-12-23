@@ -16,15 +16,22 @@ var PL_REP={nao:"Não repete",semana:"Toda semana",mes:"Todo mês",ano:"Todo ano
 function plP2(n){return String(n).padStart(2,"0")}
 function plIso(y,m,d){return y+"-"+plP2(m+1)+"-"+plP2(d)}
 function plDim(y,m){return new Date(y,m+1,0).getDate()}
-function plHumores(){return Array.isArray(plCfg.humores)&&plCfg.humores.length?plCfg.humores:PL_HUMORES}
-function plOrdem(){var o=(Array.isArray(plCfg.ordem)?plCfg.ordem:[]).filter(function(k){return PL_PAGS[k]});Object.keys(PL_PAGS).forEach(function(k){if(o.indexOf(k)<0)o.push(k)});return o}
+/* legenda num documento só dela (planner/legenda): mudar a ordem das páginas em outro aparelho não traz os nomes antigos de volta */
+function plHumores(){var L=(plDocs.legenda||{}).humores||plCfg.humores;return Array.isArray(L)&&L.length?L:PL_HUMORES}
+/* muda um sentimento sempre a partir da versão mais nova da legenda */
+function plHumorMuda(id,patch,msg){
+  var L=plHumores().map(function(x){return x.id===id?Object.assign({},x,patch):x});
+  plGrava("legenda",{humores:L},msg);
+}
+function plPags(){var P=Object.assign({},PL_PAGS);plSubs().forEach(function(s){P[s.k]=s.nome});return P}
+function plOrdem(){var P=plPags(),o=(Array.isArray(plCfg.ordem)?plCfg.ordem:[]).filter(function(k){return P[k]});Object.keys(P).forEach(function(k){if(o.indexOf(k)<0)o.push(k)});return o}
 function plDoc(id){return plDocs[id]||{}}
-/* grava o documento inteiro (assim apagar um pixel ou um item também vale na nuvem) */
+/* grava só os campos que mudaram, cada um por inteiro: apagar um pixel vale na nuvem e o resto do documento não volta para uma cópia antiga */
 function plGrava(id,patch,msg){
   var novo=Object.assign({},plDocs[id]||{},patch);plDocs[id]=novo;renderPlanner();
-  if(!db)return;db.doc("planner/"+id).set(novo).then(function(){if(msg)toast(msg)},function(){toast("Não foi possível salvar","erro")});
+  if(!db)return;db.doc("planner/"+id).set(patch,{mergeFields:Object.keys(patch)}).then(function(){if(msg)toast(msg)},function(){toast("Não foi possível salvar","erro")});
 }
-function plCfgGrava(patch,msg){plCfg=Object.assign({},plCfg,patch);renderPlanner();if(!db)return;db.doc("config/planner").set(plCfg).then(function(){if(msg)toast(msg)},function(){toast("Não foi possível salvar","erro")})}
+function plCfgGrava(patch,msg){plCfg=Object.assign({},plCfg,patch);renderPlanner();if(!db)return;db.doc("config/planner").set(patch,{mergeFields:Object.keys(patch)}).then(function(){if(msg)toast(msg)},function(){toast("Não foi possível salvar","erro")})}
 function plNovoId(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
 /* ---------- eventos: datas que se repetem ---------- */
@@ -132,18 +139,30 @@ function plCard(titulo,acao){var c=el("section","card plcard"),h=el("div","head"
 /* ---------- não redesenhar no meio de uma digitação ---------- */
 var plPend=false;
 function plEditando(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#v-planner")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="button")}
-document.addEventListener("focusout",function(e){if(plPend&&e.target.closest&&e.target.closest("#v-planner"))setTimeout(function(){if(plPend&&!plEditando()){plPend=false;renderPlanner()}},0)});
+document.addEventListener("focusout",function(e){if(plPend&&e.target.closest&&e.target.closest("#v-planner"))setTimeout(function(){if(plPend&&!plTroca&&!plEditando()){plPend=false;renderPlanner()}},0)});
+
+/* ao sair de um campo clicando em outro, o salvamento acontece no meio do clique: se a tela fosse redesenhada nessa hora, o campo
+   novo perderia o cursor (e o botão, o toque). Por isso o desenho espera o clique terminar. */
+var plTroca=false,plDedo=false;
+function plSolta(){if(plDedo){setTimeout(plSolta,30);return}plTroca=false;if(plPend&&!plEditando())renderPlanner()}
+document.addEventListener("pointerdown",function(){plDedo=true},true);
+["pointerup","pointercancel"].forEach(function(n){document.addEventListener(n,function(){setTimeout(function(){plDedo=false},0)},true)});
+document.addEventListener("change",function(e){var t=e.target;if(t.closest&&t.closest("#v-planner")&&t.matches(".plleg input,.pltit,.plhab-i,.pldtx,.plleg-v,.plv textarea,.plres textarea,.plres input")&&!plTroca){plTroca=true;setTimeout(plSolta,0)}},true);
 
 /* ---------- desenho ---------- */
 function renderPlanner(){
   evCache=null;
   var v=$("v-planner");if(!v||v.hidden)return;
-  if(plEditando()){plPend=true;return}
+  if(plTroca||plEditando()){plPend=true;return}
   plPend=false;
-  var box=$("plBox"),y=window.scrollY;box.textContent="";
+  if(!plPags()[plPag])plPag="abertura";
+  var box=$("plBox"),y=window.scrollY,ab=box.querySelector(".plabas"),ax=ab?ab.scrollLeft:0;box.textContent="";
   box.appendChild(plTopo());
   var pg=el("div","plpag");pg.dataset.pag=plPag;box.appendChild(pg);
-  if(plPag==="abertura")plAbertura(pg);else if(plPag==="pixels")plPixels(pg);else if(plPag==="leitura")plLeitura(pg);else plPlanejamento(pg);
+  var sub=plSubDe(plPag);
+  if(sub)plSubPagina(pg,sub);else if(plPag==="abertura")plAbertura(pg);else if(plPag==="pixels")plPixels(pg);else if(plPag==="leitura")plLeitura(pg);else plPlanejamento(pg);
+  var nv=box.querySelector(".plabas"),at=nv.querySelector('[aria-pressed="true"]');nv.scrollLeft=ax;
+  if(at&&(at.offsetLeft<nv.scrollLeft||at.offsetLeft+at.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=at.offsetLeft-20;
   window.scrollTo(0,y);
 }
 
@@ -152,12 +171,18 @@ var plArr=null;
 function plTopo(){
   var t=el("div","pltopo"),abas=el("div","plabas");abas.setAttribute("role","group");abas.setAttribute("aria-label","Páginas do Planner");
   plOrdem().forEach(function(k){
-    var b=plBtn("stab plaba",PL_PAGS[k]);b.dataset.k=k;b.setAttribute("aria-pressed",String(k===plPag));
-    b.addEventListener("click",function(e){if(b.dataset.moveu){delete b.dataset.moveu;return}plPag=k;renderPlanner()});
+    var sb=plSubDe(k),b=plBtn("stab plaba",sb?sb.nome:PL_PAGS[k]);b.dataset.k=k;b.setAttribute("aria-pressed",String(k===plPag));
+    b.addEventListener("click",function(e){if(b.dataset.moveu){delete b.dataset.moveu;return}
+      /* celular: tocar de novo na subárea aberta mostra as opções (no computador, botão direito) */
+      if(sb&&plPag===k&&plCelular()){var r=b.getBoundingClientRect(),m=menuSub(sb);abreMenuCtx(r.left,r.bottom+4,m.itens,m.titulo);return}
+      plPag=k;renderPlanner()});
+    if(sb){b.addEventListener("contextmenu",function(e){e.preventDefault();if(b.dataset.moveu)return;var m=menuSub(plSubDe(k));abreMenuCtx(e.clientX,e.clientY,m.itens,m.titulo)});
+      b.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=b.getBoundingClientRect(),m=menuSub(plSubDe(k));abreMenuCtx(r.left+12,r.bottom-4,m.itens,m.titulo)}})}
     plSegura(b,function(){return {lista:abas,sel:".plaba",fim:function(ks){plCfgGrava({ordem:ks},"Ordem das páginas salva")}}});
     abas.appendChild(b);
   });
-  t.appendChild(abas);
+  abas.appendChild(plBtn("stab plaba-n","+ Subárea",function(){abreSub(null)}));t.appendChild(abas);
+  var sa=plSubDe(plPag);if(sa&&!sa.anual)return t; /* sem "Levar para o próximo ano", a subárea é uma página só */
   var an=el("div","planosel");
   var pv=plBtn("ic sm","‹",function(){if(plAno>2026){plAno--;renderPlanner()}},"Ano anterior");pv.disabled=plAno<=2026;
   var nx=plBtn("ic sm","›",function(){plAno++;renderPlanner()},"Próximo ano");
@@ -273,24 +298,36 @@ function plPixels(pg){
   var lg=el("div","plleg");lg.appendChild(el("h3",null,"Legenda"));
   H.forEach(function(h,i){var r=el("div","plleg-i"+(h.id===plHumorSel?" sel":""));
     var sw=plBtn("plleg-c",null,function(){plHumorSel=h.id;renderPlanner()},"Pintar com "+h.nome);sw.style.background=h.cor;sw.setAttribute("aria-pressed",String(h.id===plHumorSel));r.appendChild(sw);
-    ligaMenuCtx(sw,function(){return {titulo:h.nome,itens:[{t:"Mudar cor",cores:PL_CORES.map(function(c){return [c,c]}),atual:h.cor,fn:function(c){var L=H.map(function(x){return x.id===h.id?Object.assign({},x,{cor:c}):x});plCfgGrava({humores:L},"Cor salva")}}]}});
+    var mudaCor=function(){abreCor("Cor de “"+h.nome+"”",h.cor,function(c){plHumorMuda(h.id,{cor:c},"Cor salva")})};
+    ligaMenuCtx(sw,function(){return {titulo:h.nome,itens:[{t:"Mudar cor",fn:mudaCor}]}});
     var nm=el("input");nm.value=h.nome;nm.maxLength=30;nm.setAttribute("aria-label","Nome do sentimento");
-    nm.addEventListener("change",function(){var t=nm.value.trim();if(!t){nm.value=h.nome;return}var L=H.map(function(x){return x.id===h.id?Object.assign({},x,{nome:t}):x});plCfgGrava({humores:L},"Legenda salva")});
-    r.appendChild(nm);
-    if(H.length>1)r.appendChild(plBtn("plx","×",function(){var L=H.filter(function(x){return x.id!==h.id});plCfgGrava({humores:L},"Sentimento removido")},"Remover "+h.nome));
+    var atual=function(){return (plHumores().filter(function(x){return x.id===h.id})[0]||h).nome};
+    nm.addEventListener("change",function(){var t=nm.value.trim();if(!t){nm.value=atual();return}if(t!==atual())plHumorMuda(h.id,{nome:t},"Legenda salva")});
+    nm.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();nm.blur()}else if(e.key==="Escape"){e.stopPropagation();nm.value=atual();nm.blur()}});
+    r.appendChild(nm);var bc=plBtn("plx plleg-e",null,mudaCor,"Mudar a cor de "+h.nome);bc.title="Mudar a cor";bc.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg>';r.appendChild(bc);
+    if(H.length>1)r.appendChild(plBtn("plx","×",function(){var L=plHumores().filter(function(x){return x.id!==h.id});plGrava("legenda",{humores:L},"Sentimento removido")},"Remover "+h.nome));
     lg.appendChild(r)});
-  lg.appendChild(plBtn("btn ghost sm","+ Sentimento",function(){var usadas=H.map(function(x){return x.cor}),c=PL_CORES.filter(function(x){return usadas.indexOf(x)<0})[0]||PL_CORES[0],id=plNovoId("h");plHumorSel=id;plCfgGrava({humores:H.concat([{id:id,cor:c,nome:"Novo sentimento"}])},"Sentimento criado")}));
+  lg.appendChild(plBtn("btn ghost sm","+ Sentimento",function(){var usadas=H.map(function(x){return x.cor}),c=PL_CORES.filter(function(x){return usadas.indexOf(x)<0})[0]||PL_CORES[0],id=plNovoId("h");plHumorSel=id;plGrava("legenda",{humores:plHumores().concat([{id:id,cor:c,nome:"Novo sentimento"}])},"Sentimento criado")}));
   w.appendChild(lg);c.appendChild(w);pg.appendChild(c);
 }
 
 /* ---------- Leitura ---------- */
-function plListasLeitura(){
-  var L=Object.keys(plDocs).filter(function(k){return k.indexOf("leitura-")===0}).map(function(k){return Object.assign({id:k.slice(8)},plDocs[k])});
+/* cada ano tem as suas listas: "leitura-AAAA-<id>". As criadas antes da v1.8 ("leitura-<id>") são de 2026 */
+function plLeituraDoc(id,ano){return ano===2026?"leitura-"+id:"leitura-"+ano+"-"+id}
+function plListasLeitura(ano){
+  ano=ano||plAno;var L=[];
+  Object.keys(plDocs).forEach(function(k){if(k.indexOf("leitura-")!==0)return;var r=k.slice(8),m=/^(\d{4})-(.+)$/.exec(r);if((m?+m[1]:2026)===ano)L.push(Object.assign({id:m?m[2]:r},plDocs[k]))});
   if(!L.some(function(x){return x.id==="lidos"}))L.push({id:"lidos",nome:"Leituras realizadas",ordem:0,itens:[]});
-  if(!L.some(function(x){return x.id==="quero"})&&!plCfg.queroExcluida)L.push({id:"quero",nome:"Quero ler",ordem:1,itens:[]});
+  if(!L.some(function(x){return x.id==="quero"})&&!plQueroFora(ano))L.push({id:"quero",nome:"Quero ler",ordem:1,itens:[]});
   return L.sort(function(a,b){return (a.ordem||0)-(b.ordem||0)});
 }
-function plGravaLista(L,patch,msg){var o=Object.assign({nome:L.nome,ordem:L.ordem||0,itens:L.itens||[]},patch);plGrava("leitura-"+L.id,o,msg)}
+function plQueroFora(ano){return ano===2026?!!plCfg.queroExcluida:!!(plCfg.queroFora||{})[ano]}
+function plGravaLista(L,patch,msg,ano){var o=Object.assign({nome:L.nome,ordem:L.ordem||0,itens:L.itens||[]},patch);plGrava(plLeituraDoc(L.id,ano||plAno),o,msg)}
+/* leva uma cópia da lista para o ano seguinte, só quando a pessoa pede (livros repetidos não entram de novo) */
+function plCopiaLista(L){
+  var a=plAno+1,d=plListasLeitura(a).filter(function(x){return x.id===L.id})[0]||{id:L.id,nome:L.nome,ordem:plListasLeitura(a).length,itens:[]},tem={};
+  (d.itens||[]).forEach(function(b){tem[b.t]=1});plGravaLista(d,{nome:L.nome,itens:(d.itens||[]).concat((L.itens||[]).filter(function(b){return !tem[b.t]}))},"Lista copiada para "+a,a);
+}
 function plReordenaListas(ids){var LL=plListasLeitura();ids.forEach(function(id,i){var L=LL.filter(function(x){return x.id===id})[0];if(L&&L.ordem!==i)plGravaLista(L,{ordem:i})});toast("Ordem das listas salva")}
 function plLeitura(pg){
   var LL=plListasLeitura(),w=el("div","plleit");
@@ -305,6 +342,7 @@ function plLeitura(pg){
     var mn=function(){var it=[{t:"Renomear",fn:function(){plRenomeia=L.id;renderPlanner();var r=document.querySelector(".plren");if(r){r.focus();r.select()}}}];
       if(li>0)it.push({t:"Mover para a esquerda",fn:function(){var ids=LL.map(function(x){return x.id});ids.splice(li,1);ids.splice(li-1,0,L.id);plReordenaListas(ids)}});
       if(li<LL.length-1)it.push({t:"Mover para a direita",fn:function(){var ids=LL.map(function(x){return x.id});ids.splice(li,1);ids.splice(li+1,0,L.id);plReordenaListas(ids)}});
+      if(L.id!=="lidos")it.push({t:"Copiar para "+(plAno+1),fn:function(){plCopiaLista(L)}});
       if(L.id!=="lidos")it.push({sep:true},{t:"Excluir lista",perigo:true,fn:function(){plExcluiLista(L)}});
       return {titulo:L.nome,itens:it}};
     tt.addEventListener("contextmenu",function(e){e.preventDefault();if(tt.dataset.moveu)return;var m=mn();abreMenuCtx(e.clientX,e.clientY,m.itens,m.titulo)});
@@ -335,13 +373,13 @@ function plLeitura(pg){
     c.appendChild(f);w.appendChild(c);
   });
   pg.appendChild(w);
-  pg.appendChild(plBtn("btn ghost plnova","+ Nova lista",function(){var id=plNovoId("l");plGrava("leitura-"+id,{nome:"Nova lista",ordem:LL.length,itens:[]},"Lista criada")}));
+  pg.appendChild(plBtn("btn ghost plnova","+ Nova lista",function(){var id=plNovoId("l");plGrava(plLeituraDoc(id,plAno),{nome:"Nova lista",ordem:LL.length,itens:[]},"Lista criada")}));
 }
 var plRenomeia=null;
 function plExcluiLista(L){
-  if(L.id==="lidos")return;delete plDocs["leitura-"+L.id];
-  if(L.id==="quero")plCfgGrava({queroExcluida:true});
-  renderPlanner();if(db)db.doc("planner/leitura-"+L.id).delete().then(function(){toast("Lista excluída")},function(){toast("Não foi possível excluir","erro")});
+  if(L.id==="lidos")return;var doc=plLeituraDoc(L.id,plAno),f={};delete plDocs[doc];
+  if(L.id==="quero"){f[plAno]=true;plCfgGrava(plAno===2026?{queroExcluida:true}:{queroFora:Object.assign({},plCfg.queroFora||{},f)})}
+  renderPlanner();if(db)db.doc("planner/"+doc).delete().then(function(){toast("Lista excluída")},function(){toast("Não foi possível excluir","erro")});
 }
 
 /* ---------- Planejamento (meses) ---------- */
@@ -493,7 +531,7 @@ function plResumo(c,y,m){
   ta.addEventListener("change",function(){plGrava(id,{metas:ta.value},"Metas salvas")});ma.appendChild(ta);g.appendChild(ma);
   var fv=plCard("Favs do mês"),fg=el("div","plfavs");
   [["filme","Filme/Série"],["musica","Música"],["livro","Livro"]].forEach(function(x){var lb=el("label","f");lb.appendChild(document.createTextNode(x[1]));var i=el("input");i.value=(R.favs||{})[x[0]]||"";i.maxLength=120;
-    i.addEventListener("change",function(){var F=Object.assign({},R.favs||{});F[x[0]]=i.value.trim();plGrava(id,{favs:F},"Favorito salvo")});lb.appendChild(i);fg.appendChild(lb)});
+    i.addEventListener("change",function(){var F=Object.assign({},plDoc(id).favs||{});F[x[0]]=i.value.trim();plGrava(id,{favs:F},"Favorito salvo")});lb.appendChild(i);fg.appendChild(lb)});
   fv.appendChild(fg);g.appendChild(fv);c.appendChild(g);
 }
 

@@ -684,8 +684,8 @@ with sync_playwright() as p:
             ok(pk['aurum']['nativoMinimo']=='1.5.0','android: nativoMinimo 1.5.0 (atalhos no ícone; a v1.5.1 só mexe na parte web e chega sem APK novo)')
             # 4) telas largas: listas e gráficos lado a lado
             pg.set_viewport_size({'width':1600,'height':900});pg.evaluate("mes=initialMes();irPara('receitas')");pg.wait_for_timeout(400)
-            bx=pg.evaluate("[document.querySelector('#recMes > .cols').getBoundingClientRect(),document.querySelector('#recMes > .two').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
-            ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4,'pc largo: Entradas/Saídas à esquerda e gráficos à direita '+str(bx))
+            bx=pg.evaluate("[...document.querySelectorAll('#recMes > .cols > .card'),...document.querySelectorAll('#recMes > .two > .card')].slice(0,4).map(function(e){var r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]})")
+            ok(abs(bx[0][1]-bx[1][1])<4 and bx[1][0]>=bx[0][2] and min(bx[2][1],bx[3][1])>=max(bx[0][3],bx[1][3]),'pc largo: Entradas e Saídas lado a lado, categorias e gastos x renda embaixo '+str(bx))
             pg.evaluate("irPara('organizacao')");pg.wait_for_timeout(400)
             bx=pg.evaluate("[document.getElementById('oCal').closest('section').getBoundingClientRect(),document.querySelector('#oCar').getBoundingClientRect()].map(function(r){return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
             ok(bx[1][0]>bx[0][0]+bx[0][2]-1 and abs(bx[0][1]-bx[1][1])<4 and bx[0][2]>600,'pc largo: calendário grande ao lado do resumo da semana '+str(bx))

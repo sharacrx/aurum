@@ -45,7 +45,7 @@ document.addEventListener("keydown",function(e){
   var k=e.key,f=null;
   if(k==="n"||k==="N")f=function(){irPara("receitas");openDlg(null,false,null,"saida")};
   else if(k==="d"||k==="D")f=function(){irPara("organizacao");openDem(null,typeof orgSel!=="undefined"?orgSel:null)};
-  else if(k==="p"||k==="P")f=function(){irPara("organizacao");if(typeof novaNota==="function")setTimeout(novaNota,60)};
+  else if(k==="p"||k==="P")f=function(){irPara("organizacao");if(orgSel!=="home"){orgSel="home";renderOrg()}if(typeof novaNota==="function")setTimeout(function(){novaNota()},60)};
   else if(k==="/")f=function(){$("buscaBtn").click()};
   else if(k==="a"||k==="A")f=function(){$("avBtn").click()};
   else if(k==="1")f=function(){irPara("inicio")};
@@ -81,7 +81,7 @@ function menuLanc(d){
 }
 function duplicaLanc(d){
   if(!db)return;var m=proxMes(d.mes),q=m.split("-"),ult=new Date(+q[0],+q[1],0).getDate();
-  var o=sem(d);["serie","numero","total","fixo","pagoEm"].forEach(function(k){delete o[k]});
+  var o=sem(d);["serie","numero","total","fixo","pagoEm","desejoId","lista"].forEach(function(k){delete o[k]});
   o.mes=m;o.status="pendente";o.fixo=false;if(o.dia!=null)o.dia=Math.min(o.dia,ult);
   guard(db.collection("lancamentos").add(o)).then(function(){toast("Duplicado para "+label(m).toLowerCase())}).catch(function(){});
 }
@@ -90,7 +90,7 @@ function menuDem(d){
   var I=[{t:"Editar",fn:function(){openDem(d)}}];
   if(d.status!=="entregue")I.push({t:"Marcar como entregue",fn:function(){guard(db.doc("demandas/"+d.id).update({status:"entregue"})).then(function(){som("concluir");toast("Demanda entregue")}).catch(function(){})}});
   else I.push({t:"Voltar para a fazer",fn:function(){guard(db.doc("demandas/"+d.id).update({status:"a_fazer"})).then(function(){toast("Demanda reaberta")}).catch(function(){})}});
-  I.push({t:d.prioridade==="urgente"?"Tirar urgência":"Marcar como urgente",fn:function(){guard(db.doc("demandas/"+d.id).update({prioridade:d.prioridade==="urgente"?"normal":"urgente"})).then(function(){toast("Prioridade atualizada")}).catch(function(){})}});
+  I.push({t:d.prioridade==="urgente"?"Tirar urgência":"Marcar como urgente",fn:function(){var u=d.prioridade!=="urgente",tg=(d.tags||[]).filter(function(t){return t!=="Urgente"});if(u)tg.push("Urgente");guard(db.doc("demandas/"+d.id).update({prioridade:u?"urgente":"normal",tags:tg})).then(function(){toast("Prioridade atualizada")}).catch(function(){})}});
   I.push({sep:true},{t:"Excluir",perigo:true,fn:function(){excluir([{path:"demandas/"+d.id,data:sem(d)}],"Demanda “"+d.titulo+"” excluída").catch(function(){})}});
   return {titulo:d.titulo,itens:I};
 }

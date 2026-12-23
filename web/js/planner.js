@@ -42,14 +42,16 @@ function evDatas(ev,y0,y1){
   }
   return out;
 }
-var evCache=null;
-function evPorDia(){
-  if(evCache)return evCache;var y=today().getFullYear(),y0=Math.min(plAno,y)-1,y1=Math.max(plAno,y)+1,M={};
+var evCache=null,evIni=0,evFim=0;
+/* ano: o que a tela está mostrando (o Cronograma pode ir além do ano aberto no Planner) */
+function evPorDia(ano){
+  var y=today().getFullYear();ano=ano||y;if(evCache&&ano>=evIni&&ano<=evFim)return evCache;
+  var y0=Math.min(plAno,y,ano)-1,y1=Math.max(plAno,y,ano)+1,M={};evIni=y0;evFim=y1;
   eventos.forEach(function(ev){evDatas(ev,y0,y1).forEach(function(k){(M[k]=M[k]||[]).push(ev)})});
   Object.keys(M).forEach(function(k){M[k].sort(function(a,b){return (b.imp?1:0)-(a.imp?1:0)||String(a.t).localeCompare(String(b.t),"pt-BR")})});
   return evCache=M;
 }
-function evDoDia(iso){return evPorDia()[iso]||[]}
+function evDoDia(iso){return evPorDia(+iso.slice(0,4))[iso]||[]}
 /* os 3 próximos eventos importantes, a partir de hoje */
 function evContagem(){
   var t=today(),y=t.getFullYear(),L=[];
@@ -80,7 +82,6 @@ $("evImp").addEventListener("click",function(){evImp($("evImp").getAttribute("ar
 $("evRep").addEventListener("change",evAteUi);
 $("evCanc").addEventListener("click",fechaEvento);
 $("ovEv").addEventListener("click",function(e){if(e.target===$("ovEv"))fechaEvento()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovEv").hidden)fechaEvento()});
 $("evForm").addEventListener("submit",function(e){
   e.preventDefault();var t=$("evNome").value.trim(),dt=$("evData").value,rep=$("evRep").value,ate=rep==="nao"?"":$("evAte").value;
   if(!t){$("evErr").textContent="Dê um nome ao evento.";return}
@@ -182,6 +183,8 @@ function plSegura(alvo,conf){
     document.addEventListener("pointerup",solta,true);document.addEventListener("pointercancel",solta,true);
     tm=setTimeout(function(){tm=null;ativo=true;cf=conf();(cf.item||alvo).classList.add("plmov");alvo.dataset.moveu="1";document.addEventListener("pointermove",move,true);if(navigator.vibrate)try{navigator.vibrate(15)}catch(er){}},500)});
   alvo.addEventListener("pointermove",function(e){if(tm&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>8){clearTimeout(tm);tm=null}});
+  /* no celular, depois de segurar, o dedo move a página em vez de rolar a tela */
+  alvo.addEventListener("touchmove",function(e){if(ativo&&e.cancelable)e.preventDefault()},{passive:false});
   alvo.addEventListener("contextmenu",function(e){if(ativo||alvo.dataset.moveu)e.preventDefault()});
 }
 

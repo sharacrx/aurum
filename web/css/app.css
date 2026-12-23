@@ -1074,6 +1074,7 @@ dl.atl kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px
 /* ===== v1.3 · Gamificação no Início (paleta da boas-vindas: verde-azulado) ===== */
 #v-inicio{--g:#2a7172;--g-soft:#d9eceb;--g-tit:#265556}
 html[data-theme="dark"] #v-inicio{--g:#5fb3b1;--g-soft:#1f3a3a;--g-tit:#9fd6d3}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #v-inicio{--g:#5fb3b1;--g-soft:#1f3a3a;--g-tit:#9fd6d3}}
 .gchip{display:inline-flex;align-items:center;gap:6px;margin:6px auto 0;padding:4px 12px;border-radius:999px;background:#42373e;color:#fffaf5;font-weight:700;font-size:13px}
 .gchip .st{color:#f6c945}
 .hello .gchip{align-self:center}

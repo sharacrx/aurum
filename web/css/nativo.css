@@ -38,6 +38,13 @@ body.janela-propria .wrap > .top{position:sticky;top:0;z-index:9}
 .jan .jb-x:hover,.jan .jb-x:active{background:#c42b1c;color:#fff}
 .jan .jb:focus-visible{outline:2px solid var(--bar-ink,#fffaf5);outline-offset:-4px}
 .jan .jm2{display:none}
+body.jan-aperta1 .wrap > .top .sync span,body.jan-aperta1 .wrap > .top .logo h1{display:none}
+body.jan-aperta1 .wrap > .top,body.jan-aperta1 .wrap > .top > .nav{gap:6px}
+body.jan-aperta2 .wrap > .top > .nav{gap:4px}
+body.jan-aperta2 .wrap > .top .tabs{gap:2px}body.jan-aperta2 .wrap > .top .tab.mt{padding:8px 9px}
+body.jan-aperta2 .wrap > .top > .nav .icb{width:36px;height:36px;min-width:0;padding:0}
+body.jan-aperta3 .wrap > .top .logo,body.jan-aperta3 .wrap > .top .sync{display:none}
+body.jan-aperta3 .jan .jb{width:36px}
 body.jan-max .jan .jm1{display:none}
 body.jan-max .jan .jm2{display:inline}
 /* na abertura e na tela de entrar, o fundo é claro: botões na cor do texto e faixa de arrastar por cima */

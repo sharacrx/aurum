@@ -5,7 +5,8 @@ Os dados ficam no Firebase com uma cópia no próprio aparelho: o app abre sem i
 sincroniza o computador e o celular quando a conexão volta.
 
 - **Finanças:** receitas e despesas, saldo previsto, faturamento por cliente, investimentos e financiamento.
-- **Organização:** cronograma de demandas com ClickUp e Trello (várias contas), quadro por cliente e feriados.
+- **Organização:** cronograma de demandas com ClickUp e Trello (várias contas), quadro por cliente, feriados, lista de desejos e Planner com subáreas (hábitos, diário, quadro de imagens, listas).
+- **Conquistas:** estrelas, desafios e conquistas, sugeridas pelo app ou criadas por você.
 - **Avisos:** notificações de boletos e entregas no horário escolhido, mesmo com o app fechado.
 
 ---

@@ -350,6 +350,8 @@ function openDem(d,cid,prazo){
   demEd=d||null;$("err6").textContent="";$("dt6").textContent=d?"Editar demanda":"Nova demanda";
   var sel=$("dmCli");sel.textContent="";clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){var o=el("option",null,c.nome);o.value=c.id;sel.appendChild(o)});
   sel.value=d?d.clienteId:(cid&&cid!=="home"?cid:(orgSel!=="home"?orgSel:sel.options[0].value));
+  /* aba que não é de um cliente cadastrado (Busca, ClickUp, Trello) ou cliente que já foi excluído */
+  if(sel.selectedIndex<0){if(d){var os=el("option",null,"Sem cliente");os.value=d.clienteId||"";sel.insertBefore(os,sel.firstChild)}sel.selectedIndex=0}
   $("dmTit").value=d?d.titulo:"";$("dmDesc").value=d&&d.detalhes?d.detalhes:"";$("dmPrazo").value=d?(d.prazo||""):(prazo||"");
   $("dmPri").value=d?(d.prioridade||"normal"):"normal";$("dmSt").value=d?(d.status||"a_fazer"):"a_fazer";
   $("del6").hidden=!d;$("del6").textContent="Excluir demanda";$("del6").dataset.sure="";$("ov6").hidden=false;$("dmTit").focus();
@@ -372,7 +374,6 @@ $("del6").addEventListener("click",function(){
 });
 $("canc6").addEventListener("click",closeDem);
 $("ov6").addEventListener("click",function(e){if(e.target===$("ov6"))closeDem()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov5").hidden)closeCli();if(!$("ov6").hidden)closeDem()}});
 
 /* busca de demandas */
 function renderOBusca(){

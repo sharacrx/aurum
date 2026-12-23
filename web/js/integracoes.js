@@ -45,7 +45,7 @@ var CU_IN={assignees:["me"],include_closed:false,subtasks:true,order_by:"due_dat
 function cuMais(base,next){
   if(!MCP)return;
   MCP.callTool("ClickUp","clickup_filter_tasks",Object.assign({},CU_IN,{page:next})).then(function(r){
-    var p=r&&r.payload||{};cuDem=cuDem.concat((p.tasks||[]).map(cuMap));cuInfo.n=cuDem.length;cuMsg("ClickUp: "+plural(cuDem.length,"demanda aberta atribuída","demandas abertas atribuídas")+" a você.");renderOrg();
+    var p=r&&r.payload||{};var ja={};cuDem.forEach(function(d){ja[d.id]=1});cuDem=cuDem.concat((p.tasks||[]).map(cuMap).filter(function(d){if(ja[d.id])return false;ja[d.id]=1;return true}));cuInfo.n=cuDem.length;cuMsg("ClickUp: "+plural(cuDem.length,"demanda aberta atribuída","demandas abertas atribuídas")+" a você.");renderOrg();
     if(p.has_more&&p.next_page!=null&&p.next_page!==next&&cuDem.length<600)cuMais(base,p.next_page);
   }).catch(function(){});
 }
@@ -71,7 +71,7 @@ $("cuAtt").addEventListener("click",function(){
   MCP.callTool("ClickUp","clickup_filter_tasks",CU_IN,{cache:{refresh:true,staleTime:120000,gcTime:86400000}}).then(function(r){cuDados({type:"data",result:r})}).catch(cuErro);
 });
 $("cuCli").addEventListener("change",function(){
-  var v=$("cuCli").value;if(!db)return;guard(db.doc("config/clickup").set({clienteId:v==="__clickup"?"":v})).catch(function(){});
+  var v=$("cuCli").value;if(!db)return;guard(db.doc("config/clickup").set({clienteId:v==="__clickup"?"":v},{merge:true})).catch(function(){});
 });
 
 /* ===== Trello ===== */
@@ -143,7 +143,7 @@ $("trAtt").addEventListener("click",function(){
   trMsg("Trello: atualizando…");
   MCP.callTool("Trello","trelloReadCard",TR_IN,{cache:{refresh:true,staleTime:120000,gcTime:86400000}}).then(function(r){trDados({type:"data",result:r})}).catch(function(e){trDados({type:"error",error:e})});
 });
-$("trCli").addEventListener("change",function(){var v=$("trCli").value;if(!db)return;guard(db.doc("config/trello").set({clienteId:v==="__trello"?"":v})).catch(function(){})});
+$("trCli").addEventListener("change",function(){var v=$("trCli").value;if(!db)return;guard(db.doc("config/trello").set({clienteId:v==="__trello"?"":v},{merge:true})).catch(function(){})});
 claude.use("mcp").then(function(m){MCP=m;if(!m){cuMsg("ClickUp indisponível nesta visualização.");trMsg("Trello indisponível nesta visualização.");return}_pausaAnt.cu=!!perfil.pausaCU;_pausaAnt.tr=!!perfil.pausaTR;cuStart();trStart()}).catch(function(){cuMsg("ClickUp indisponível nesta visualização.")});
 
 /* "atualizado há X": quando o ClickUp e o Trello foram lidos pela última vez */
@@ -153,6 +153,7 @@ function renderFontes(){
   var b=$("oFontes");if(!b)return;var P=[],ruim=false;
   [["cu","ClickUp","pausaCU"],["tr","Trello","pausaTR"]].forEach(function(x){
     var f=FONTES[x[0]];if(perfil&&perfil[x[2]]){P.push(x[1]+" pausado");return}
+    if(f.vazio){P.push(x[1]+" não configurado neste aparelho");return}
     if(!f.at){P.push(x[1]+(f.erro?" sem conexão":" carregando…"));ruim=ruim||f.erro;return}
     P.push(x[1]+" atualizado "+haQuanto(f.at)+(f.erro?" (sem conexão agora, mostrando a última leitura)":""));ruim=ruim||f.erro});
   $("oFontesT").textContent=P.join(" · ");b.classList.toggle("ruim",ruim);

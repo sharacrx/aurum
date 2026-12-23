@@ -45,7 +45,6 @@ function abreSub(s){
 function fechaSub(){$("ovSub").hidden=true;subEd=null}
 $("cancSub").addEventListener("click",fechaSub);
 $("ovSub").addEventListener("click",function(e){if(e.target===$("ovSub"))fechaSub()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovSub").hidden)fechaSub()});
 $("subForm").addEventListener("submit",function(e){
   e.preventDefault();var n=$("subNome").value.trim(),f=$("subFun").querySelector("input:checked").value,an=$("subAnual").checked,s=subEd;
   if(!n){$("subErr").textContent="Dê um nome à subárea.";return}
@@ -250,5 +249,4 @@ function abreCor(titulo,cor,fn){
 }
 function fechaCor(){$("ovCor").hidden=true;corFim=null}
 $("cancCor").addEventListener("click",fechaCor);$("ovCor").addEventListener("click",function(e){if(e.target===$("ovCor"))fechaCor()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCor").hidden)fechaCor()});
 $("corForm").addEventListener("submit",function(e){e.preventDefault();var f=corFim,c=$("ovCor").dataset.cor;fechaCor();if(f)f(c)});

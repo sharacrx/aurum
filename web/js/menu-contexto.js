@@ -54,14 +54,19 @@ window.addEventListener("scroll",function(){if(menuCtxEl&&!menuCtxEl.classList.c
 function defMenu(alvo,montar){alvo._menu=montar;return alvo}
 function ligaMenuCtx(alvo,montar,opc){
   alvo._proprio=true;
-  alvo.addEventListener("contextmenu",function(e){e.preventDefault();if(alvo.dataset.toque)return;var it=montar();if(it)abreMenuCtx(e.clientX,e.clientY,it.itens,it.titulo)});
+  var tm=null,x0=0,y0=0;
+  alvo.addEventListener("contextmenu",function(e){e.preventDefault();if(alvo.dataset.toque||alvo.dataset.segurou)return;
+    /* no celular o próprio sistema também avisa do toque longo: vale quem chegar primeiro, sem abrir duas vezes */
+    if(tm){clearTimeout(tm);tm=null;alvo.dataset.segurou="1"}
+    var it=montar();if(it)abreMenuCtx(e.clientX,e.clientY,it.itens,it.titulo)});
   alvo.addEventListener("keydown",function(e){if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();var r=alvo.getBoundingClientRect(),it=montar();if(it)abreMenuCtx(r.left+12,r.bottom-4,it.itens,it.titulo)}});
   if(opc&&opc.semToque)return;
-  var tm=null,x0=0,y0=0;
   alvo.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;x0=e.clientX;y0=e.clientY;clearTimeout(tm);
     tm=setTimeout(function(){tm=null;alvo.dataset.segurou="1";var it=montar();if(it){if(navigator.vibrate)try{navigator.vibrate(15)}catch(er){}abreMenuCtx(x0,y0,it.itens,it.titulo)}},500)});
   alvo.addEventListener("pointermove",function(e){if(tm&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>10){clearTimeout(tm);tm=null}});
-  ["pointerup","pointercancel","pointerleave"].forEach(function(n){alvo.addEventListener(n,function(){clearTimeout(tm);tm=null})});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){alvo.addEventListener(n,function(){clearTimeout(tm);tm=null;
+    /* a marca só vale para o clique deste mesmo toque; se ele não vier, o próximo toque funciona normalmente */
+    if(alvo.dataset.segurou)setTimeout(function(){delete alvo.dataset.segurou},400)})});
   /* o toque longo não vira clique */
   alvo.addEventListener("click",function(e){if(alvo.dataset.segurou){delete alvo.dataset.segurou;e.preventDefault();e.stopImmediatePropagation()}},true);
 }

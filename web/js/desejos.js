@@ -55,8 +55,8 @@ function renderDiag(L){
   if(d.cabem.length){
     v.appendChild(el("b",null,"Dá para comprar à vista sem apertar o mês"));
     var ul=el("ul");d.cabem.slice(0,6).forEach(function(x){ul.appendChild(el("li",null,x.nome+" · "+money(num(x.valor))))});v.appendChild(ul);
-    if(d.cabem.length>6)v.appendChild(el("p","note","E mais "+plural(d.cabem.length-6,"item","itens")+" pequenos."));
-    v.appendChild(el("p","note","Juntos somam "+money(d.soma)+". Comprei os mais baratos primeiro: troque por um item maior se ele for mais urgente, desde que caiba no disponível."));
+    if(d.cabem.length>6)v.appendChild(el("p","note","E mais "+plural(d.cabem.length-6,"item pequeno","itens pequenos")+"."));
+    v.appendChild(el("p","note","Juntos somam "+money(d.soma)+". A lista começa pelos mais baratos: troque por um item maior se ele for mais urgente, desde que caiba no disponível."));
   }else{
     v.appendChild(el("b",null,"Melhor aguardar o próximo mês"));
     v.appendChild(el("p",null,d.disp<=0?"Depois de separar o investimento e a folga, o lucro deste mês não cobre nenhuma compra sem desequilibrar as contas.":"O disponível ("+money(d.disp)+") ainda não cobre o item mais barato da lista."));
@@ -76,7 +76,8 @@ function renderDiag(L){
 /* ---------- desenho ---------- */
 function renderDesejos(){
   if(!$("v-desejos")||$("v-desejos").hidden)return;
-  if(document.activeElement&&$("dTab").contains(document.activeElement)){desPendente=true;return}
+  /* só espera quando há um campo sendo digitado; um botão com foco não segura a tela */
+  var fo=document.activeElement;if(fo&&/^(INPUT|SELECT|TEXTAREA)$/.test(fo.tagName)&&$("dTab").contains(fo)){desPendente=true;return}
   desPendente=false;
   var L=listaAtual(),its=itensDe(L.id),r=resumoDes(its);
   /* abas das listas + botão de nova lista */
@@ -106,7 +107,7 @@ function renderDesejos(){
   });
   renderDiag(L);
   /* filtros */
-  $("dFAmbL").textContent=L.grupo||"Grupo";var fa=$("dFAmb");fa.textContent="";var o0=el("option",null,"Todos os "+(L.grupo||"grupo").toLowerCase()+"s");o0.value="";fa.appendChild(o0);
+  $("dFAmbL").textContent=L.grupo||"Grupo";var fa=$("dFAmb");fa.textContent="";var o0=el("option",null,(L.grupo||"Grupo")+": tudo");o0.value="";fa.appendChild(o0);
   gs.forEach(function(k){var o=el("option",null,k);o.value=k;fa.appendChild(o)});fa.value=desFiltro.grupo;$("dFStatus").value=desFiltro.status;
   $("diAmbL").textContent=L.grupo||"Grupo";var dl=$("diAmbList");dl.textContent="";gs.forEach(function(k){var o=el("option");o.value=k;dl.appendChild(o)});
   renderTabela(L,its);
@@ -162,9 +163,11 @@ $("dFAmb").addEventListener("change",function(){desFiltro.grupo=$("dFAmb").value
 
 /* ---------- item ---------- */
 var desItemEd=null;
+/* "Sem ambiente" no filtro é só o nome do grupo vazio, não um ambiente */
+function grupoFiltrado(){var g=desFiltro.grupo||"";return g.indexOf("Sem ")===0&&!itensDe(listaAtual().id).some(function(x){return x.ambiente===g})?"":g}
 function openItem(x,grupo){
   desItemEd=x||null;$("errD1").textContent="";$("dtD1").textContent=x?"Editar item":"Novo item";
-  $("diNome").value=x?x.nome:"";$("diAmb").value=x?(x.ambiente||""):(grupo!=null?grupo:(desFiltro.grupo||""));$("diVal").value=x&&num(x.valor)?num(x.valor).toFixed(2).replace(".",","):"";$("diLink").value=x&&x.link||"";
+  $("diNome").value=x?x.nome:"";$("diAmb").value=x?(x.ambiente||""):(grupo!=null?grupo:grupoFiltrado());$("diVal").value=x&&num(x.valor)?num(x.valor).toFixed(2).replace(".",","):"";$("diLink").value=x&&x.link||"";
   if(!x&&grupo)$("dtD1").textContent="Novo item em "+grupo;
   $("delD1").hidden=!x;$("delD1").textContent="Excluir";$("delD1").dataset.sure="";$("ovD1").hidden=false;$("diNome").focus();
 }
@@ -179,7 +182,8 @@ $("formD1").addEventListener("submit",function(ev){
   if(lk&&!/^https?:\/\//i.test(lk)){$("errD1").textContent="O link precisa começar com https://";return}
   var L=listaAtual(),o={nome:n,ambiente:$("diAmb").value.trim(),valor:v||0,link:lk},ed=!!desItemEd;
   var p=ed?db.doc("desejos/"+desItemEd.id).update(o):db.collection("desejos").add(Object.assign({lista:L.id,status:"pendente",ordem:itensDe(L.id).reduce(function(m,x){return Math.max(m,x.ordem||0)},0)+1},o));
-  guard(p).then(function(){closeItem();toast(ed?"Item atualizado":"Item adicionado")}).catch(function(){});
+  $("salvarD1").disabled=true;
+  guard(p).then(function(){closeItem();toast(ed?"Item atualizado":"Item adicionado")}).catch(function(){}).then(function(){$("salvarD1").disabled=false});
 });
 $("delD1").addEventListener("click",function(){
   if(!desItemEd||!db)return;var b=$("delD1");
@@ -261,7 +265,8 @@ $("formD3").addEventListener("submit",function(ev){
   var o={nome:n,grupo:$("dlGrupo").value.trim()||"Categoria",categoria:$("dlCat").value.trim()||n,rotuloPct:$("dlPct").value.trim()||"Lista concluída"},ed=!!desListaEd;
   var id=ed?desListaEd.id:("l"+Date.now().toString(36));
   if(!ed)o.ordem=listasDes().reduce(function(m,x){return Math.max(m,x.ordem||0)},0)+1;else o.ordem=desListaEd.ordem||0;
-  guard(db.doc("desejos_listas/"+id).set(o)).then(function(){desSel=id;try{localStorage.setItem("aurum-desejos-lista",id)}catch(e){}closeLista();renderDesejos();toast(ed?"Lista atualizada":"Lista criada")}).catch(function(){});
+  $("salvarD3").disabled=true;
+  guard(db.doc("desejos_listas/"+id).set(o)).then(function(){desSel=id;try{localStorage.setItem("aurum-desejos-lista",id)}catch(e){}closeLista();renderDesejos();toast(ed?"Lista atualizada":"Lista criada")}).catch(function(){}).then(function(){$("salvarD3").disabled=false});
 });
 $("delD3").addEventListener("click",function(){
   if(!desListaEd||!db||desListaEd.id==="enxoval")return;var b=$("delD3"),x=desListaEd,I=itensDe(x.id);
@@ -269,7 +274,7 @@ $("delD3").addEventListener("click",function(){
   var it=[{path:"desejos_listas/"+x.id,data:semId(x)}].concat(I.map(function(y){return {path:"desejos/"+y.id,data:semId(y)}}));
   excluir(it,"Lista “"+x.nome+"” excluída",function(){desSel="enxoval";closeLista();renderDesejos()}).catch(function(){});
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ovD1").hidden)closeItem();if(!$("ovD2").hidden)closeCompra();if(!$("ovD3").hidden)closeLista()}});
+
 
 /* ===== voltar ao topo (todas as telas, menos a de boas-vindas) ===== */
 (function(){

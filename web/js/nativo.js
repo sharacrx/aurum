@@ -147,6 +147,7 @@ trStart=function(){
   if(perfil&&perfil.pausaTR){trDem=[];trPorQ={};trMsg("Trello pausado. Desmarque “Pausar” para voltar a ler.");renderOrg();return}
   var Q=trQuadros();
   Object.keys(trPorQ).forEach(function(id){if(!Q.some(function(q){return q.id===id}))delete trPorQ[id]});
+  FONTES.tr.vazio=!Q.length;renderFontes();
   if(!Q.length){trDem=[];trMsg("Trello: nenhum quadro escolhido ainda.");renderOrg();return}
   trMsg("Trello: lendo "+plural(Q.length,"quadro","quadros")+"…");
   Q.forEach(function(q){
@@ -167,7 +168,7 @@ var trAttN=$("trAtt").cloneNode(true);$("trAtt").replaceWith(trAttN);
 trAttN.addEventListener("click",function(){trMsg("Trello: atualizando…");trStart()});
 var cuAttN=$("cuAtt").cloneNode(true);$("cuAtt").replaceWith(cuAttN);
 cuAttN.addEventListener("click",function(){cuMsg("ClickUp: atualizando…");MCP.callTool("ClickUp","clickup_filter_tasks",CU_IN).then(function(r){cuDados({type:"data",result:r})}).catch(cuErro)});
-cuErro=function(e){FONTES.cu.erro=true;renderFontes();var c=e&&e.code;if(c==="sem_chave"||c==="needs_reauth")cuDem=[];cuMsg("ClickUp: "+((e&&e.message)||"não foi possível ler as tarefas."));renderOrg()};
+cuErro=function(e){var c=e&&e.code;FONTES.cu.vazio=c==="sem_chave";FONTES.cu.erro=!FONTES.cu.vazio;renderFontes();if(c==="sem_chave"||c==="needs_reauth")cuDem=[];cuMsg("ClickUp: "+((e&&e.message)||"não foi possível ler as tarefas."));renderOrg()};
 
 /* demandas: cada quadro vai para o seu cliente */
 allDem=function(){var a=cuAlvo(),Q={};trQuadros().forEach(function(q){Q[q.id]=q});
@@ -228,7 +229,7 @@ var assinaN="";
 function reagenda(){
   if(!ready)return;
   var L=montaAgenda(),s=JSON.stringify(L);if(s===assinaN)return;assinaN=s;
-  N.agendar(L).then(function(r){var m=$("cfNotifN");if(m&&r&&r.motivo==="sem_permissao")m.textContent="O aparelho não deu permissão para notificações. Libere nas configurações do sistema."}).catch(function(){});
+  N.agendar(L).then(function(r){var m=$("cfNotifN");if(m&&r&&r.motivo==="sem_permissao")m.textContent="O aparelho não deu permissão para notificações. Libere nas configurações do sistema."}).catch(function(){assinaN=""}); /* falhou: tenta de novo na próxima conferida */
 }
 setInterval(reagenda,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(reagenda,1500)});
 setTimeout(reagenda,5000);
@@ -248,12 +249,18 @@ function verificaNovas(){
   var ext=cuDem.concat(trDem).filter(function(d){return d.status!=="entregue"});
   if(!ext.length)return;
   var conh={};try{conh=JSON.parse(localStorage.getItem(CONHECIDAS)||"null")}catch(e){conh=null}
-  var primeira=!conh;conh=conh||{};
-  var novas=ext.filter(function(d){return !conh[d.id]});
+  conh=conh||{};
+  /* a primeira leitura de cada fonte (ClickUp ou um quadro do Trello) só aprende o que já existe */
+  var novas=[];
+  porFonte(cuDem,trDem).forEach(function(f){
+    var L=f.L.filter(function(d){return d.status!=="entregue"});if(!L.length)return;
+    var marca="_f:"+f.k,conhecida=conh[marca]||L.some(function(d){return conh[d.id]});conh[marca]=Date.now();
+    if(conhecida)novas=novas.concat(L.filter(function(d){return !conh[d.id]}));
+  });
   ext.forEach(function(d){conh[d.id]=Date.now()});
   var lim=Date.now()-60*86400000;Object.keys(conh).forEach(function(k){if(conh[k]<lim)delete conh[k]});
   localStorage.setItem(CONHECIDAS,JSON.stringify(conh));
-  if(primeira||!novas.length)return; /* na primeira leitura só aprende o que já existe */
+  if(!novas.length)return;
   var M=allDem(),nome=function(d){var x=M.filter(function(y){return y.id===d.id})[0];return x?cliNome(x.clienteId):(d.src||"ClickUp")};
   var corpo=novas.length===1?"Nova demanda: "+novas[0].titulo+" · "+nome(novas[0])+(novas[0].prazo?" · "+prazoDem(novas[0]):""):
     plural(novas.length,"nova demanda","novas demandas")+": "+novas.slice(0,3).map(function(d){return d.titulo}).join(" · ")+(novas.length>3?" · e mais "+(novas.length-3):"");
@@ -337,10 +344,14 @@ var _cfA=cfAba;cfAba=function(w){_cfA(w);if(w==="app")appInfo();if(w==="int"){cu
 /* ===== Atalhos ao segurar o ícone do Aurum no Android (v1.5.0) =====
    aurum://novo-lancamento · aurum://nova-demanda · aurum://planner-hoje */
 (function(){
-  var feito=null;
-  function abre(url){
-    if(!url||url===feito)return;feito=url;window.AURUM_ATALHO=null;
-    var q=String(url).replace(/^aurum:\/\//,"").replace(/[\/?#].*$/,"");
+  var feito=null,espera=null;
+  function abre(url,desde){
+    if(!url||url===feito)return;
+    var q=String(url).replace(/^aurum:\/\//,"").replace(/[\/?#].*$/,"");clearTimeout(espera);window.AURUM_ATALHO=null;
+    /* com o app fechado, o atalho chega antes dos dados: a demanda precisa da lista de clientes (espera até 20 s) */
+    desde=desde||Date.now();
+    if(q==="nova-demanda"&&!cliLidos){if(Date.now()-desde<20000)espera=setTimeout(function(){abre(url,desde)},200);return}
+    feito=url;
     [].forEach.call(document.querySelectorAll(".ov"),function(o){o.hidden=true});
     if(q==="novo-lancamento"){irPara("receitas");openDlg(null,false,null,"saida")}
     else if(q==="nova-demanda"){irPara("organizacao");openDem(null,null,"")}

@@ -69,4 +69,3 @@ function pedeTexto(titulo,valor,fn){txFim=fn;$("txTit").textContent=titulo;$("tx
 function fechaTx(){$("ovTx").hidden=true;txFim=null}
 $("txForm").addEventListener("submit",function(e){e.preventDefault();var t=$("txVal").value.trim(),f=txFim;if(!t)return;fechaTx();f(t)});
 $("cancTx").addEventListener("click",fechaTx);$("ovTx").addEventListener("click",function(e){if(e.target===$("ovTx"))fechaTx()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovTx").hidden)fechaTx()});

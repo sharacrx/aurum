@@ -2,7 +2,7 @@
    Dois jeitos de criar: sugerida pelo app (sorteada a partir do que já foi feito até hoje, e o app acompanha sozinho)
    ou manual (só o nome, e a pessoa marca quando conseguir).
    Cada uma é um documento "conquista-<id>" na coleção "planner" (assim já entra no backup e sincroniza uma a uma):
-   nome, modo ("app" | "mao"), criada, feita (data) e, nas do app, tipo, alvo, ref e ano. */
+   nome (título), desc (o que é preciso fazer), modo ("app" | "mao"), criada, feita (data) e, nas do app, tipo, alvo, ref e ano. */
 function cqMinhas(){return Object.keys(plDocs).filter(function(k){return k.indexOf("conquista-")===0&&plDocs[k].nome}).map(function(k){var d=plDocs[k];return Object.assign({},d,{id:k,minha:true,area:d.modo==="app"&&CQ_TIPOS[d.tipo]?CQ_TIPOS[d.tipo].area:"minha"})}).sort(function(a,b){return (b.criada||0)-(a.criada||0)})}
 function cqTodas(){return cqMinhas().concat(CONQUISTAS)}
 function cqDoAno(d,ano){return !!d.mes&&d.mes.slice(0,4)===String(ano)}
@@ -34,10 +34,21 @@ var CQ_TIPOS={
 };
 function cqProg(c){var t=c.modo==="app"&&CQ_TIPOS[c.tipo];if(!t||!(c.alvo>0))return null;var v=t.v(c);return {v:v,ok:v>=c.alvo-0.005,pct:Math.max(0,Math.min(1,v/c.alvo)),tx:t.tx(v,c.alvo)}}
 
+/* títulos das sugeridas: cada nova do mesmo assunto usa o próximo, e a explicação fica na descrição */
+var CQ_TITULOS={
+  livros:["Devorando páginas","Traça de biblioteca","Só mais um capítulo"],diario:["Querido diário","Memórias em construção","Tinta que não acaba"],
+  pixels:["Arco-íris de emoções","Coração em alta definição","Um pixel por vez"],habito:["Embalo bom","Ninguém me segura","No piloto automático"],
+  entregas:["Entrega relâmpago","Cliente feliz, eu também","Prazo é meu sobrenome"],desejos:["Caça ao tesouro","Carrinho com propósito","Lista riscada"],
+  carteira:["Montanha de moedas","Cofre com vista","Próximo degrau"],aportes:["Chuva de aportes","Regando o futuro","Presente para mim"],
+  meta:["Rumo ao topo","Foguete sem ré","Falta só um pouquinho"],emdia:["Boletos sob controle","Agenda sem susto","Nada escapa"],
+  lucro:["Maré azul","Verão no caixa","Onda boa"],clientes:["Agenda disputada","Portfólio na boca do povo","Fila na porta"]
+};
+function cqTitulo(tipo,i){var T=CQ_TITULOS[tipo],n=cqMinhas().filter(function(c){return c.tipo===tipo}).length+(i||0);return T[n%T.length]}
+
 /* ===== sugestões: olham o que já foi feito e propõem o próximo passo ===== */
 function cqIdeias(){
   var hj=today(),a0=hj.getFullYear(),fim=hj.getMonth()===11,ano=fim?a0+1:a0,L=[],resta=Math.round((new Date(a0,11,31)-new Date(a0,hj.getMonth(),hj.getDate()))/864e5);
-  var v=function(tipo,p){return CQ_TIPOS[tipo].v(Object.assign({ano:a0},p))},poe=function(tipo,alvo,nome,pq,p){if(alvo)L.push(Object.assign({tipo:tipo,alvo:alvo,nome:nome,pq:pq},p))};
+  var v=function(tipo,p){return CQ_TIPOS[tipo].v(Object.assign({ano:a0},p))},poe=function(tipo,alvo,desc,pq,p){if(alvo)L.push(Object.assign({tipo:tipo,alvo:alvo,nome:cqTitulo(tipo,L.filter(function(x){return x.tipo===tipo}).length),desc:desc,pq:pq},p))};
   /* em dezembro as metas "do ano" já são para o ano que vem, com base no que foi feito neste */
   var n=v("livros"),al=n?Math.max(n+2,Math.ceil(n*1.25)):3;poe("livros",al,"Ler "+al+" livros em "+ano,n?"Você leu "+plural(n,"livro","livros")+" em "+a0:"Nenhum livro registrado em "+a0,{ano:ano});
   if(plSubs().some(function(s){return s.func==="diario"&&plSubNoAno(s,ano)})){n=v("diario");al=cqProximo(n,[10,30,60,100,200,300]);if(fim||al<=n+resta+1)poe("diario",al,"Escrever "+al+" páginas de diário em "+ano,"Você escreveu "+plural(n,"página","páginas")+" em "+a0,{ano:ano})}
@@ -51,12 +62,12 @@ function cqIdeias(){
   n=v("emdia");poe("emdia",cqProximo(n,[2,3,6,12]),"Contas em dia por "+cqProximo(n,[2,3,6,12])+" meses seguidos","Sua melhor sequência é de "+plural(n,"mês","meses"));
   n=v("lucro");poe("lucro",cqProximo(n,[6,9,12,24]),"Lucro positivo por "+cqProximo(n,[6,9,12,24])+" meses seguidos","Sua melhor sequência é de "+plural(n,"mês","meses"));
   n=v("clientes");if(n){al=n+(n<5?1:2);poe("clientes",al,"Receber de "+al+" clientes diferentes em "+ano,"Você recebeu de "+plural(n,"cliente","clientes")+" em "+a0,{ano:ano})}
-  var M=cqMinhas();return L.filter(function(x){return !M.some(function(c){return c.nome===x.nome||(!c.feita&&c.tipo===x.tipo&&(c.ref||"")===(x.ref||""))})});
+  var M=cqMinhas();return L.filter(function(x){return !M.some(function(c){return (c.desc||c.nome)===x.desc||(!c.feita&&c.tipo===x.tipo&&(c.ref||"")===(x.ref||""))})});
 }
 /* sorteia 3 de assuntos diferentes e evita repetir as que acabaram de aparecer */
 var cqVez=[];
 function cqSorteia(){
-  var ant=cqVez.map(function(x){return x.nome}),T=cqIdeias().map(function(x){return {x:x,o:Math.random()+(ant.indexOf(x.nome)>-1?2:0)}}).sort(function(a,b){return a.o-b.o}).map(function(y){return y.x}),us={},R=[],resto=[];
+  var ant=cqVez.map(function(x){return x.desc}),T=cqIdeias().map(function(x){return {x:x,o:Math.random()+(ant.indexOf(x.desc)>-1?2:0)}}).sort(function(a,b){return a.o-b.o}).map(function(y){return y.x}),us={},R=[],resto=[];
   T.forEach(function(x){if(R.length<3&&!us[x.tipo]){us[x.tipo]=1;R.push(x)}else resto.push(x)});cqVez=R.concat(resto.slice(0,3-R.length));
 }
 
@@ -64,14 +75,14 @@ function cqSorteia(){
 function cqAtualiza(){renderGam();cqPinta()}
 function cqCria(o){plGrava("conquista-"+plNovoId("q"),Object.assign({criada:Date.now(),feita:""},o),"Conquista criada");cqAtualiza()}
 function cqMarca(c){
-  plGrava(c.id,{feita:isoHoje()});cqAtualiza();if(gamOn("gamEstrelas"))celebra("Conquista: "+c.nome+"! +10 estrelas");
+  plGrava(c.id,{feita:isoHoje()});cqAtualiza();if(gamOn("gamEstrelas"))celebra("Conquista: "+c.nome+"! +10 estrelas",c.id);
   toast("Conquista liberada",function(){plGrava(c.id,{feita:""});cqAtualiza()});
 }
 function cqExclui(c){var g=plDocs[c.id];plApaga([c.id]);cqAtualiza();toast("Conquista excluída",function(){plDocs[c.id]=g;if(db)db.doc("planner/"+c.id).set(g).catch(function(){});cqAtualiza()})}
 /* as do app são conferidas sozinhas, junto com as outras conquistas */
 function cqConfere(festa){
   if(!plLido)return;var N=cqMinhas().filter(function(c){if(c.feita)return false;var p=cqProg(c);return p&&p.ok});if(!N.length)return;
-  N.forEach(function(c){plGrava(c.id,{feita:isoHoje()})});if(festa&&gamOn("gamEstrelas"))celebra("Conquista: "+N[0].nome+"! +"+(N.length*10)+" estrelas");cqAtualiza();
+  N.forEach(function(c){plGrava(c.id,{feita:isoHoje()})});if(festa&&gamOn("gamEstrelas"))celebra("Conquista: "+N[0].nome+"! +"+(N.length*10)+" estrelas",N[0].id);cqAtualiza();
 }
 /* chegou dado novo do Planner (deste ou do outro aparelho) */
 var cqAssin="";
@@ -82,11 +93,11 @@ var cqModo="app",cqEd=null;
 function cqBtn(cls,tx,fn,rot){var b=el("button",cls,tx);b.type="button";if(rot)b.setAttribute("aria-label",rot);b.addEventListener("click",fn);return b}
 function cqLinha(c){
   var ok=conqLiberada(c),r=el("li","cql"+(ok?" ok":"")),ic=el("span","cnqi"),t=el("div","cqt"),p=!ok&&c.minha?cqProg(c):null;
-  if(ok)ic.appendChild(estrelaSvg());else ic.textContent="?";r.appendChild(ic);t.appendChild(el("b",null,c.nome));
+  if(ok)ic.appendChild(estrelaSvg());else ic.textContent="?";r.dataset.cnq=c.id;r.appendChild(ic);t.appendChild(cqBtn("cqnm",c.nome,function(){}));
   if(ok)t.appendChild(el("span","note",brD(conqData(c))));
   else if(p){var g=el("div","gbar"),i=el("i");i.style.width=p.pct*100+"%";g.appendChild(i);t.appendChild(g);t.appendChild(el("span","note",p.tx))}
   r.appendChild(t);
-  if(c.minha){var ac=el("div","cqa");defMenu(r,function(){return {titulo:c.nome,itens:[!ok&&c.modo==="mao"&&{t:"Consegui!",fn:function(){cqMarca(c)}},{t:"Renomear",fn:function(){pedeTexto("Renomear conquista",c.nome,function(t){plGrava(c.id,{nome:t.slice(0,80)},"Conquista salva");cqAtualiza()})}},{sep:true},{t:"Excluir",perigo:true,fn:function(){cqExclui(c)}}]}});
+  if(c.minha){var ac=el("div","cqa");defMenu(r,function(){return {titulo:c.nome,itens:[!ok&&c.modo==="mao"&&{t:"Consegui!",fn:function(){cqMarca(c)}},c.modo==="mao"&&{t:"Editar",fn:function(){cqAbreNova("mao",c)}},c.modo!=="mao"&&{t:"Renomear",fn:function(){pedeTexto("Renomear conquista",c.nome,function(t){plGrava(c.id,{nome:t.slice(0,50)},"Conquista salva");cqAtualiza()})}},{sep:true},{t:"Excluir",perigo:true,fn:function(){cqExclui(c)}}]}});
     if(!ok&&c.modo==="mao"){ac.appendChild(cqBtn("plok","✓",function(){cqMarca(c)},"Consegui: "+c.nome));ac.appendChild(cqBtn("plx","✎",function(){cqAbreNova("mao",c)},"Editar "+c.nome))}
     ac.appendChild(cqBtn("plx","×",function(){cqExclui(c)},"Excluir "+c.nome));r.appendChild(ac)}
   return r;
@@ -100,23 +111,22 @@ function cqPinta(){
 function cqPintaNova(){
   var ap=cqModo==="app";$("cqApp").setAttribute("aria-pressed",ap);$("cqMao").setAttribute("aria-pressed",!ap);$("cqSug").hidden=!ap;$("cqForm").hidden=ap;if(!ap)return;
   var u=$("cqSugL");u.textContent="";if(!cqVez.length)u.appendChild(el("li","vazio","Nenhuma sugestão nova por enquanto."));
-  cqVez.forEach(function(x){var r=el("li","cql"),t=el("div","cqt");t.appendChild(el("b",null,x.nome));t.appendChild(el("span","note",x.pq));r.appendChild(t);
-    r.appendChild(cqBtn("btn sm","Adicionar",function(){var o=Object.assign({modo:"app"},x);delete o.pq;cqCria(o);cqSorteia();cqPintaNova();$("cqOutras").focus()},"Adicionar: "+x.nome));u.appendChild(r)});
+  cqVez.forEach(function(x){var r=el("li","cql"),t=el("div","cqt");t.appendChild(el("b",null,x.nome));t.appendChild(el("span",null,x.desc));t.appendChild(el("span","note",x.pq));r.appendChild(t);
+    r.appendChild(cqBtn("btn sm","Adicionar",function(){var o=Object.assign({modo:"app"},x);delete o.pq;cqCria(o);cqSorteia();cqPintaNova();$("cqOutras").focus()},"Adicionar: "+x.desc));u.appendChild(r)});
 }
-function cqAbreNova(modo,c){cqModo=modo;cqEd=c||null;$("cqNova").hidden=false;$("cqMais").hidden=true;$("cqNome").value=c?c.nome:"";$("cqErr").textContent="";if(modo==="app")cqSorteia();cqPintaNova();if(modo==="mao")$("cqNome").focus();else $("cqApp").focus();$("cqNova").scrollIntoView({block:"nearest"})}
+function cqAbreNova(modo,c){cqModo=modo;cqEd=c||null;$("cqNova").hidden=false;$("cqMais").hidden=true;$("cqNome").value=c?c.nome:"";$("cqDesc").value=c?c.desc||"":"";$("cqErr").textContent="";if(modo==="app")cqSorteia();cqPintaNova();if(modo==="mao")$("cqNome").focus();else $("cqApp").focus();$("cqNova").scrollIntoView({block:"nearest"})}
 function cqFechaNova(){$("cqNova").hidden=true;$("cqMais").hidden=false;cqEd=null}
 function abreConquistas(){cqFechaNova();$("ovCnq").hidden=false;cqPinta();$("ovCnq").querySelector(".dlg").scrollTop=0;$("cqMais").focus()}
-function fechaConquistas(){$("ovCnq").hidden=true}
+function fechaConquistas(){fechaEscudo();$("ovCnq").hidden=true}
 ["gCnqV","iCnqV"].forEach(function(k){$(k).addEventListener("click",abreConquistas)});
 $("cancCnq").addEventListener("click",fechaConquistas);
 $("ovCnq").addEventListener("click",function(e){if(e.target===$("ovCnq"))fechaConquistas()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCnq").hidden)fechaConquistas()});
 $("cqMais").addEventListener("click",function(){cqAbreNova("app")});
 $("cqFecha").addEventListener("click",function(){cqFechaNova();$("cqMais").focus()});
 $("cqApp").addEventListener("click",function(){cqAbreNova("app")});
 $("cqMao").addEventListener("click",function(){cqAbreNova("mao")});
 $("cqOutras").addEventListener("click",function(){cqSorteia();cqPintaNova()});
 $("cqForm").addEventListener("submit",function(e){
-  e.preventDefault();var n=$("cqNome").value.trim(),c=cqEd;if(!n){$("cqErr").textContent="Escreva a conquista.";return}
-  if(c){plGrava(c.id,{nome:n},"Conquista salva");cqAtualiza()}else cqCria({nome:n,modo:"mao"});cqFechaNova();$("cqMais").focus();
+  e.preventDefault();var n=$("cqNome").value.trim(),ds=$("cqDesc").value.trim(),c=cqEd;if(!n){$("cqErr").textContent="Escreva o título.";$("cqNome").focus();return}
+  if(c){plGrava(c.id,{nome:n,desc:ds},"Conquista salva");cqAtualiza()}else cqCria({nome:n,desc:ds,modo:"mao"});cqFechaNova();$("cqMais").focus();
 });

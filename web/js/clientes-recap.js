@@ -10,13 +10,14 @@ $("cfTema").addEventListener("change",function(){aplicaTema($("cfTema").value)})
 var fatAno=new Date().getFullYear();
 var FORA_FAT=["Investimentos","Outros"];
 function ehReceita(d){return d.tipo==="entrada"&&FORA_FAT.indexOf(d.categoria)<0&&typeof d.valor==="number"}
-var _cand=null,_candSig="";
+var _cand=null,_candD=null,_candC=null;
 function candidatos(){
-  var sig=docs.length+"|"+clientes.length;if(_cand&&_candSig===sig)return _cand;
+  /* as duas listas são trocadas a cada dado novo: comparar as próprias listas percebe até um nome editado */
+  if(_cand&&_candD===docs&&_candC===clientes)return _cand;
   var mapa={};
   clientes.forEach(function(c){var n=norm(c.nome);if(n)mapa[n]={nome:c.nome,cli:true}});
   docs.forEach(function(d){if(ehReceita(d)){var n=norm(d.descricao);if(n.length>=4&&!mapa[n])mapa[n]={nome:String(d.descricao).trim(),cli:false}}});
-  _cand=Object.keys(mapa).map(function(k){return {n:k,nome:mapa[k].nome,cli:mapa[k].cli}});_candSig=sig;return _cand;
+  _cand=Object.keys(mapa).map(function(k){return {n:k,nome:mapa[k].nome,cli:mapa[k].cli}});_candD=docs;_candC=clientes;return _cand;
 }
 function clienteDe(d){
   if(d.clienteId){var c=clientes.filter(function(x){return x.id===d.clienteId})[0];if(c)return c.nome}
@@ -66,7 +67,6 @@ function renderFat(){
   if(L.length){var tf=el("tfoot"),fr=el("tr");fr.appendChild(el("td",null,"Total"));
     for(var j=0;j<12;j++){var s=L.reduce(function(t,x){return t+x.mes[j]+x.pm[j]},0);fr.appendChild(el("td",s?null:"z",s?num2(s):"–"))}
     fr.appendChild(el("td",null,money(totR+totP)));tf.appendChild(fr);tb.appendChild(tf)}
-  $("fatN2").textContent="Entram as entradas de todas as categorias, menos Investimentos e Outros. O cliente vem do campo “Cliente” da entrada; sem ele, o app procura o nome do cliente na descrição. Valores em ocre ainda não foram recebidos.";
 }
 $("fatP").addEventListener("click",function(){fatAno--;renderFat()});
 $("fatN").addEventListener("click",function(){fatAno++;renderFat()});

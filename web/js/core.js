@@ -12,12 +12,14 @@ var db=null, docs=[], mes="", editing=null, tipo="saida", ready=false;
 
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function discreto(){return typeof perfil!=="undefined"&&perfil&&!!perfil.discreto}
-function money(v){return discreto()?"R$ •••":BRL.format(v).replace(/^-/,"\u2212")}  /* sinal de menos tipográfico: não quebra a linha entre "−" e "R$" */
-function num2(v){return discreto()?"•••":BRL.format(v).replace(/R\$\s?/,"")}
+/* centavos arredondados e sem "zero negativo": restos de conta como -0,0000001 não viram "−R$ 0,00" */
+function cent(v){return Math.round(v*100)/100||0}
+function money(v){v=cent(v);return discreto()?"R$ •••":BRL.format(v).replace(/^-/,"\u2212")}  /* sinal de menos tipográfico: não quebra a linha entre "−" e "R$" */
+function num2(v){v=cent(v);return discreto()?"•••":BRL.format(v).replace(/R\$\s?/,"")}
 function initialMes(){var n=new Date();var k=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");return k}
 function shift(k,d){var p=k.split("-").map(Number);var dt=new Date(p[0],p[1]-1+d,1);return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")}
 function label(k){var p=k.split("-").map(Number);return MESES[p[1]-1]+" "+p[0]}
-function parseVal(s){s=String(s||"").replace(/R\$|\s/g,"");if(!s)return null;if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");var n=Number(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN}
+function parseVal(s){s=String(s||"").replace(/R\$|\s/g,"");if(!s)return null;if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");var n=Number(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN}
 function sum(a){return a.reduce(function(t,x){return t+(typeof x.valor==="number"?x.valor:0)},0)}
 function of(m){return docs.filter(function(d){return d.mes===m})}
 /* entrada na categoria Investimentos: provento (rendimento, dividendo, JCP) ou resgate.
@@ -39,7 +41,7 @@ function calc(m){
      usada para dizer se dá para comprar algo da lista de desejos.
      sobraPrev = como o mês fecha se tudo que está previsto entrar e sair acontecer. */
   var prov=sum(ent.filter(function(d){return pg(d)&&d.categoria==="Investimentos"&&ehProvento(d)}));
-  return {prov:prov,ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,gastosPagos:gastosPagos,invest:invest,sobra:recebido-gastosPagos-invest,sobraComprometida:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
+  return {prov:prov,ent:ent,sai:sai,gas:gas,renda:renda,gastos:gastos,gastosPagos:gastosPagos,invest:invest,sobra:cent(recebido-gastosPagos-invest),sobraComprometida:recebido-gastos-invest,sobraPrev:renda-gastos-investPrev,investPrev:investPrev,n:l.length,
     recebido:recebido,pago:sum(sai.filter(function(d){return d.status==="pago"})),
     abertos:sai.concat(ent).filter(function(d){return d.valor==null}).length};
 }

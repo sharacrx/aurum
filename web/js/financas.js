@@ -217,8 +217,9 @@ function marcosMeta(g,pc){
   var k=novos[novos.length-1];celebra(g.nome+" chegou a "+k+"%! "+MARCOS[k]);
 }
 var celebraTm=null;
-function celebra(txt){
-  var c=$("celebra");if(!c)return;som("conquista");c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
+/* cnq: conquista comemorada, para o balão também abrir o escudo dela */
+function celebra(txt,cnq){
+  var c=$("celebra");if(!c)return;if(cnq)c.dataset.cnq=cnq;else delete c.dataset.cnq;som("conquista");c.textContent="";c.classList.toggle("brilho",typeof gamOn==="function"&&gamOn("gamBrilho")&&!(perfil&&perfil.semAnim));c.appendChild(el("span","st","★"));c.appendChild(el("span",null,txt));
   clearTimeout(celebraTm);c.hidden=false;void c.offsetWidth;c.classList.add("on");
   celebraTm=setTimeout(function(){c.classList.remove("on");setTimeout(function(){if(!c.classList.contains("on"))c.hidden=true},300)},4000);
 }
@@ -274,7 +275,6 @@ $("addMeta").addEventListener("click",function(){openMeta(null)});
 $("canc3").addEventListener("click",closeAtivo);$("canc4").addEventListener("click",closeMeta);
 $("ov3").addEventListener("click",function(e){if(e.target===$("ov3"))closeAtivo()});
 $("ov4").addEventListener("click",function(e){if(e.target===$("ov4"))closeMeta()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov3").hidden)closeAtivo();if(!$("ov4").hidden)closeMeta()}});
 $("iAnoP").addEventListener("click",function(){invAno--;renderInv()});
 $("iAnoN").addEventListener("click",function(){invAno++;renderInv()});
 
@@ -286,6 +286,8 @@ function avisosPag(){return docs.filter(function(d){return d.tipo==="saida"&&!is
 function avisosDem(){var lim=diasAviso("diasDem",2);return (typeof allDem==="function"?allDem():[]).filter(function(d){return comigo(d)&&d.prazo})
     .map(function(d){return {d:d,n:nDias(d.prazo)}}).filter(function(x){return x.n<=lim}).sort(function(a,b){return a.n-b.n})}
 var avLidos={},avVistos={},avLidoAte=0,avAbertoAte=0;
+/* só anota chegadas depois de ler a lista da nuvem: antes disso um aviso antigo pareceria novo, e a lista poderia ser gravada por cima */
+var avCarregado=false;
 /* cada aviso tem uma chave por estado: "vai vencer" (p), "vence hoje" (h) e "venceu/atrasou" (v/a).
    Quando o estado muda, vira um aviso novo, que sobe para o topo da lista. */
 function avKey(x,t){return t==="p"?"p:"+x.d.id+":"+(x.n<0?"v":x.n===0?"h":"p"):"d:"+x.d.id+":"+(x.n<0?"a":x.n===0?"h":"p")}
@@ -302,11 +304,12 @@ var AV_T0=Date.now(),avSomTm=null;
 function somAtraso(k){if(!/:[va]$/.test(k)||Date.now()-AV_T0<10000||document.hidden)return;clearTimeout(avSomTm);avSomTm=setTimeout(function(){if(Date.now()-somUltimo>1500)som("atencao")},1200)}
 function avChegou(x,t){
   var k=avKey(x,t);
+  if(!avCarregado)return avVistos[k]||Date.now();
   if(!avVistos[k]){avVistos[k]=Date.now();somAtraso(k);clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
   return avVistos[k];
 }
 function avSalva(){
-  if(!db)return;var lim=Date.now()-30*86400000;
+  if(!db||!avCarregado)return;var lim=Date.now()-30*86400000;
   /* chaves de demandas novas ("n:") só saem quando a demanda já não existe mais no ClickUp/Trello,
      senão uma demanda antiga voltaria a aparecer como nova */
   var ext=typeof cuDem!=="undefined"?cuDem.concat(trDem):[],abertas={};ext.forEach(function(d){abertas["n:"+d.id]=1});
@@ -324,12 +327,19 @@ function avRecentes(L,t){
 }
 /* demandas novas do ClickUp e do Trello: ficam no sino por 3 dias depois de chegarem.
    Na primeira leitura de cada fonte, o que já existe conta como antigo (não enche o sino de uma vez). */
+/* separa as demandas de fora por fonte: ClickUp e cada quadro do Trello (assim um quadro ligado depois também tem a sua primeira leitura) */
+function porFonte(cu,tr){
+  var Q={},R=[{k:"cu",L:cu}];
+  tr.forEach(function(d){var k="tr"+(d._q?":"+d._q:"");if(!Q[k]){Q[k]={k:k,L:[]};R.push(Q[k])}Q[k].L.push(d)});
+  return R;
+}
 function avNovasSino(){
-  if(typeof cuDem==="undefined")return [];
+  if(typeof cuDem==="undefined"||!avCarregado)return [];
   var agora=Date.now(),R=[],mudou=false,M={};allDem().forEach(function(d){M[d.id]=d});
-  [["cu",cuDem],["tr",trDem]].forEach(function(f){
-    var L=f[1].filter(function(d){return d.status!=="entregue"});if(!L.length)return;
-    var ini="n:_ini:"+f[0],prim=!avVistos[ini];if(prim){avVistos[ini]=agora;mudou=true}
+  porFonte(cuDem,trDem).forEach(function(f){
+    var L=f.L.filter(function(d){return d.status!=="entregue"});if(!L.length)return;
+    /* quem já usava o app: a fonte conta como conhecida se alguma demanda dela já foi vista */
+    var ini="n:_ini:"+f.k,prim=!avVistos[ini];if(prim&&L.some(function(d){return avVistos["n:"+d.id]})){prim=false;avVistos[ini]=agora;mudou=true}if(prim){avVistos[ini]=agora;mudou=true}
     L.forEach(function(d){var k="n:"+d.id;if(!avVistos[k]){avVistos[k]=prim?1:agora;mudou=true}R.push({d:M[d.id]||d,k:k,em:avVistos[k]})});
   });
   if(mudou){clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
@@ -339,7 +349,7 @@ function avNovasSino(){
 function novaNaoLida(x){return !avLido(x.k)}
 /* lembrete mensal de backup (Configurações › Dados): chega no dia escolhido se ainda não houve backup desde então */
 function avBackupSino(){
-  if(!perfil||perfil.backupLembrete===false||!db)return [];
+  if(!perfil||perfil.backupLembrete===false||!db||!avCarregado)return [];
   var t=today(),dia=Math.min(28,Math.max(1,+perfil.backupDia||1)),m=t.getFullYear()+"-"+pad(t.getMonth()+1),marco=m+"-"+pad(dia);
   if(isoHoje()<marco||(perfil.ultimoBackup||"")>=marco)return [];
   var k="b:"+m;if(!avVistos[k]){avVistos[k]=Date.now();clearTimeout(avSalvaTm);avSalvaTm=setTimeout(avSalva,1500)}
@@ -518,7 +528,6 @@ function closeCfg(){$("ov2").hidden=true}
 $("editCfg").addEventListener("click",openCfg);
 $("canc2").addEventListener("click",closeCfg);
 $("ov2").addEventListener("click",function(e){if(e.target===$("ov2"))closeCfg()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov2").hidden)closeCfg()});
 $("form2").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err2").textContent="O banco de dados não está disponível agora.";return}
   var o={},bad=false;
@@ -555,8 +564,11 @@ function setTipo(t){
   tipo=t;if($("lPagoT"))$("lPagoT").textContent=t==="entrada"?"Já foi recebido":"Já está pago";$("tSai").setAttribute("aria-pressed",t==="saida");$("tEnt").setAttribute("aria-pressed",t==="entrada");
   var cur=$("fCat").value,L=t==="saida"?CATS_SAI:CATS_ENT;$("fCat").textContent="";
   L.forEach(function(c){var o=el("option",null,c);o.value=c;$("fCat").appendChild(o)});
+  /* editando um lançamento de uma categoria que saiu da lista (ou veio de uma importação): ela continua como opção */
+  var fora=editing&&editing.tipo===t&&editing.categoria&&L.indexOf(editing.categoria)<0?editing.categoria:"";
+  if(fora){var of0=el("option",null,fora);of0.value=fora;$("fCat").appendChild(of0)}
   var on=el("option",null,"+ Nova ou editar categorias…");on.value="__nova";$("fCat").appendChild(on);
-  if(L.indexOf(cur)>-1)$("fCat").value=cur;$("fCat").dataset.ant=$("fCat").value;
+  if(cur&&(L.indexOf(cur)>-1||cur===fora))$("fCat").value=cur;$("fCat").dataset.ant=$("fCat").value;
   var e=t==="entrada";
   $("lDesc").textContent=e?"De onde vem (cliente, serviço…)":"Com o que é o gasto";
   $("fDesc").placeholder=e?"ex.: cliente fixo, freela de identidade visual":"ex.: Internet, fatura do cartão";
@@ -577,11 +589,11 @@ function camposLigados(){
   var ent=tipo==="entrada"&&inv;$("lNat").hidden=!ent;
   if(ent){var nat=natSel||(RE_PROV.test($("fDesc").value)?"provento":"resgate");$("nProv").setAttribute("aria-pressed",nat==="provento");$("nRes").setAttribute("aria-pressed",nat==="resgate")}
   if(inv){
-    var s=$("fAtv"),v=s.value||(editing&&editing.ativoId)||"";s.textContent="";
+    var s=$("fAtv"),v=s.dataset.escolhi?s.value:s.value||(editing&&editing.ativoId)||"";s.textContent="";
     var o0=el("option",null,"Não ligar a um investimento");o0.value="";s.appendChild(o0);
     carteira.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(x){var o=el("option",null,x.nome+" · "+money(saldoHoje(x)));o.value=x.id;s.appendChild(o)});
     if(tipo==="saida"){var on=el("option",null,"+ Novo investimento com este nome");on.value="__novo";s.appendChild(on)}
-    if(!v&&!editing){var g=ativoPorNome($("fDesc").value);if(g)v=g.id}
+    if(!v&&!editing&&!s.dataset.escolhi){var g=ativoPorNome($("fDesc").value);if(g)v=g.id}
     s.value=[].some.call(s.options,function(x){return x.value===v})?v:"";
     var prov=ent&&nat==="provento";
     $("fAtvN").textContent=prov?"Entra como renda e soma no Lucro do mês. Não muda o saldo do investimento.":tipo==="saida"?"Quando estiver pago, o valor soma no saldo desse investimento.":"Quando estiver recebido, o valor sai do saldo desse investimento (resgate ou venda).";
@@ -597,6 +609,7 @@ $("fCat").addEventListener("change",function(){
   s.dataset.ant=s.value;camposLigados();
 });
 $("fDesc").addEventListener("change",camposLigados);
+$("fAtv").addEventListener("change",function(){$("fAtv").dataset.escolhi="1"});
 $("fGrp").addEventListener("change",function(){var g=$("fGrp").value;if(g&&CATS_SAI.indexOf("Apartamento")>-1&&!RE_APT.test($("fCat").value))$("fCat").value="Apartamento";camposLigados()});
 function cliOpcoes(){var s=$("fCli"),v=s.value;s.textContent="";var o=el("option",null,"Descobrir pelo nome");o.value="";s.appendChild(o);
   clientes.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),"pt-BR")}).forEach(function(c){var x=el("option",null,c.nome);x.value=c.id;s.appendChild(x)});
@@ -608,11 +621,11 @@ function openDlg(d,focusVal,preset,tipoNovo){
   $("fDesc").value=d?d.descricao:"";
   $("fVal").value=d&&d.valor!=null?String(d.valor).replace(".",","):"";
   $("fData").value=d?dataTxt(d.mes,d.dia):"";
-  if(d)$("fCat").value=d.categoria;
+  if(d){$("fCat").value=d.categoria;$("fCat").dataset.ant=$("fCat").value}
   $("fCli").value=d&&d.clienteId&&[].some.call($("fCli").options,function(x){return x.value===d.clienteId})?d.clienteId:"";
   $("fData").placeholder="DD/MM/AAAA";$("fDataN").textContent="Digite só números. Sem dia certo? Use mês e ano. Vazio = "+label(d?d.mes:mes).toLowerCase()+".";
   $("lGrp").hidden=tipo==="entrada";$("fGrp").value=d?(GRUPOS_APT.indexOf(d.grupo)>-1?d.grupo:""):(preset||"");
-  $("fAtv").value="";
+  $("fAtv").value="";delete $("fAtv").dataset.escolhi;
   var forcaSai=!!(d&&GRUPOS_APT.indexOf(d.grupo)>-1);$("tSai").parentNode.hidden=!d||forcaSai;
   if(!d&&preset){$("fDesc").value="Parcela do financiamento (Caixa)";if(preset==="obra")$("fDesc").value="Juros de obra (Caixa)";$("fCat").value="Apartamento"}
   $("del").hidden=!d;$("del").textContent="Excluir";$("del").dataset.sure="";
@@ -684,18 +697,20 @@ function mascaraData(inp,soMes){
     var dg=inp.value.replace(/\D/g,"").slice(0,soMes?6:8);
     inp.value=soMes?(dg.length>2?dg.slice(0,2)+"/"+dg.slice(2):dg):(dg.length>4?dg.slice(0,2)+"/"+dg.slice(2,4)+"/"+dg.slice(4):dg.length>2?dg.slice(0,2)+"/"+dg.slice(2):dg);
   });
-  /* 6 números num campo de data completa = mês e ano (122026 → 12/2026) */
-  inp.addEventListener("blur",function(){var dg=inp.value.replace(/\D/g,"");if(!soMes&&dg.length===6)inp.value=dg.slice(0,2)+"/"+dg.slice(2)});
+  /* 6 números num campo de data completa: 122026 → 12/2026 (mês e ano) · 011226 → 01/12/2026 (dia, mês e ano curto) */
+  inp.addEventListener("blur",function(){var dg=inp.value.replace(/\D/g,"");if(soMes||dg.length!==6)return;inp.value=dg.slice(0,2)+"/"+(seisComDia(dg)?dg.slice(2,4)+"/20"+dg.slice(4):dg.slice(2))});
 }
+/* em 6 números, o par do meio só pode ser um mês (01 a 12) quando a data tem dia; em MM/AAAA ele é "20" */
+function seisComDia(dg){var m=+dg.slice(2,4);return m>=1&&m<=12}
 mascaraData($("fData"),false);mascaraData($("fAte"),true);
 function lerData(txt,padrao){
   var p=String(txt||"").trim().split(/\D+/).filter(Boolean),dg=String(txt||"").replace(/\D/g,"");
   if(!dg)return padrao?{mes:padrao,dia:null}:{erro:"Digite mês e ano, ex.: 12/2026."};
   var d=null,mm,aa;
-  if(p.length===3){d=+p[0];mm=+p[1];aa=+p[2]}
+  if(dg.length===6&&(p.length===1||(p.length===3&&p[2].length===2))){if(seisComDia(dg)){d=+dg.slice(0,2);mm=+dg.slice(2,4);aa=+dg.slice(4)}else{mm=+dg.slice(0,2);aa=+dg.slice(2)}}
+  else if(p.length===3){d=+p[0];mm=+p[1];aa=+p[2]}
   else if(p.length===2){mm=+p[0];aa=+p[1]}
   else if(dg.length===8){d=+dg.slice(0,2);mm=+dg.slice(2,4);aa=+dg.slice(4)}
-  else if(dg.length===6){mm=+dg.slice(0,2);aa=+dg.slice(2)}
   else return {erro:"Data incompleta. Use DD/MM/AAAA ou só MM/AAAA."};
   if(aa<100)aa+=2000;
   if(!(mm>=1&&mm<=12))return {erro:"O mês vai de 01 a 12."};
@@ -721,7 +736,6 @@ $("tSai").addEventListener("click",function(){setTipo("saida")});
 $("tEnt").addEventListener("click",function(){setTipo("entrada")});
 $("canc").addEventListener("click",closeDlg);
 $("ov").addEventListener("click",function(e){if(e.target===$("ov"))closeDlg()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov").hidden)closeDlg()});
 $("novoEnt").addEventListener("click",function(){openDlg(null,false,null,"entrada")});
 $("novoSai").addEventListener("click",function(){openDlg(null,false,null,"saida")});
 function pad(n){return String(n).padStart(2,"0")}
@@ -755,10 +769,8 @@ function abreCxEd(){
 }
 $("cxEd").addEventListener("click",abreCxEd);
 $("cancCx").addEventListener("click",function(){$("ovCx").hidden=true});$("ovCx").addEventListener("click",function(e){if(e.target===$("ovCx"))$("ovCx").hidden=true});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovCx").hidden)$("ovCx").hidden=true});
 $("addAmort").addEventListener("click",function(){openCx("amortizacao")});
 $("canc7").addEventListener("click",closeCx);$("ov7").addEventListener("click",function(e){if(e.target===$("ov7"))closeCx()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov7").hidden)closeCx()});
 $("form7").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db){$("err7").textContent="O banco de dados não está disponível agora.";return}
   var v=parseVal($("cxVal").value);if(v===null||isNaN(v)||v<=0){$("err7").textContent="Informe o valor, ex.: 719,99.";return}
@@ -809,7 +821,6 @@ function fechaFm(){$("ovFm").hidden=true}
 $("fechaMes").addEventListener("click",function(){abreFecharMes()});
 $("cancFm").addEventListener("click",fechaFm);
 $("ovFm").addEventListener("click",function(e){if(e.target===$("ovFm"))fechaFm()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ovFm").hidden)fechaFm()});
 $("formFm").addEventListener("submit",function(ev){
   ev.preventDefault();if(!db)return;
   var J=[].filter.call($("fmL").querySelectorAll(".fmr"),function(r){return r.querySelector(".fmk").checked}).map(function(r){return {id:r.dataset.id,em:r.querySelector(".fmdt").value}});

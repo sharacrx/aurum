@@ -518,7 +518,7 @@ body.txt-maior{zoom:1.25}
 .bolhaw .bolha2{flex:1}
 .seta{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
 .seta:hover{border-color:var(--org)}
-@media (max-width:560px){.palco2{grid-template-columns:1fr}.seta{width:34px;height:34px}}
+@media (max-width:560px){.palco2{grid-template-columns:minmax(0,1fr)}.seta{width:34px;height:34px}}
 .contas{display:flex;flex-direction:column;gap:8px}
 .conta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .conta .st{font-size:13px}
@@ -757,10 +757,10 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 .appstar svg{width:36px;height:36px}
 @media (max-width:700px){#form8 > .subtabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* tabelas: colunas alternadas com um leve contraste no tom da tela */
-table.fat th:nth-child(even),table.fat td:nth-child(even){background:color-mix(in srgb,var(--area-soft) 50%,transparent)}
 table.fat thead th{background:var(--area-tint);color:var(--area-deep)}
-table.fat thead th:nth-child(even){background:color-mix(in srgb,var(--area-soft) 85%,var(--card))}
 table.fat th:first-child,table.fat td:first-child{background:var(--card)}
+/* uma cor por linha, também no nome do cliente, que fica parado ao rolar */
+table.fat tbody tr:nth-child(odd) td{background:color-mix(in srgb,var(--area-soft) 55%,var(--card))}
 table.fat thead th:first-child{background:var(--area-tint)}
 table.fat tfoot td{border-top:2px solid var(--area-soft)}
 table.fat tbody tr:hover td{background-image:linear-gradient(color-mix(in srgb,var(--area) 7%,transparent),color-mix(in srgb,var(--area) 7%,transparent))}
@@ -990,7 +990,7 @@ body[data-area="fin"] #grpOrg,body[data-area="org"] #grpFin{display:none}
 .mquadro{position:relative;min-height:120px}
 .mquadro.livre{background:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--line) 55%,transparent) 27px 28px);border-radius:12px}
 .mquadro.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.mquadro .vazio{padding:16px}
+.mquadro .vazio{padding:16px;grid-column:1/-1}
 .nota{color:#2f2c2a;border-radius:4px 4px 14px 4px;padding:14px 14px 16px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 8px 18px rgba(47,44,42,.12);font-size:14px;line-height:1.4;min-height:110px;position:relative;cursor:grab;outline-offset:3px}
 .mquadro.livre .nota{position:absolute;width:200px;transform:rotate(-1deg)}
 .mquadro.livre .nota:nth-child(even){transform:rotate(1.2deg)}
@@ -1415,7 +1415,10 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 @media (max-width:600px){.itab table{font-size:13px}.itab th,.itab td{padding:7px 3px}.itab .ilg{display:none}.itab .icu,#iPer .note.icu{display:inline}.fr{grid-template-columns:6.6em minmax(0,1fr) auto}}
 
 /* ===== v1.8: Entradas e Saídas lado a lado; categorias, gastos x renda e lucro embaixo ===== */
-#recMes > .cols{align-items:start}
+/* as duas áreas ficam com a mesma altura: a lista rola por dentro e o total fica sempre embaixo */
+#recMes > .cols > .card{display:flex;flex-direction:column;min-width:0}
+#recMes > .cols .list{flex:1 1 auto;max-height:460px;overscroll-behavior:auto}
+@media (max-width:760px){#recMes > .cols .list{max-height:400px}}
 @media (min-width:761px){#recMes > .two > .larga{grid-column:1/-1}}
 
 /* ===== Subáreas do Planner (v1.8) ===== */
@@ -1546,3 +1549,49 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .fquitk{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 36px;margin:24px 0}.fquitk>div{display:flex;flex-direction:column;gap:2px}.fquitk b{font:700 20px var(--display);color:var(--area-deep)}
 #v-financiamento.quitado>section:not(#fQuit){display:none}
 #fCxAm.quit{display:none}
+
+/* barras de mover: no celular, área de toque maior com o mesmo traço fino */
+@media (max-width:700px){.plbarra,.plabas-w .plbarra{height:36px}}
+/* escudo da conquista: título e o que é preciso fazer (mouse, toque ou teclado) */
+button.cnq{font:inherit;font-size:12px;border:0;background:transparent;padding:4px 2px;border-radius:12px;cursor:pointer;min-width:0}
+button.cnq:hover,button.cnq:focus-visible{background:var(--area-soft);color:var(--area-deep)}
+.cqnm{all:unset;font-weight:600;cursor:pointer;overflow-wrap:anywhere}.cqnm:focus-visible{outline:2px solid var(--area-deep);outline-offset:3px;border-radius:4px}
+.celebra[data-cnq]{cursor:pointer}
+.escudo{position:fixed;z-index:70;width:248px;box-sizing:border-box;padding:22px 26px 74px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#fff;pointer-events:none;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35));animation:escudoIn .18s ease-out}
+.escudo[hidden]{display:none}
+.escudo .esc-f{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.escudo .esc-f path{fill:var(--area-deep);stroke:#f6c945;stroke-width:3;vector-effect:non-scaling-stroke}
+.escudo .esc-e svg{width:44px;height:44px;display:block}
+.escudo b{font:700 19px/1.2 var(--display);text-wrap:balance}.escudo p{margin:0;font-size:14px;line-height:1.4;text-wrap:balance}
+.escudo small{font-size:12.5px;font-weight:600;color:#f6dc92;max-width:150px}
+.escudo.falta .esc-f path{stroke:var(--area-pop);stroke-dasharray:7 5}.escudo.falta .esc-e svg{opacity:.35;filter:grayscale(1)}
+@keyframes escudoIn{from{opacity:0;transform:translateY(6px) scale(.96)}}
+/* ===== Texto grande e maior no celular =====
+   O texto ampliado (zoom) deixa menos espaço para a mesma tela, e as regras de largura não sabem disso.
+   Aqui as colunas podem encolher e os títulos quebram linha, para nada passar da borda. */
+@media (max-width:760px){
+  .hero,.hero.eq,.hero.eq4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero > .card,.palco2 > *{min-width:0}
+  .subnav #grpFin{grid-template-columns:.88fr 1fr 1fr}
+  .subnav .tab{padding:6px 4px}
+  body.txt-grande .subnav .grp,body.txt-maior .subnav .grp{display:flex;flex-wrap:wrap}
+  body.txt-grande .subnav .tab,body.txt-maior .subnav .tab{flex:1 1 auto;padding:6px 10px}
+  .bolhaw .bolha2{min-width:0}
+  body.txt-grande .palco2,body.txt-maior .palco2{grid-template-columns:minmax(0,1fr)}
+  body.txt-grande .palco2 .lado .txts,body.txt-maior .palco2 .lado .txts{min-width:0;overflow-wrap:anywhere}
+  body.txt-maior .hero .card{padding-left:12px;padding-right:12px}
+  body.txt-maior .hero .card .val{font-size:19px}
+  body.txt-maior .hero .card.big .val{font-size:28px}
+  .ini2{grid-template-columns:minmax(0,1fr)}
+  .rcg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rct{min-width:0;overflow-wrap:anywhere}
+  body.txt-maior .rct{padding-left:9px;padding-right:9px}
+  body.txt-maior .rct .n{font-size:16px}
+  .recap .fbar{grid-template-columns:minmax(0,90px) minmax(24px,1fr) auto}
+  body.txt-grande .cnqw > *,body.txt-maior .cnqw > *,body.txt-grande .cnql > *,body.txt-maior .cnql > *{min-width:0}
+  body.txt-grande .cnql,body.txt-maior .cnql{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.txt-grande .head,body.txt-maior .head,body.txt-grande .top,body.txt-maior .top{flex-wrap:wrap}
+  body.txt-grande .wrap > .top,body.txt-maior .wrap > .top{flex-wrap:nowrap}
+  body.txt-grande .iperio .pernav b,body.txt-maior .iperio .pernav b{min-width:0}
+  body.txt-maior .perseg button{padding:6px 8px}
+}

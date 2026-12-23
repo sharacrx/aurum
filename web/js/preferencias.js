@@ -1,5 +1,6 @@
 /* Aurum · Preferências: modo discreto, cidade, acessibilidade, integrações e restauração de backup */
-function salvaPerfil(patch){if(!db)return Promise.reject();return guard(db.doc("config/perfil").set(Object.assign({},perfil,patch)))}
+/* grava só o que mudou: antes ia o perfil inteiro e, com a internet lenta, um perfil ainda não lido apagava nome e cidade */
+function salvaPerfil(patch){if(!db)return Promise.reject();return guard(db.doc("config/perfil").set(patch,{mergeFields:Object.keys(patch).filter(function(k){return patch[k]!==undefined})}))}
 /* aplicar preferências sempre que o perfil muda */
 var _pausaAnt={cu:null,tr:null};
 function aplicaPrefs(){
@@ -13,8 +14,10 @@ function aplicaPrefs(){
     if(_pausaAnt.cu!==!!perfil.pausaCU){_pausaAnt.cu=!!perfil.pausaCU;cuStart()}
     if(_pausaAnt.tr!==!!perfil.pausaTR){_pausaAnt.tr=!!perfil.pausaTR;trStart()}
   }
-  if(perfil.balaoManual){falaPausa=true;clearInterval(falaTm)}
+  if(perfil.balaoManual){falaPausa=true;balaoAntes=true;clearInterval(falaTm)}
+  else if(balaoAntes){balaoAntes=false;falaPausa=false;reinicia()} /* desligado em outro aparelho: o balão volta a andar */
 }
+var balaoAntes=false;
 $("olhoBtn").addEventListener("click",function(){
   var novo=!perfil.discreto;perfil=Object.assign({},perfil,{discreto:novo});aplicaPrefs();render();
   salvaPerfil({discreto:novo}).catch(function(){});

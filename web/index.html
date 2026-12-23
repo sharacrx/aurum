@@ -114,8 +114,8 @@
   </section>
 
   <section class="cols">
-    <div class="card"><div class="head"><div><h2>Entradas</h2><span class="lbl" id="entNote"></span></div><button class="btn ent sm" id="novoEnt" type="button">+ Entrada</button></div><div class="list" id="listEnt"></div><div class="tot" id="totEnt"></div></div>
-    <div class="card"><div class="head"><div><h2>Saídas</h2><span class="lbl" id="saiNote"></span></div><button class="btn sai sm" id="novoSai" type="button">+ Saída</button></div><div class="list" id="listSai"></div><div class="tot" id="totSai"></div></div>
+    <div class="card"><div class="head"><div><h2>Entradas</h2><span class="lbl" id="entNote"></span></div><button class="btn ent sm" id="novoEnt" type="button">+ Entrada</button></div><div class="list scroll" id="listEnt"></div><div class="tot" id="totEnt"></div></div>
+    <div class="card"><div class="head"><div><h2>Saídas</h2><span class="lbl" id="saiNote"></span></div><button class="btn sai sm" id="novoSai" type="button">+ Saída</button></div><div class="list scroll" id="listSai"></div><div class="tot" id="totSai"></div></div>
   </section>
 
   <section class="two">
@@ -131,8 +131,7 @@
       <div id="fatBars" style="margin-top:10px"></div>
       <div class="fleg"><span><i style="background:var(--area)"></i>Recebido</span><span><i style="background:var(--area-pop)"></i>A receber</span></div>
     </section>
-    <section class="card"><h2>Mês a mês</h2><div class="tscroll"><table class="fat" id="fatTab"></table></div>
-      <p class="note" id="fatN2" style="margin-top:8px"></p></section>
+    <section class="card"><h2>Mês a mês</h2><div class="tscroll"><table class="fat" id="fatTab"></table></div></section>
   </div>
   <div id="recBusca" class="view" hidden>
     <section class="card">
@@ -406,6 +405,7 @@
     </div>
   </form>
 </div>
+<div class="escudo" id="escudo" role="tooltip" hidden></div>
 <div class="celebra" id="celebra" role="status" aria-live="polite" hidden></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button type="button" class="btn sm" id="toastU">Desfazer</button></div>
 <div class="ov" id="ov9" hidden>
@@ -440,7 +440,7 @@
     <section class="cqn" id="cqNova" aria-label="Nova conquista" hidden>
       <div class="cqh"><span class="seg2" role="group" aria-label="Como criar"><button type="button" id="cqApp" aria-pressed="true">Sugeridas</button><button type="button" id="cqMao" aria-pressed="false">Criar a minha</button></span><button type="button" class="ic sm" id="cqFecha" aria-label="Fechar nova conquista">×</button></div>
       <div id="cqSug"><ul class="cqu" id="cqSugL"></ul><button type="button" class="btn ghost sm" id="cqOutras">Sortear outras</button></div>
-      <form id="cqForm" autocomplete="off" hidden><label class="f" for="cqNome">Conquista<input id="cqNome" maxlength="80" placeholder="ex.: Expor meu trabalho em uma feira" enterkeyhint="done"></label><div class="err" id="cqErr" role="alert"></div><button type="submit" class="btn">✓ Salvar</button></form>
+      <form id="cqForm" autocomplete="off" hidden><label class="f" for="cqNome">Título<input id="cqNome" maxlength="50" placeholder="ex.: Artista em cartaz" enterkeyhint="next"></label><label class="f" for="cqDesc">O que preciso fazer<input id="cqDesc" maxlength="120" placeholder="ex.: Expor meu trabalho em uma feira" enterkeyhint="done"></label><div class="err" id="cqErr" role="alert"></div><button type="submit" class="btn">✓ Salvar</button></form>
     </section>
     <div id="cqL"></div></div>
 </div>
@@ -800,6 +800,7 @@
 <script src="js/planner-subareas.js"></script>
 <script src="js/conquistas.js"></script>
 <script src="js/conquistas-minhas.js"></script>
+<script src="js/escudo.js"></script>
 <script src="js/preferencias.js"></script>
 <script src="js/orcamento-atalhos.js"></script>
 <script src="js/telas.js"></script>

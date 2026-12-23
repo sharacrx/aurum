@@ -1108,10 +1108,11 @@ html[data-theme="dark"] #v-inicio{--g:#5fb3b1;--g-soft:#1f3a3a;--g-tit:#9fd6d3}
 .cnql{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .cnq{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;color:var(--muted)}
 .cnq.ok{color:var(--ink)}
-.cnqi{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px dashed var(--line);font-weight:700;color:var(--muted)}
-.cnq.ok .cnqi{border:0;background:var(--g,var(--area))}
+/* as conquistas têm a mesma cor escura nos dois temas, para a estrela dourada se destacar */
+body{--cnq:#2a7172;--cnq-esc:#1f4647}body[data-view="investimentos"]{--cnq:#5f6324;--cnq-esc:#3f3f19}
+.cnqi{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--muted) 55%,var(--line));font-weight:700;color:var(--muted)}
+.cnq.ok .cnqi{border:0;background:var(--cnq)}
 .cnqi svg{width:30px;height:30px}
-#v-investimentos .gcnq .cnq.ok .cnqi{background:var(--area)}
 .celebra.brilho{border-color:#f6c945;box-shadow:0 0 0 3px color-mix(in srgb,#f6c945 35%,transparent),0 10px 30px rgba(0,0,0,.2)}
 .celebra.brilho.on .st{animation:brilhoEst 1.2s ease-in-out 2}
 @keyframes brilhoEst{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(12deg);filter:drop-shadow(0 0 6px #f6c945)}}
@@ -1529,7 +1530,7 @@ body[data-view="planner"]{--area:var(--pla);--area-soft:var(--pla-soft);--area-p
 .cqn form{display:flex;flex-direction:column;gap:8px;margin-top:12px}.cqn form[hidden]{display:none}
 .cqu{list-style:none;margin:0;padding:0}
 .cql{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cql:last-child{border-bottom:0}
-.cql .cnqi{width:36px;height:36px;flex:none;font-size:14px}.cql .cnqi svg{width:22px;height:22px}.cql.ok .cnqi{border:0;background:var(--g,var(--area))}
+.cql .cnqi{width:36px;height:36px;flex:none;font-size:14px}.cql .cnqi svg{width:22px;height:22px}.cql.ok .cnqi{border:0;background:var(--cnq)}
 .cqt{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.cqt b{font-weight:600}.cqt .gbar{height:8px;margin:6px 0 4px}
 .cqa{display:flex;align-items:center;gap:4px;flex:none}
 #cqL .cfh{margin:16px 0 4px}
@@ -1561,11 +1562,11 @@ button.cnq:hover,button.cnq:focus-visible{background:var(--area-soft);color:var(
 .escudo{position:fixed;z-index:70;width:248px;box-sizing:border-box;padding:22px 26px 74px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#fff;pointer-events:none;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35));animation:escudoIn .18s ease-out}
 .escudo[hidden]{display:none}
 .escudo .esc-f{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.escudo .esc-f path{fill:var(--area-deep);stroke:#f6c945;stroke-width:3;vector-effect:non-scaling-stroke}
+.escudo .esc-f path{fill:var(--cnq-esc);stroke:#f6c945;stroke-width:3;vector-effect:non-scaling-stroke}
 .escudo .esc-e svg{width:44px;height:44px;display:block}
 .escudo b{font:700 19px/1.2 var(--display);text-wrap:balance}.escudo p{margin:0;font-size:14px;line-height:1.4;text-wrap:balance}
 .escudo small{font-size:12.5px;font-weight:600;color:#f6dc92;max-width:150px}
-.escudo.falta .esc-f path{stroke:var(--area-pop);stroke-dasharray:7 5}.escudo.falta .esc-e svg{opacity:.35;filter:grayscale(1)}
+.escudo.falta .esc-f path{stroke:#d8cfc4;stroke-dasharray:7 5}.escudo.falta .esc-e svg{opacity:.35;filter:grayscale(1)}
 @keyframes escudoIn{from{opacity:0;transform:translateY(6px) scale(.96)}}
 /* ===== Texto grande e maior no celular =====
    O texto ampliado (zoom) deixa menos espaço para a mesma tela, e as regras de largura não sabem disso.

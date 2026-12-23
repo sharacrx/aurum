@@ -136,16 +136,24 @@ function plSubHabitos(pg,s){
       nm.appendChild(plBtn("plx","×",function(){plSubGrava(s,{habitos:H.filter(function(x){return x.id!==h.id})});toast("Hábito removido",function(){plSubGrava(s,{habitos:H})})},"Remover "+h.nome));g.appendChild(nm);
       var F=M[h.id]||{},tot=0;
       for(var d=1;d<=n;d++)(function(d){var iso=plIso(y,m,d),on=!!F[d];if(on)tot++;
-        var b=plBtn("plhab-c"+(on?" on":"")+(iso===tI?" hoje":""),on?"✓":"",function(){var N=Object.assign({},(plDocs[id]||{}).m||{}),f=Object.assign({},N[h.id]||{});if(f[d])delete f[d];else{f[d]=1;som("concluir")}N[h.id]=f;var x=document.querySelector(".plhab-rol"),sx=x?x.scrollLeft:0;plRolHab=sx;plGrava(id,{m:N})},h.nome+", dia "+d);
+        var b=plBtn("plhab-c"+(on?" on":"")+(iso===tI?" hoje":""),on?"✓":"",function(){var N=Object.assign({},(plDocs[id]||{}).m||{}),f=Object.assign({},N[h.id]||{});if(f[d])delete f[d];else{f[d]=1;som("concluir")}N[h.id]=f;plGrava(id,{m:N})},h.nome+", dia "+d);
         b.setAttribute("aria-pressed",String(on));b.disabled=iso>tI;g.appendChild(b)})(d);
       g.appendChild(el("b","plhab-t",String(tot)));
     });
-    rol.appendChild(g);c.appendChild(rol);
-    var alvo=plRolHab;plRolHab=null;setTimeout(function(){if(alvo!=null)rol.scrollLeft=alvo;else if(k===nowMes()){var hj=g.querySelector(".plhab-d.hoje");if(hj)rol.scrollLeft=Math.max(0,hj.offsetLeft-rol.clientWidth*.7)}},0);
+    rol.appendChild(g);c.appendChild(rol);c.appendChild(plBarraRol(rol,"Mover os dias para o lado"));
+    var ch=s.id+k,alvo=plRolHab&&plRolHab.k===ch?plRolHab.x:null;rol.addEventListener("scroll",function(){if(rol.isConnected)plRolHab={k:ch,x:rol.scrollLeft}});
+    setTimeout(function(){if(alvo!=null)rol.scrollLeft=alvo;else if(k===nowMes()){var hj=g.querySelector(".plhab-d.hoje");if(hj)rol.scrollLeft=Math.max(0,hj.offsetLeft-rol.clientWidth*.7)}},0);
   }
   c.appendChild(plAdd("Novo hábito",function(t){plSubGrava(s,{habitos:H.concat([{id:plNovoId("h"),nome:t}])},"Hábito criado")}));pg.appendChild(c);
 }
 var plRolHab=null;
+/* barra sempre visível para mover uma área larga para o lado (arrastar com o mouse ou o dedo, ou setas do teclado). Some quando tudo cabe */
+function plBarraRol(rol,rot){
+  var r=el("input","plbarra");r.type="range";r.min=0;r.step=1;r.setAttribute("aria-label",rot);
+  var mede=function(){if(!rol.isConnected)return;var m=rol.scrollWidth-rol.clientWidth;r.hidden=m<2;r.max=Math.max(1,m);r.value=rol.scrollLeft;r.style.setProperty("--pega",Math.max(56,Math.round(rol.clientWidth/rol.scrollWidth*rol.clientWidth))+"px")};
+  r.addEventListener("input",function(){rol.scrollLeft=+r.value});rol.addEventListener("scroll",function(){r.value=rol.scrollLeft});
+  new ResizeObserver(mede).observe(rol);setTimeout(mede,0);return r;
+}
 
 /* Diário: calendário do mês à esquerda (dias escritos em destaque) e o texto do dia à direita */
 function plSubDiario(pg,s){

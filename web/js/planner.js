@@ -138,7 +138,7 @@ function plCard(titulo,acao){var c=el("section","card plcard"),h=el("div","head"
 
 /* ---------- não redesenhar no meio de uma digitação ---------- */
 var plPend=false;
-function plEditando(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#v-planner")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="button")}
+function plEditando(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#v-planner")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="range"&&a.type!=="button")}
 document.addEventListener("focusout",function(e){if(plPend&&e.target.closest&&e.target.closest("#v-planner"))setTimeout(function(){if(plPend&&!plTroca&&!plEditando()){plPend=false;renderPlanner()}},0)});
 
 /* ao sair de um campo clicando em outro, o salvamento acontece no meio do clique: se a tela fosse redesenhada nessa hora, o campo
